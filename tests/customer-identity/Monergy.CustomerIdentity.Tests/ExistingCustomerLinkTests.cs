@@ -84,6 +84,85 @@ public sealed class ExistingCustomerLinkTests
         Assert.Equal(1, host.Repository.Writes);
     }
 
+    [Theory]
+    [InlineData("customer", "Active", true)]
+    [InlineData("dsa", "Active", false)]
+    [InlineData("customer", "Disabled", false)]
+    public async Task AccessOwnerMustConfirmCurrentCustomerRoleAndActiveMember(
+        string role, string status, bool allowed)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> {
+                ["Monergy:ExecutionZone"] = "LOCAL",
+                ["Monergy:AccessIntegration:Enabled"] = "true"
+            }).Build();
+        using var client = new HttpClient(new EligibilityHandler(role, status, 3));
+        using var verifier = new Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility(
+            configuration, client);
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        http.Request.Headers["X-Monergy-Tenant"] = "T001";
+        http.Request.Headers["X-Monergy-Session"] = "admin-session";
+        var admin = new TenantAdminContext("T001", "A900", 3, "TenantAdmin");
+        if (allowed)
+        {
+            var member = await verifier.RequireAsync(http, admin, Input.ActorId, default);
+            Assert.Equal(Input.ActorId, member.ActorId);
+            Assert.Equal("customer@example.test", member.Email);
+        }
+        else
+        {
+            var error = await Assert.ThrowsAsync<TenantBoundaryException>(
+                () => verifier.RequireAsync(http, admin, Input.ActorId, default));
+            Assert.Equal(409, error.Status);
+        }
+    }
+
+    [Fact]
+    public async Task AccessOwnerPolicyDriftFailsClosed()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> {
+                ["Monergy:ExecutionZone"] = "LOCAL",
+                ["Monergy:AccessIntegration:Enabled"] = "true"
+            }).Build();
+        using var verifier = new Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility(
+            configuration, new HttpClient(new EligibilityHandler("customer", "Active", 4)));
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        http.Request.Headers["X-Monergy-Tenant"] = "T001";
+        http.Request.Headers["X-Monergy-Session"] = "admin-session";
+        var error = await Assert.ThrowsAsync<TenantBoundaryException>(
+            () => verifier.RequireAsync(http,
+                new TenantAdminContext("T001", "A900", 3, "TenantAdmin"),
+                Input.ActorId, default));
+        Assert.Equal("CUSTOMER_POLICY_CHANGED", error.Code);
+    }
+
+    private sealed class EligibilityHandler(string role, string status, int version) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Assert.Equal("T001", request.Headers.GetValues("X-Monergy-Tenant").Single());
+            Assert.Equal("admin-session", request.Headers.GetValues("X-Monergy-Session").Single());
+            var isRole = request.RequestUri!.AbsolutePath.EndsWith("/roles", StringComparison.Ordinal);
+            object result = isRole
+                ? new {
+                    policyVersion = version,
+                    items = new[] { new { id = "role-customer", code = role } },
+                    nextCursor = (string?)null
+                }
+                : new {
+                    policyVersion = version,
+                    items = new[] {
+                        new { actorId = Input.ActorId, normalizedEmail = "customer@example.test",
+                            status, businessRoleId = "role-customer", tenantAdmin = false }
+                    },
+                    nextCursor = (string?)null
+                };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            { Content = JsonContent.Create(result) });
+        }
+    }
+
     private sealed class Eligibility : IExistingCustomerEligibility
     {
         public bool Deny;
