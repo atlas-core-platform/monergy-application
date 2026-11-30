@@ -10,11 +10,18 @@ namespace Monergy.Services.CustomerIdentity.Infrastructure;
 // current authorization context; a browser-supplied role is never accepted.
 public sealed class ExistingCustomerEligibility : IExistingCustomerEligibility, IDisposable
 {
-    private readonly HttpClient client = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false })
-    { Timeout = TimeSpan.FromSeconds(5), MaxResponseContentBufferSize = 65_536 };
-    public ExistingCustomerEligibility(IConfiguration configuration)
+    private readonly HttpClient client;
+    public ExistingCustomerEligibility(IConfiguration configuration) : this(configuration,
+        new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false })) { }
+
+    // Inject a transport in contract tests; production uses a non-redirecting
+    // loopback-only socket client without browser-controlled destinations.
+    public ExistingCustomerEligibility(IConfiguration configuration, HttpClient transport)
     {
         TenantAccessIntegration.EnsureAllowed(configuration);
+        client = transport;
+        client.Timeout = TimeSpan.FromSeconds(5);
+        client.MaxResponseContentBufferSize = 65_536;
         client.BaseAddress = TenantAccessIntegration.LoopbackRoot(
             configuration["Monergy:AccessIntegration:AccessManagementUrl"]
                 ?? "http://127.0.0.1:5088/");
