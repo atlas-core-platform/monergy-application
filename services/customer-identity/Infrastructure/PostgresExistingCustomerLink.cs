@@ -26,14 +26,15 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
                 SELECT @Tenant AS TenantId,customer_id AS CustomerId,actor_id AS ActorId,
                        normalized_email AS Email,display_name AS DisplayName,
                        replace(operation_id::text,'-','') AS OperationId,
-                       administrator_actor_id AS RecordedBy,recorded_at AS RecordedAt
+                       administrator_actor_id AS RecordedBy,policy_version AS PolicyVersion,recorded_at AS RecordedAt
                 FROM customer_identity.customer_owner_link_receipts
                 WHERE operation_id=@Operation;
                 """, new { Tenant = tenant, Operation = operation }, tx, cancellationToken: ct));
         if (previous is not null)
         {
             if (previous.ActorId != request.ActorId || previous.RecordedBy != administrator ||
-                previous.DisplayName != request.DisplayName || previous.Email != member.Email)
+                previous.DisplayName != request.DisplayName || previous.Email != member.Email ||
+                previous.PolicyVersion != member.PolicyVersion)
                 throw new TenantBoundaryException("CUSTOMER_LINK_OPERATION_CONFLICT", 409);
             await tx.CommitAsync(ct);
             return previous;
@@ -71,16 +72,20 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
             VALUES (@CustomerId,@DisplayName,1,clock_timestamp());
             INSERT INTO customer_identity.customer_owner_link_receipts
                 (operation_id,actor_id,customer_id,administrator_actor_id,
-                 normalized_email,display_name,recorded_at)
+                 normalized_email,display_name,policy_version,recorded_at)
             VALUES (@Operation,@Actor,@CustomerId,@Administrator,
-                    @Email,@DisplayName,@RecordedAt);
+                    @Email,@DisplayName,@PolicyVersion,@RecordedAt);
+            INSERT INTO customer_identity.registration_events
+                (event_id,action,actor_id,customer_id)
+            VALUES (@Event,'ADMIN_EXISTING_CUSTOMER_LINKED',@Actor,@CustomerId);
             """, new {
                 CustomerId = customerId, request.DisplayName,
                 Actor = request.ActorId, Operation = operation,
-                Administrator = administrator, Email = member.Email, RecordedAt = recordedAt
+                Administrator = administrator, Email = member.Email,
+                member.PolicyVersion, Event = Guid.NewGuid(), RecordedAt = recordedAt
             }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return new(tenant, customerId, request.ActorId, member.Email,
-            request.DisplayName, request.OperationId, administrator, recordedAt);
+            request.DisplayName, request.OperationId, administrator, member.PolicyVersion, recordedAt);
     }
 }
