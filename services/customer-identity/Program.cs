@@ -36,6 +36,8 @@ if (tenantIntegration)
     // CustomerRelationships made the retained LOCAL profile advertise a route
     // that the owner had never mapped.
     builder.Services.AddSingleton<ICustomerAdministrationRepository, Monergy.Services.CustomerIdentity.Infrastructure.PostgresCustomerAdministration>();
+    builder.Services.AddSingleton<IExistingCustomerEligibility, Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility>();
+    builder.Services.AddSingleton<IExistingCustomerLinkRepository, Monergy.Services.CustomerIdentity.Infrastructure.PostgresExistingCustomerLink>();
     if (builder.Configuration["Monergy:AccessIntegration:CustomerRelationships"] == "true")
     {
         builder.Services.AddSelfCustomerProfiles();
@@ -75,6 +77,7 @@ if (tenantIntegration)
     app.MapCustomerRegistration(customerRegistration);
     app.MapPersonaCredentials(personaCredentials, customerEmailAccess);
     app.MapCustomerAdministration();
+    app.MapExistingCustomerLink();
     if (app.Configuration["Monergy:AccessIntegration:CustomerRelationships"] == "true")
     {
         app.MapSelfCustomerProfile();
