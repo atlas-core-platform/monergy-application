@@ -7,6 +7,14 @@ namespace Monergy.Services.CustomerIdentity.Infrastructure;
 public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions)
     : IExistingCustomerLinkRepository
 {
+    private const string ReceiptSql = """
+                SELECT @Tenant AS TenantId,customer_id AS CustomerId,actor_id AS ActorId,
+                       normalized_email AS Email,display_name AS DisplayName,
+                       replace(operation_id::text,'-','') AS OperationId,
+                       administrator_actor_id AS RecordedBy,policy_version AS PolicyVersion,recorded_at AS RecordedAt
+                FROM customer_identity.customer_owner_link_receipts
+                WHERE operation_id=@Operation;
+        """;
     public async Task<ExistingCustomerLinkReceipt> CreateAsync(
         string tenant, string administrator, EligibleCustomerMember member,
         ExistingCustomerLinkRequest request, CancellationToken ct)
@@ -22,14 +30,8 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
             SELECT pg_advisory_xact_lock(hashtextextended(@Actor,96));
             """, new { Operation = request.OperationId, Actor = request.ActorId }, tx, cancellationToken: ct));
         var previous = await db.QuerySingleOrDefaultAsync<ExistingCustomerLinkReceipt>(
-            new CommandDefinition("""
-                SELECT @Tenant AS TenantId,customer_id AS CustomerId,actor_id AS ActorId,
-                       normalized_email AS Email,display_name AS DisplayName,
-                       replace(operation_id::text,'-','') AS OperationId,
-                       administrator_actor_id AS RecordedBy,policy_version AS PolicyVersion,recorded_at AS RecordedAt
-                FROM customer_identity.customer_owner_link_receipts
-                WHERE operation_id=@Operation;
-                """, new { Tenant = tenant, Operation = operation }, tx, cancellationToken: ct));
+            new CommandDefinition(ReceiptSql,
+                new { Tenant = tenant, Operation = operation }, tx, cancellationToken: ct));
         if (previous is not null)
         {
             if (previous.ActorId != request.ActorId || previous.RecordedBy != administrator ||
@@ -61,7 +63,6 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
         if (linked)
             throw new TenantBoundaryException("CUSTOMER_ALREADY_LINKED", 409);
         var customerId = "customer-" + Guid.NewGuid().ToString("N");
-        var recordedAt = DateTimeOffset.UtcNow;
         await db.ExecuteAsync(new CommandDefinition("""
             INSERT INTO customer_identity.customers
                 (customer_id,display_name,owner_actor_id,ownership_evidence)
@@ -72,9 +73,9 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
             VALUES (@CustomerId,@DisplayName,1,clock_timestamp());
             INSERT INTO customer_identity.customer_owner_link_receipts
                 (operation_id,actor_id,customer_id,administrator_actor_id,
-                 normalized_email,display_name,policy_version,recorded_at)
+                 normalized_email,display_name,policy_version)
             VALUES (@Operation,@Actor,@CustomerId,@Administrator,
-                    @Email,@DisplayName,@PolicyVersion,@RecordedAt);
+                    @Email,@DisplayName,@PolicyVersion);
             INSERT INTO customer_identity.registration_events
                 (event_id,action,actor_id,customer_id)
             VALUES (@Event,'ADMIN_EXISTING_CUSTOMER_LINKED',@Actor,@CustomerId);
@@ -82,10 +83,14 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
                 CustomerId = customerId, request.DisplayName,
                 Actor = request.ActorId, Operation = operation,
                 Administrator = administrator, Email = member.Email,
-                member.PolicyVersion, Event = Guid.NewGuid(), RecordedAt = recordedAt
+                member.PolicyVersion, Event = Guid.NewGuid()
             }, tx, cancellationToken: ct));
+        // Round-trip through PostgreSQL to return its canonical timestamp and
+        // make the original response byte-equivalent to an idempotent replay.
+        var receipt = await db.QuerySingleAsync<ExistingCustomerLinkReceipt>(
+            new CommandDefinition(ReceiptSql,
+                new { Tenant = tenant, Operation = operation }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
-        return new(tenant, customerId, request.ActorId, member.Email,
-            request.DisplayName, request.OperationId, administrator, member.PolicyVersion, recordedAt);
+        return receipt;
     }
 }
