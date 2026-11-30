@@ -69,6 +69,23 @@ if (-not $bootstrapSource.Contains('invalid.Message.StartsWith("LOCAL_AM_RUNTIME
 }
 Write-Output 'LOCAL-UAT isolated rollback-only AM runtime privilege probe contract passed.'
 
+# A new C&I owner-link receipt requires an additive migration and only INSERT
+# for the scoped runtime; never grant mutation of the receipt or direct policy access.
+$ownerLinkMigration = Join-Path $RepositoryRoot 'services/customer-identity/migrations/0018_existing_customer_owner_links.sql'
+if (-not (Test-Path -LiteralPath $ownerLinkMigration -PathType Leaf)) {
+    throw 'Existing Customer link migration is missing.'
+}
+$ownerLinkSql = Get-Content -LiteralPath $ownerLinkMigration -Raw
+if (-not $ownerLinkSql.Contains('customer_identity.customer_owner_link_receipts') -or
+    -not $ownerLinkSql.Contains('actor_id text NOT NULL UNIQUE REFERENCES customer_identity.tenant_principals(actor_id)') -or
+    -not $bootstrapSource.Contains('GRANT INSERT ON customer_identity.customer_owner_link_receipts TO {runtime};')) {
+    throw 'C&I owner link and bounded runtime INSERT privilege are not aligned.'
+}
+if ($bootstrapSource -match 'GRANT\s+(?:[^;]*(?:UPDATE|DELETE|TRUNCATE)[^;]*)\s+ON\s+[^;]*customer_owner_link_receipts') {
+    throw 'C&I owner link receipt grants a prohibited mutation privilege.'
+}
+Write-Output 'C&I existing Customer owner-link migration and scoped append-only receipt contract passed.'
+
 $expectedSessionGrant = 'GRANT INSERT(session_hash,actor_id,subject_version,device_class,client_family),UPDATE(revoked) ON customer_identity.trusted_sessions TO {runtime};'
 if (-not $bootstrapSource.Contains($expectedSessionGrant)) {
     throw 'LOCAL-UAT does not grant the Customer & Identity runtime the bounded session client-evidence INSERT columns.'
