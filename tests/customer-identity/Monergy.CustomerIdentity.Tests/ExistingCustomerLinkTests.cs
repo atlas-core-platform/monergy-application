@@ -137,7 +137,32 @@ public sealed class ExistingCustomerLinkTests
         Assert.Equal("CUSTOMER_POLICY_CHANGED", error.Code);
     }
 
-    private sealed class EligibilityHandler(string role, string status, int version) : HttpMessageHandler
+    [Fact]
+    public async Task AccessOwnerRejectsNonNormalizedMemberEmail()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> {
+                ["Monergy:ExecutionZone"] = "LOCAL",
+                ["Monergy:AccessIntegration:Enabled"] = "true"
+            }).Build();
+        using var verifier = new Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility(
+            configuration, new HttpClient(new EligibilityHandler(
+                "customer", "Active", 3, "Customer@Example.Test")));
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        http.Request.Headers["X-Monergy-Tenant"] = "T001";
+        http.Request.Headers["X-Monergy-Session"] = "admin-session";
+
+        var error = await Assert.ThrowsAsync<TenantBoundaryException>(
+            () => verifier.RequireAsync(http,
+                new TenantAdminContext("T001", "A900", 3, "TenantAdmin"),
+                Input.ActorId, default));
+
+        Assert.Equal("CUSTOMER_MEMBERSHIP_REQUIRED", error.Code);
+        Assert.Equal(409, error.Status);
+    }
+
+    private sealed class EligibilityHandler(
+        string role, string status, int version, string email = "customer@example.test") : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -153,7 +178,7 @@ public sealed class ExistingCustomerLinkTests
                 : new {
                     policyVersion = version,
                     items = new[] {
-                        new { actorId = Input.ActorId, normalizedEmail = "customer@example.test",
+                        new { actorId = Input.ActorId, normalizedEmail = email,
                             status, businessRoleId = "role-customer", tenantAdmin = false }
                     },
                     nextCursor = (string?)null

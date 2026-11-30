@@ -65,12 +65,12 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); pendingCustomerChanges.clear(
 it('links an existing Customer-role People identity through the governed owner endpoint', async () => {
  const client = api();
  const actorId = 'ci-11111111111111111111111111111111';
- vi.spyOn(client, 'request').mockImplementation(async (path) => (path.includes('roles')
+ vi.spyOn(client, 'request').mockImplementation((path) => Promise.resolve(path.includes('roles')
    ? { policyVersion: 1, items: [{ id: 'role-customer', code: 'customer' }], nextCursor: null }
    : { policyVersion: 1, items: [
        { actorId, normalizedEmail: 'customer@example.test', status: 'Active', businessRoleId: 'role-customer', tenantAdmin: false },
        { actorId: 'ci-22222222222222222222222222222222', normalizedEmail: 'dsa@example.test', status: 'Active', businessRoleId: 'role-dsa', tenantAdmin: false }
-     ], nextCursor: null }) as never);
+     ], nextCursor: null }));
  fault = (path, method, body) => path === '/owner-links' && method === 'POST'
    ? { tenantId: 'T001', customerId: 'customer-new', actorId,
        email: 'customer@example.test', displayName: (body as {displayName:string}).displayName,

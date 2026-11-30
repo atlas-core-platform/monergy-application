@@ -74,9 +74,9 @@ function CustomerManagementView({ api, tenantId, actorId }: { api: AccessApi; te
  async function showCustomerLink() {
   setLinkOpen(true); setLinkLoading(true); setError(''); setLinkCandidates([]);
   try {
-   type Page<T> = { policyVersion: number; items: T[]; nextCursor: string | null };
-   type Role = { id: string; code: string };
-   type Member = { actorId: string; normalizedEmail: string; status: string; businessRoleId: string | null; tenantAdmin: boolean };
+   interface Page<T> { policyVersion: number; items: T[]; nextCursor: string | null }
+   interface Role { id: string; code: string }
+   interface Member { actorId: string; normalizedEmail: string; status: string; businessRoleId: string | null; tenantAdmin: boolean }
    async function collect<T>(entity: string): Promise<T[]> {
     let cursor: string | null = null; let revision: number | null = null;
     const result: T[] = [];
@@ -162,7 +162,7 @@ function CustomerManagementView({ api, tenantId, actorId }: { api: AccessApi; te
     <Button type="primary" loading={busy} disabled={linkLoading || !linkConfirmed || !linkActor || !linkName.trim()}
      onClick={() => { void linkExistingCustomer(); }}>Create Customer record</Button></Space>}>
    <p>Select an existing, active user assigned the Customer role. This creates a new Customer record owned by that identity; it does not change credentials, grant financial access, accept agreements or share information.</p>
-   <Select aria-label="Existing Customer user" showSearch optionFilterProp="label" style={{ width: '100%' }}
+   <Select aria-label="Existing Customer user" showSearch={{ optionFilterProp: 'label' }} style={{ width: '100%' }}
     placeholder={linkLoading ? 'Loading Customer users…' : 'Select an existing Customer user'} loading={linkLoading}
     value={linkActor || undefined} onChange={value => { setLinkActor(value); linkOperation.current = null; setLinkConfirmed(false); }}
     options={linkCandidates.map(m => ({ value: m.actorId, label: m.email + ' (' + m.actorId + ')' }))} />
@@ -171,7 +171,7 @@ function CustomerManagementView({ api, tenantId, actorId }: { api: AccessApi; te
    <label htmlFor="new-customer-display-name">Customer display name</label>
    <Input id="new-customer-display-name" maxLength={120} value={linkName} onChange={e => { setLinkName(e.target.value); linkOperation.current = null; setLinkConfirmed(false); }}
     placeholder="Customer name" />
-   <Checkbox checked={linkConfirmed} onChange={e => setLinkConfirmed(e.target.checked)}>
+   <Checkbox checked={linkConfirmed} onChange={e => { setLinkConfirmed(e.target.checked); }}>
     I have verified this identity and its Customer role, and want to create a new Customer record for its owner.
    </Checkbox>
   </Modal>

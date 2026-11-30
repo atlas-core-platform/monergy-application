@@ -54,7 +54,8 @@ public sealed class ExistingCustomerEligibility : IExistingCustomerEligibility, 
             var email = member.GetProperty("normalizedEmail").GetString();
             if (status != "Active" || tenantAdmin || role != customerRoleId ||
                 string.IsNullOrWhiteSpace(email) || email.Length > 320 ||
-                email != email.Trim().ToLowerInvariant() || email.Any(char.IsControl))
+                !string.Equals(email, email.Trim(), StringComparison.Ordinal) ||
+                email.Any(c => char.ToLowerInvariant(c) != c) || email.Any(char.IsControl))
                 throw new TenantBoundaryException("CUSTOMER_MEMBERSHIP_REQUIRED", 409);
             return new EligibleCustomerMember(actorId, email, admin.PolicyVersion);
         }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Monergy.Contracts;
 using Monergy.Platform;
 using Monergy.Services.CustomerIdentity.Application;
 
