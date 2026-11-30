@@ -62,6 +62,7 @@ public static class ExistingCustomerLinkEndpoints
                 member, input, http.RequestAborted);
             if (receipt.TenantId != admin.TenantId || receipt.ActorId != input.ActorId ||
                 receipt.Email != member.Email || receipt.RecordedBy != admin.ActorId ||
+                receipt.PolicyVersion != admin.PolicyVersion ||
                 receipt.OperationId != input.OperationId || receipt.DisplayName != input.DisplayName ||
                 !TenantAccessClient.Identifier(receipt.CustomerId, 128))
                 throw new TenantBoundaryException("CUSTOMER_LINK_RECEIPT_INVALID", 503);
