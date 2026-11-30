@@ -30,7 +30,7 @@ public static class ExistingCustomerLinkEndpoints
             catch (TenantAccessException e) { return Results.Json(new { error = e.Code }, statusCode: e.StatusCode); }
             catch (JsonException) { return Results.Json(new { error = "CUSTOMER_LINK_REQUEST_INVALID" }, statusCode: 400); }
             catch (IOException) { return Results.Json(new { error = "CUSTOMER_LINK_REQUEST_TOO_LARGE" }, statusCode: 413); }
-            catch (Exception e) when (e is HttpRequestException or System.Data.Common.DbException or InvalidOperationException)
+            catch (Exception e) when (e is HttpRequestException or System.Data.Common.DbException or InvalidOperationException or KeyNotFoundException)
             { return Results.Json(new { error = "CUSTOMER_LINK_UNAVAILABLE" }, statusCode: 503); }
             catch (OperationCanceledException) when (!http.RequestAborted.IsCancellationRequested)
             { return Results.Json(new { error = "CUSTOMER_LINK_UNAVAILABLE" }, statusCode: 503); }
