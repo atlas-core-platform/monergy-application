@@ -8,6 +8,7 @@ CREATE TABLE customer_identity.customer_owner_link_receipts (
     administrator_actor_id text NOT NULL REFERENCES customer_identity.tenant_principals(actor_id),
     normalized_email text COLLATE "C" NOT NULL,
     display_name text NOT NULL,
+    policy_version bigint NOT NULL CHECK (policy_version > 0),
     recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     CHECK (length(btrim(display_name)) BETWEEN 1 AND 120)
 );
