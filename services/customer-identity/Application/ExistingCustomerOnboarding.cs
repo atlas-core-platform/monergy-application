@@ -7,7 +7,7 @@ namespace Monergy.Services.CustomerIdentity.Application;
 public sealed record ExistingCustomerLinkRequest(string OperationId, string ActorId, string DisplayName);
 public sealed record ExistingCustomerLinkReceipt(
     string TenantId, string CustomerId, string ActorId, string Email, string DisplayName,
-    string OperationId, string RecordedBy, DateTimeOffset RecordedAt);
+    string OperationId, string RecordedBy, long PolicyVersion, DateTimeOffset RecordedAt);
 public sealed record EligibleCustomerMember(string ActorId, string Email, long PolicyVersion);
 
 public interface IExistingCustomerEligibility
