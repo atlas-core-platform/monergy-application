@@ -1,5 +1,15 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
+## 2026-11-30 CTO acceptance-gap correction — P3-11 IN PROGRESS
+
+The CTO reviewed an actual newly created organization in which Tenant Admin created Customer, DSA and Financial Advisor identities, yet Customer workspace ownership was missing and DSA/Advisor first-use journeys were unusable. **Business onboarding and persona operations remain NO-GO**, despite P3-10's accepted bounded technical workspace tests. P3-10 history is preserved, not retroactively revoked.
+
+P3-11 P0-A candidate: implement guarded Tenant Admin **Complete Customer onboarding** for a People-onboarded, active Customer-role actor, creating its C&I Customer owner link and receipt without replacing the actor's credentials, impersonating, changing business roles or fabricating consent. Its browser, PostgreSQL, restart and security acceptance are NOT RUN. See `P3-11-customer-acquisition-onboarding-closure.md`.
+
+Remaining unmet product journeys: P0-B DSA-originated customer prospect/invitation and enrollment; P1-C DSA servicing, assignment and Consent-backed Advisor handoff. These are **NOT COMPLETE** and cannot be closed by the P0-A PR alone.
+
+
+
 Status: ACTIVE · Current implementation: T1-111 independent document classification and unknown review. Original29:17 Complete,12 Partial,0 Pending. Physical/live UAT, provider evaluation and business acceptance remain separate and open.
 
 ## 2026-11-17 P3-10 Complete Persona Workspace Acceptance — COMPLETE
