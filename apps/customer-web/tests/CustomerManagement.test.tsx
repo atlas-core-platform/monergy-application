@@ -62,6 +62,33 @@ async function review() {
 }
 beforeEach(() => { row = { ...alice }; receipts = []; calls = []; fault = null; pendingCustomerChanges.clear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); pendingCustomerChanges.clear(); });
+it('links an existing Customer-role People identity through the governed owner endpoint', async () => {
+ const client = api();
+ const actorId = 'ci-11111111111111111111111111111111';
+ vi.spyOn(client, 'request').mockImplementation(async (path) => (path.includes('roles')
+   ? { policyVersion: 1, items: [{ id: 'role-customer', code: 'customer' }], nextCursor: null }
+   : { policyVersion: 1, items: [
+       { actorId, normalizedEmail: 'customer@example.test', status: 'Active', businessRoleId: 'role-customer', tenantAdmin: false },
+       { actorId: 'ci-22222222222222222222222222222222', normalizedEmail: 'dsa@example.test', status: 'Active', businessRoleId: 'role-dsa', tenantAdmin: false }
+     ], nextCursor: null }) as never);
+ fault = (path, method, body) => path === '/owner-links' && method === 'POST'
+   ? { tenantId: 'T001', customerId: 'customer-new', actorId,
+       email: 'customer@example.test', displayName: (body as {displayName:string}).displayName,
+       operationId: (body as {operationId:string}).operationId, recordedBy: 'A900', policyVersion: 1 }
+   : undefined;
+ render(view(client));
+ fireEvent.click(await visibleButton('Complete Customer onboarding'));
+ const modal = await findDialogByTitle('Complete existing Customer onboarding');
+ await waitFor(() => expect(within(modal).getByRole('combobox', { name: 'Existing Customer user' })).not.toBeDisabled());
+ fireEvent.mouseDown(within(modal).getByRole('combobox', { name: 'Existing Customer user' }));
+ fireEvent.click(await screen.findByText('customer@example.test (' + actorId + ')'));
+ fireEvent.change(within(modal).getByLabelText('Customer display name'), { target: { value: 'New Customer' } });
+ fireEvent.click(within(modal).getByRole('checkbox'));
+ fireEvent.click(await visibleButton('Create Customer record', modal));
+ expect(await screen.findByText(/Customer ownership recorded/)).toBeVisible();
+ expect(calls.find(c => c.path === '/owner-links' && c.method === 'POST')?.body)
+   .toMatchObject({ actorId, displayName: 'New Customer' });
+});
 it('shows customer names, current counts and metadata without financial or protected identity fields', async () => { render(view(api())); await openDetails(); expect(screen.getByText(/1 total customers · 1 active · 0 inactive/)).toBeVisible(); expect(await screen.findByText('Owner link recorded')).toBeVisible(); expect(screen.getByText('No administrator status changes have been recorded.')).toBeVisible(); expect(screen.queryByText(/PAN|Date of birth|Net worth/)).not.toBeInTheDocument(); });
 it('requires a reason and explicit review before mutation', async () => { render(view(api())); fireEvent.click(await openDetails()); const confirm = screen.getByRole('button', { name: 'Confirm suspension' }); expect(confirm).toBeDisabled(); fireEvent.change(screen.getByLabelText('Reason for the change'), { target: { value: 'Reviewed' } }); expect(confirm).toBeDisabled(); expect(calls.some(c => c.method === 'POST')).toBe(false); });
 it('suspends with the exact version and confirms the fresh receipt', async () => { render(view(api())); await review(); fireEvent.click(screen.getByRole('button', { name: 'Confirm suspension' })); expect(await screen.findByText('Customer suspension confirmed.')).toBeVisible(); expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ expectedVersion: 1, active: false, reason: 'Requested by customer' }); expect(calls.some(c => c.path.includes('/changes/'))).toBe(true); expect(await screen.findByText('Requested by customer')).toBeVisible(); expect(screen.getByText(/Changed by admin@example.test/)).toBeVisible(); expect(row.version).toBe(2); });
