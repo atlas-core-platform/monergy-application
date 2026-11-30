@@ -114,7 +114,7 @@ public sealed class ExistingCustomerLinkTests
             }
             Writes++;
             saved = new(tenant, "customer-11111111111111111111111111111111", member.ActorId,
-                member.Email, request.DisplayName, request.OperationId, administrator, DateTimeOffset.UtcNow);
+                member.Email, request.DisplayName, request.OperationId, administrator, member.PolicyVersion, DateTimeOffset.UtcNow);
             return Task.FromResult(saved);
         }
     }
