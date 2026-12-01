@@ -86,7 +86,8 @@ it('enters only the verified Financial Advisor workspace, without displaying cus
 });
 it('does not expose an unconsented financial profile when no customers are authorized', async () => {
   const requests = owner(); mount(); await connect();
-  expect(await screen.findByText(/No customers are currently assigned to you/)).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'My Customers' })).toBeVisible();
+  expect(screen.queryByText(/No customers are currently assigned to you/)).not.toBeInTheDocument();
   expect(requests.mock.calls.some(([url]) => url.includes('/financial-profile'))).toBe(false);
   expect(screen.queryByText('Financial information (read only)')).not.toBeInTheDocument();
 });

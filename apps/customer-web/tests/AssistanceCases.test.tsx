@@ -88,7 +88,7 @@ it('explains DSA first-use prerequisites without offering unauthorized prospect 
   expect(await screen.findByText(/There are no Customer-submitted assistance cases/)).toBeVisible();
   expect(screen.getByText(/Customer must finish onboarding and submit an assistance request/)).toBeVisible();
   expect(screen.queryByRole('button', { name: /create prospect|create customer|accept case/i })).not.toBeInTheDocument();
-  expect(request.mock.calls.every(([_, method]) => !method || method === 'GET')).toBe(true);
+  expect(request.mock.calls.every(([, method]) => !method || method === 'GET')).toBe(true);
 });
 
 it('fails closed on tenant-mismatched queue data', async () => {
