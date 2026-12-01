@@ -92,7 +92,8 @@ public sealed class ExistingCustomerLinkTests
         string role, string status, bool allowed)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> {
+            new Dictionary<string, string?>
+            {
                 ["Monergy:ExecutionZone"] = "LOCAL",
                 ["Monergy:AccessIntegration:Enabled"] = "true"
             }).Build();
@@ -121,7 +122,8 @@ public sealed class ExistingCustomerLinkTests
     public async Task AccessOwnerPolicyDriftFailsClosed()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> {
+            new Dictionary<string, string?>
+            {
                 ["Monergy:ExecutionZone"] = "LOCAL",
                 ["Monergy:AccessIntegration:Enabled"] = "true"
             }).Build();
@@ -141,7 +143,8 @@ public sealed class ExistingCustomerLinkTests
     public async Task AccessOwnerRejectsNonNormalizedMemberEmail()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> {
+            new Dictionary<string, string?>
+            {
                 ["Monergy:ExecutionZone"] = "LOCAL",
                 ["Monergy:AccessIntegration:Enabled"] = "true"
             }).Build();
@@ -170,12 +173,14 @@ public sealed class ExistingCustomerLinkTests
             Assert.Equal("admin-session", request.Headers.GetValues("X-Monergy-Session").Single());
             var isRole = request.RequestUri!.AbsolutePath.EndsWith("/roles", StringComparison.Ordinal);
             object result = isRole
-                ? new {
+                ? new
+                {
                     policyVersion = version,
                     items = new[] { new { id = "role-customer", code = role } },
                     nextCursor = (string?)null
                 }
-                : new {
+                : new
+                {
                     policyVersion = version,
                     items = new[] {
                         new { actorId = Input.ActorId, normalizedEmail = email,
@@ -255,7 +260,8 @@ public sealed class ExistingCustomerLinkTests
             var eligibility = new Eligibility();
             var authority = new Authority();
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-                new Dictionary<string, string?> {
+                new Dictionary<string, string?>
+                {
                     ["Monergy:ExecutionZone"] = "CI_EPHEMERAL"
                 }).Build();
             builder.Services.AddSingleton(new TenantAccessClient(configuration, new HttpClient(authority)));
