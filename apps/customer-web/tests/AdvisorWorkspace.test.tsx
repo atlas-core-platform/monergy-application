@@ -90,6 +90,23 @@ it('does not expose an unconsented financial profile when no customers are autho
   expect(requests.mock.calls.some(([url]) => url.includes('/financial-profile'))).toBe(false);
   expect(screen.queryByText('Financial information (read only)')).not.toBeInTheDocument();
 });
+it('explains assignment and consent prerequisites only after access is verified', async () => {
+  const requests = owner();
+  const fallback = requests.getMockImplementation();
+  if (!fallback) throw Error('Missing owner mock');
+  requests.mockImplementation((url: string, options?: RequestInit) => {
+    if (url.endsWith('/access-requests')) return Promise.resolve(json(accessPage({
+      requestId: 'c'.repeat(32), state: 'Fulfilled', hasAccess: true, canRequest: false,
+      decisionAt: new Date().toISOString(), fulfilledAt: new Date().toISOString(),
+    })));
+    return fallback(url, options);
+  });
+  mount(); await connect();
+  expect(await screen.findByText(/Ask your Organization Administrator to review your Customer assignment/)).toBeVisible();
+  expect(screen.getByText(/Customer must separately authorize sharing/)).toBeVisible();
+  expect(requests.mock.calls.some(([url]) => url.includes('/financial-profile'))).toBe(false);
+});
+
 it('submits only an idempotency operation and never browser-supplied authority fields', async () => {
   vi.stubGlobal('crypto', { randomUUID: () => 'dddddddd-dddd-dddd-dddd-dddddddddddd' });
   const requests = owner();
