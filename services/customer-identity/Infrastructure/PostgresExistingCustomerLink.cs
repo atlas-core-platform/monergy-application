@@ -75,7 +75,8 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
         if (linked)
             throw new TenantBoundaryException("CUSTOMER_ALREADY_LINKED", 409);
         var customerId = "customer-" + Guid.NewGuid().ToString("N");
-        var values = new {
+        var values = new
+        {
             CustomerId = customerId, request.DisplayName,
             Actor = request.ActorId, Operation = operation,
             Administrator = administrator, Email = member.Email,
