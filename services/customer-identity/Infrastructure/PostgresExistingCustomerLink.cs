@@ -77,10 +77,14 @@ public sealed class PostgresExistingCustomerLink(PostgresTenantSessions sessions
         var customerId = "customer-" + Guid.NewGuid().ToString("N");
         var values = new
         {
-            CustomerId = customerId, request.DisplayName,
-            Actor = request.ActorId, Operation = operation,
-            Administrator = administrator, Email = member.Email,
-            member.PolicyVersion, Event = Guid.NewGuid()
+            CustomerId = customerId,
+            request.DisplayName,
+            Actor = request.ActorId,
+            Operation = operation,
+            Administrator = administrator,
+            Email = member.Email,
+            member.PolicyVersion,
+            Event = Guid.NewGuid()
         };
         await db.ExecuteAsync(new CommandDefinition("""
             INSERT INTO customer_identity.customers
