@@ -17,7 +17,8 @@ public sealed class PostgresExistingCustomerLinkTests
     public async Task ExistingCustomerLinkCommitsOneAtomicReplayableOwnerReceipt()
     {
         var runtime = Connection("AM05_CI_T001_RUNTIME", "T001", owner: false);
-        var settings = new Dictionary<string, string?> {
+        var settings = new Dictionary<string, string?>
+        {
             ["Monergy:ExecutionZone"] = "CI_EPHEMERAL",
             ["Monergy:AccessIntegration:Enabled"] = "true",
             ["Monergy:AccessIntegration:CustomerIdentityDatabases:T001"] = runtime,
@@ -92,7 +93,8 @@ public sealed class PostgresExistingCustomerLinkTests
     {
         var t1Runtime = Connection("AM05_CI_T001_RUNTIME", "T001", owner: false);
         var t2Runtime = Connection("AM05_CI_T002_RUNTIME", "T002", owner: false);
-        var settings = new Dictionary<string, string?> {
+        var settings = new Dictionary<string, string?>
+        {
             ["Monergy:ExecutionZone"] = "CI_EPHEMERAL",
             ["Monergy:AccessIntegration:Enabled"] = "true",
             ["Monergy:AccessIntegration:CustomerIdentityDatabases:T001"] = t1Runtime,
@@ -186,7 +188,8 @@ public sealed class PostgresExistingCustomerLinkTests
             item.GetProperty("service").GetString() == "customer-identity" &&
             item.GetProperty("tenant").GetString() == tenant);
         var database = row.GetProperty("name").GetString()!;
-        return new NpgsqlConnectionStringBuilder {
+        return new NpgsqlConnectionStringBuilder
+        {
             Host = Environment.GetEnvironmentVariable("MONERGY_UAT_POSTGRES_HOST") ?? "postgres",
             Port = 5432,
             Database = database,
