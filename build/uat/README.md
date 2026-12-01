@@ -38,6 +38,12 @@ When a named onboarding profile enables authenticated email access and persona l
 
 Keys are generated once, stored in an access-restricted local profile, and excluded from Git and image build context. Do not share the `.artifacts/uat` profile directory. Do not delete its credentials while retaining the corresponding database volume. Refreshing the browser requires signing in again; browser storage and URLs never contain the bearer session.
 
+## Existing People identity → Customer record (P3-11 candidate)
+
+For an existing People-onboarded user whose persona password is activated and whose current Access Management membership is active with the **Customer** role, the Tenant Administrator can open **Access → Customers → Complete Customer onboarding**. Choose the existing identity and confirm its name. The Customer & Identity owner checks the exact current role, email and tenant principal before creating a new owned Customer record and immutable idempotency receipt. Do not register a second email to compensate for a missing Customer owner link.
+
+This operation does **not** reset credentials, claim an existing Customer, forge agreements/Consent, assign a DSA/Advisor, or grant financial access. Existing customer status, configured agreements, and setup gates remain authoritative. If identity activation has not happened, activate the existing People's login before linking. This candidate is not live-accepted until physical PostgreSQL, installed-browser, restart, cross-tenant and security checks are complete.
+
 ## Administration UAT journey
 
 1. **Permissions → Roles:** create a permission such as `search.query.execute` with Tenant scope, then a role containing it. TenantAdmin alone does not grant business access.
