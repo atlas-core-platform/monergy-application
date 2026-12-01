@@ -60,7 +60,6 @@ public static class DsaProspectPolicy
 
         var email = request.ContactEmail?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(email) || email.Length > 320 ||
-            email != request.ContactEmail?.Trim().ToLowerInvariant() ||
             request.ContactEmail != request.ContactEmail.Trim() ||
             email.Any(char.IsControl) || email.Any(char.IsWhiteSpace) ||
             !MailAddress.TryCreate(email, out var parsed) || parsed.Address != email ||
