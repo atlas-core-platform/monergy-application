@@ -80,6 +80,17 @@ it('lets an eligible DSA accept exactly the visible version without exposing cus
   expect(screen.queryByText(/A100|C001|customer name|net worth/i)).not.toBeInTheDocument();
 });
 
+it('explains DSA first-use prerequisites without offering unauthorized prospect or customer actions', async () => {
+  const dsaSession = { ...session, actorId: 'D300' };
+  const api = new AccessApi(dsaSession);
+  const request = vi.spyOn(api, 'case').mockResolvedValue({ tenantId: 'T001', actorId: 'D300', items: [] });
+  mount(<DsaCaseWorkspace />, { ...state(api, 'dsa'), session: dsaSession });
+  expect(await screen.findByText(/There are no Customer-submitted assistance cases/)).toBeVisible();
+  expect(screen.getByText(/Customer must finish onboarding and submit an assistance request/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /create prospect|create customer|accept case/i })).not.toBeInTheDocument();
+  expect(request.mock.calls.every(([, method]) => !method || method === 'GET')).toBe(true);
+});
+
 it('fails closed on tenant-mismatched queue data', async () => {
   const dsaSession = { ...session, actorId: 'D300' }; const api = new AccessApi(dsaSession);
   vi.spyOn(api, 'case').mockResolvedValue({ tenantId: 'T002', actorId: 'D300', items: [submitted] });

@@ -62,7 +62,9 @@ export default function DsaCaseWorkspace() {
       <Card className="mt-4" title="Cases waiting for you" extra={<Button onClick={() => { void refresh(); }} disabled={loading || busy !== null}>Refresh</Button>}>
         {notice && <Alert className="mb-4" showIcon type={notice.startsWith('The assistance case is') ? 'success' : 'warning'} title={notice} />}
         {loading ? <Spin aria-label="Loading assistance queue" /> : items.length === 0 ?
-          <Empty description="You don't have any cases waiting for review." /> :
+          <Empty description="There are no Customer-submitted assistance cases available to you yet." >
+            <Text type="secondary">A Customer must finish onboarding and submit an assistance request before you can accept a case. Creating a user or assigning a DSA role does not create a case or grant access to financial information.</Text>
+          </Empty> :
           <List dataSource={items} renderItem={item => <List.Item actions={item.state === 'Submitted' ? [
             <Button key="accept" type="primary" loading={busy === item.caseId} disabled={busy !== null}
               onClick={() => { void accept(item); }}>Accept case</Button>,
