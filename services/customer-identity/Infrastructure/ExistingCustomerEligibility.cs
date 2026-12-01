@@ -12,7 +12,8 @@ public sealed class ExistingCustomerEligibility : IExistingCustomerEligibility, 
 {
     private readonly HttpClient client;
     public ExistingCustomerEligibility(IConfiguration configuration) : this(configuration,
-        new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false })) { }
+        new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }))
+    { }
 
     // Inject a transport in contract tests; production uses a non-redirecting
     // loopback-only socket client without browser-controlled destinations.
