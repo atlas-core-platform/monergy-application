@@ -86,6 +86,32 @@ if ($bootstrapSource -match 'GRANT\s+(?:[^;]*(?:UPDATE|DELETE|TRUNCATE)[^;]*)\s+
 }
 Write-Output 'C&I existing Customer owner-link migration and scoped append-only receipt contract passed.'
 
+# The shared chiseled LOCAL runtime intentionally has no package manager or
+# shell. PostgreSQL-backed services still require Npgsql's native GSSAPI load
+# path, so the image must carry only the pinned Noble dependency closure copied
+# from the already-pinned SDK build stage.
+$runtimeContainer = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/uat/Runtime.Containerfile') -Raw
+foreach ($library in @(
+    'libgssapi_krb5.so.2*',
+    'libkrb5.so.3*',
+    'libk5crypto.so.3*',
+    'libcom_err.so.2*',
+    'libkrb5support.so.0*',
+    'libkeyutils.so.1*'
+)) {
+    $copy = "COPY --from=build /usr/lib/x86_64-linux-gnu/$library /usr/lib/x86_64-linux-gnu/"
+    if (-not $runtimeContainer.Contains($copy)) {
+        throw "LOCAL-UAT chiseled runtime is missing the pinned PostgreSQL authentication dependency: $library"
+    }
+}
+$finalStage = $runtimeContainer.Substring($runtimeContainer.LastIndexOf(
+    'FROM mcr.microsoft.com/dotnet/aspnet:10.0.13-noble-chiseled',
+    [StringComparison]::Ordinal))
+if ($finalStage -match '(?im)^\s*RUN\s+(?:apt|apt-get|apk)\b') {
+    throw 'LOCAL-UAT final runtime must remain package-manager-free and shell-free.'
+}
+Write-Output 'LOCAL-UAT chiseled PostgreSQL authentication dependency contract passed.'
+
 $expectedSessionGrant = 'GRANT INSERT(session_hash,actor_id,subject_version,device_class,client_family),UPDATE(revoked) ON customer_identity.trusted_sessions TO {runtime};'
 if (-not $bootstrapSource.Contains($expectedSessionGrant)) {
     throw 'LOCAL-UAT does not grant the Customer & Identity runtime the bounded session client-evidence INSERT columns.'
