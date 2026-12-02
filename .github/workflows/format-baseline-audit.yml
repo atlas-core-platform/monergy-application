@@ -23,9 +23,31 @@ jobs:
         with:
           dotnet-version: 10.0.401
 
-      - name: Restore pinned NuGet dependencies
-        shell: bash
-        run: dotnet restore Monergy.Application.slnx --locked-mode
+      - name: Restore formatter prerequisites and record lock drift
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Path .artifacts/format-baseline -Force | Out-Null
+          & dotnet restore Monergy.Application.slnx --locked-mode
+          $lockedRestoreExitCode = $LASTEXITCODE
+          $usedForceEvaluate = $lockedRestoreExitCode -ne 0
+          if ($usedForceEvaluate) {
+            & dotnet restore Monergy.Application.slnx --force-evaluate
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline formatter prerequisite restore failed.' }
+          }
+          $changedPaths = @(git diff --name-only -- packages.lock.json '**/packages.lock.json')
+          $unexpectedPaths = @($changedPaths | Where-Object { $_ -cnotmatch '(^|/)packages\.lock\.json$' })
+          if ($unexpectedPaths.Count -gt 0) {
+            throw "Baseline restore changed an unexpected path: $($unexpectedPaths -join ', ')"
+          }
+          [ordered]@{
+            source = 'clean-main'
+            mainSha = (git rev-parse HEAD).Trim()
+            lockedRestoreExitCode = $lockedRestoreExitCode
+            usedForceEvaluate = $usedForceEvaluate
+            changedLockPaths = $changedPaths
+          } | ConvertTo-Json -Depth 5 |
+            Set-Content -LiteralPath .artifacts/format-baseline/restore.json -Encoding utf8
 
       - name: Capture full formatter diagnostic baseline (not a Candidate gate)
         shell: pwsh
