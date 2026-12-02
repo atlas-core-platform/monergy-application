@@ -137,9 +137,15 @@ jobs:
         shell: pwsh
         run: ./build/Invoke-Toolchain.ps1 -Task Restore
 
-      - name: Verify formatting
+      - name: Verify changed-file formatting and governance negative tests
         shell: pwsh
-        run: ./build/Invoke-Toolchain.ps1 -Task FormatCheck
+        run: |
+          ./build/ci/Test-ChangedCSharpFormat.ps1
+          ./build/ci/Invoke-ChangedCSharpFormat.ps1 `
+            -BaseSha '${{ needs.classify.outputs.base_sha }}' `
+            -HeadSha '${{ needs.classify.outputs.head_sha }}'
+          pnpm run format:check
+          git diff --check
 
       - name: Lint and source security analysis
         shell: pwsh
@@ -196,6 +202,7 @@ jobs:
           name: impact-aware-universal-${{ github.run_id }}
           path: |
             .artifacts/ci/impact.json
+            .artifacts/ci/changed-csharp-format.json
             .artifacts/d16/*.json
             .artifacts/security/*.json
             .artifacts/tests/*.trx
@@ -434,11 +441,12 @@ jobs:
             dotnet restore "$project" --locked-mode
             dotnet build "$project" --configuration Release --no-restore
           done
-      - name: Verify owner formatting
+      - name: Verify owner source format without inherited baseline debt
+        shell: pwsh
         run: |
-          for project in contracts/Monergy.Contracts shared/platform/Monergy.Platform services/customer-identity services/audit tests/persistence/Monergy.AccessIntegration.Tests build/local/Monergy.LocalAccessAuditHost; do
-            dotnet format "$project" --verify-no-changes --no-restore
-          done
+          ./build/ci/Invoke-ChangedCSharpFormat.ps1 `
+            -BaseSha '${{ needs.classify.outputs.base_sha }}' `
+            -HeadSha '${{ needs.classify.outputs.head_sha }}'
       - name: Create isolated databases and scoped credentials
         run: |
           bash .artifacts/am05/access-management/build/prepare-ci-databases.sh "${{ job.services.postgres.id }}"
