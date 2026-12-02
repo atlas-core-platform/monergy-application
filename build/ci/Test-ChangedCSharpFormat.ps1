@@ -53,6 +53,40 @@ try {
     Remove-Item -LiteralPath (Join-Path $temp 'New.cs')
     ExpectFailure { & $verifier -BaseSha $base -HeadSha $head -RepositoryRoot $temp -ListOnly } 'unreadable changed C# path'
     Write-Output 'Changed-file discovery self-tests PASS: renamed, added, deleted, spaced, unrelated, stale HEAD, invalid base and missing file.'
+
+    # Exercise the actual pinned formatter with a real malformed C# fixture.
+    $fixture = Join-Path $temp 'formatter-fixture'
+    New-Item -ItemType Directory -Force -Path $fixture | Out-Null
+    & dotnet new classlib --name FormatFixture --output $fixture --no-restore | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to create real formatter fixture.' }
+    Set-Content -LiteralPath (Join-Path $fixture 'Monergy.Application.slnx') -Value @'
+<Solution>
+  <Project Path="FormatFixture.csproj" />
+</Solution>
+'@
+    Set-Content -LiteralPath (Join-Path $fixture 'Bad.cs') -Value 'namespace Formatting; public class Bad{public int Value{get;set;}}'
+    & dotnet restore (Join-Path $fixture 'Monergy.Application.slnx') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to restore real formatter fixture.' }
+    & git -C $fixture init -q
+    & git -C $fixture config user.email 'format-test@example.invalid'
+    & git -C $fixture config user.name 'Formatting Test'
+    & git -C $fixture add .
+    & git -C $fixture commit -qm 'baseline'
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to commit formatter fixture baseline.' }
+    $fixtureBase = (& git -C $fixture rev-parse HEAD).Trim()
+    Add-Content -LiteralPath (Join-Path $fixture 'Bad.cs') -Value 'public class AlsoBad{public string Name{get;set;}="x";}'
+    & git -C $fixture add Bad.cs
+    & git -C $fixture commit -qm 'bad C# candidate'
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to commit formatter fixture change.' }
+    $fixtureHead = (& git -C $fixture rev-parse HEAD).Trim()
+    & git -C $fixture remote add origin $fixture
+    & git -C $fixture fetch -q origin ($fixtureBase + ':refs/remotes/origin/main')
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to establish trusted fixture baseline.' }
+    ExpectFailure {
+        & $verifier -BaseSha $fixtureBase -HeadSha $fixtureHead -RepositoryRoot $fixture -OutputPath 'formatter-evidence.json'
+    } 'real SDK formatter must reject badly formatted touched C#'
+    Write-Output 'Real pinned dotnet format whitespace negative test PASS.'
+
 }
 finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
