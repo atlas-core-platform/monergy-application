@@ -5,12 +5,18 @@ Set-StrictMode -Version Latest
 $verifier = Join-Path $PSScriptRoot 'Invoke-ChangedCSharpFormat.ps1'
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ('monergy-format-policy-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $temp | Out-Null
-function Git {
+$verifierText = Get-Content -LiteralPath $verifier -Raw
+if ([regex]::Matches($verifierText, [regex]::Escape("policy = 'changed-csharp-v1'")).Count -ne 1 -or
+    [regex]::Matches($verifierText, [regex]::Escape('Changed C# format scope:')).Count -ne 1 -or
+    -not $verifierText.Contains("Where-Object { `$_ -cmatch '\.cs$' } | Sort-Object -CaseSensitive -Unique")) {
+    throw 'Changed-file verifier source contract is duplicated or incomplete.'
+}
+function Invoke-FixtureGit {
     param([string[]]$Arguments)
-    & git -C $temp @Arguments 2>&1 | Out-Null
+    & git.exe -C $temp @Arguments 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Test fixture git command failed: $($Arguments -join ' ')" }
 }
-function Sha { (& git -C $temp rev-parse HEAD).Trim() }
+function Sha { (& git.exe -C $temp rev-parse HEAD).Trim() }
 function ExpectFailure {
     param([scriptblock]$Action, [string]$Description)
     $rejected = $false
@@ -18,22 +24,22 @@ function ExpectFailure {
     if (-not $rejected) { throw "Expected fail-closed result: $Description" }
 }
 try {
-    Git -Arguments @('init', '-q')
-    Git -Arguments @('config', 'user.email', 'format-test@example.invalid')
-    Git -Arguments @('config', 'user.name', 'Formatting Test')
+    Invoke-FixtureGit -Arguments @('init', '-q')
+    Invoke-FixtureGit -Arguments @('config', 'user.email', 'format-test@example.invalid')
+    Invoke-FixtureGit -Arguments @('config', 'user.name', 'Formatting Test')
     Set-Content -LiteralPath (Join-Path $temp 'Old.cs') -Value 'public class Old {}'
     Set-Content -LiteralPath (Join-Path $temp 'Deleted.cs') -Value 'public class Deleted {}'
     Set-Content -LiteralPath (Join-Path $temp 'README.md') -Value 'Unrelated documentation'
-    Git -Arguments @('add', '.')
-    Git -Arguments @('commit', '-qm', 'baseline')
+    Invoke-FixtureGit -Arguments @('add', '.')
+    Invoke-FixtureGit -Arguments @('commit', '-qm', 'baseline')
     $base = Sha
 
-    Git -Arguments @('mv', 'Old.cs', 'Renamed with space.cs')
+    Invoke-FixtureGit -Arguments @('mv', 'Old.cs', 'Renamed with space.cs')
     Remove-Item -LiteralPath (Join-Path $temp 'Deleted.cs')
     Set-Content -LiteralPath (Join-Path $temp 'New.cs') -Value 'public class New {}'
     Set-Content -LiteralPath (Join-Path $temp 'README.md') -Value 'Updated documentation'
-    Git -Arguments @('add', '-A')
-    Git -Arguments @('commit', '-qm', 'candidate')
+    Invoke-FixtureGit -Arguments @('add', '-A')
+    Invoke-FixtureGit -Arguments @('commit', '-qm', 'candidate')
     $head = Sha
 
     & $verifier -BaseSha $base -HeadSha $head -RepositoryRoot $temp -ListOnly -OutputPath 'evidence.json' | Out-Null
@@ -67,20 +73,20 @@ try {
     Set-Content -LiteralPath (Join-Path $fixture 'Bad.cs') -Value 'namespace Formatting; public class Bad{public int Value{get;set;}}'
     & dotnet restore (Join-Path $fixture 'Monergy.Application.slnx') | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Unable to restore real formatter fixture.' }
-    & git -C $fixture init -q
-    & git -C $fixture config user.email 'format-test@example.invalid'
-    & git -C $fixture config user.name 'Formatting Test'
-    & git -C $fixture add .
-    & git -C $fixture commit -qm 'baseline'
+    & git.exe -C $fixture init -q
+    & git.exe -C $fixture config user.email 'format-test@example.invalid'
+    & git.exe -C $fixture config user.name 'Formatting Test'
+    & git.exe -C $fixture add .
+    & git.exe -C $fixture commit -qm 'baseline'
     if ($LASTEXITCODE -ne 0) { throw 'Unable to commit formatter fixture baseline.' }
-    $fixtureBase = (& git -C $fixture rev-parse HEAD).Trim()
+    $fixtureBase = (& git.exe -C $fixture rev-parse HEAD).Trim()
     Add-Content -LiteralPath (Join-Path $fixture 'Bad.cs') -Value 'public class AlsoBad{public string Name{get;set;}="x";}'
-    & git -C $fixture add Bad.cs
-    & git -C $fixture commit -qm 'bad C# candidate'
+    & git.exe -C $fixture add Bad.cs
+    & git.exe -C $fixture commit -qm 'bad C# candidate'
     if ($LASTEXITCODE -ne 0) { throw 'Unable to commit formatter fixture change.' }
-    $fixtureHead = (& git -C $fixture rev-parse HEAD).Trim()
-    & git -C $fixture remote add origin $fixture
-    & git -C $fixture fetch -q origin ($fixtureBase + ':refs/remotes/origin/main')
+    $fixtureHead = (& git.exe -C $fixture rev-parse HEAD).Trim()
+    & git.exe -C $fixture remote add origin $fixture
+    & git.exe -C $fixture fetch -q origin ($fixtureBase + ':refs/remotes/origin/main')
     if ($LASTEXITCODE -ne 0) { throw 'Unable to establish trusted fixture baseline.' }
     ExpectFailure {
         & $verifier -BaseSha $fixtureBase -HeadSha $fixtureHead -RepositoryRoot $fixture -OutputPath 'formatter-evidence.json'

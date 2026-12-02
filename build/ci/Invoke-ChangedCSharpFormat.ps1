@@ -54,49 +54,7 @@ $bytes = Invoke-GitBytes -Arguments @('diff', '--no-ext-diff', '--no-textconv',
 $raw = ([System.Text.UTF8Encoding]::new($false, $true)).GetString($bytes)
 if ($raw.Length -gt 0 -and $raw[-1] -ne [char]0) { throw 'Git path list was not NUL terminated.' }
 $paths = @($raw.Split([char]0, [System.StringSplitOptions]::RemoveEmptyEntries) |
-    Where-Object { $_ -cmatch '\.cs
-foreach ($path in $paths) {
-    if ($path -match '(^|/)\.\.?(/|$)' -or [System.IO.Path]::IsPathRooted($path)) {
-        throw 'Unsafe C# path discovered in candidate diff.'
-    }
-    $resolved = [System.IO.Path]::GetFullPath((Join-Path $root $path))
-    if (-not $resolved.StartsWith($root + [System.IO.Path]::DirectorySeparatorChar,
-        [System.StringComparison]::OrdinalIgnoreCase) -or
-        -not [System.IO.File]::Exists($resolved)) {
-        throw "Candidate C# path is missing or escapes checkout: $path"
-    }
-}
-$report = [ordered]@{
-    policy = 'changed-csharp-v1'
-    baseSha = $BaseSha
-    headSha = $HeadSha
-    touchedCSharpCount = $paths.Count
-    touchedCSharpPaths = @($paths)
-    formatter = if ($ListOnly) { 'NOT_RUN_DISCOVERY_ONLY' } else { 'PENDING' }
-}
-$target = Join-Path $root $OutputPath
-$folder = Split-Path -Parent $target
-New-Item -ItemType Directory -Force -Path $folder | Out-Null
-if (-not $ListOnly -and $paths.Count -gt 0) {
-    $sdk = (& dotnet --version)
-    if ($LASTEXITCODE -ne 0 -or $sdk.Trim() -cne '10.0.401') {
-        throw 'The governed formatter requires .NET SDK 10.0.401 exactly.'
-    }
-    $solution = Join-Path $root 'Monergy.Application.slnx'
-    if (-not (Test-Path -LiteralPath $solution)) { throw 'C# solution is missing.' }
-    Push-Location $root
-    try {
-        & dotnet format whitespace $solution --verify-no-changes --no-restore --include @paths
-        if ($LASTEXITCODE -ne 0) { throw 'Changed-file C# formatting failed.' }
-    }
-    finally { Pop-Location }
-    $report.formatter = 'PASS'
-}
-elseif (-not $ListOnly) { $report.formatter = 'NO_TOUCHED_CSHARP' }
-$report | ConvertTo-Json -Depth 6 |
-    Set-Content -LiteralPath $target -Encoding utf8
-Write-Output "Changed C# format scope: $($paths.Count) files; $($report.formatter)."
- } | Sort-Object -CaseSensitive -Unique)
+    Where-Object { $_ -cmatch '\.cs$' } | Sort-Object -CaseSensitive -Unique)
 foreach ($path in $paths) {
     if ($path -match '(^|/)\.\.?(/|$)' -or [System.IO.Path]::IsPathRooted($path)) {
         throw 'Unsafe C# path discovered in candidate diff.'
