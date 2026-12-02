@@ -18,22 +18,22 @@ function ExpectFailure {
     if (-not $rejected) { throw "Expected fail-closed result: $Description" }
 }
 try {
-    Git @('init', '-q')
-    Git @('config', 'user.email', 'format-test@example.invalid')
-    Git @('config', 'user.name', 'Formatting Test')
+    Git -Arguments @('init', '-q')
+    Git -Arguments @('config', 'user.email', 'format-test@example.invalid')
+    Git -Arguments @('config', 'user.name', 'Formatting Test')
     Set-Content -LiteralPath (Join-Path $temp 'Old.cs') -Value 'public class Old {}'
     Set-Content -LiteralPath (Join-Path $temp 'Deleted.cs') -Value 'public class Deleted {}'
     Set-Content -LiteralPath (Join-Path $temp 'README.md') -Value 'Unrelated documentation'
-    Git @('add', '.')
-    Git @('commit', '-qm', 'baseline')
+    Git -Arguments @('add', '.')
+    Git -Arguments @('commit', '-qm', 'baseline')
     $base = Sha
 
-    Git @('mv', 'Old.cs', 'Renamed with space.cs')
+    Git -Arguments @('mv', 'Old.cs', 'Renamed with space.cs')
     Remove-Item -LiteralPath (Join-Path $temp 'Deleted.cs')
     Set-Content -LiteralPath (Join-Path $temp 'New.cs') -Value 'public class New {}'
     Set-Content -LiteralPath (Join-Path $temp 'README.md') -Value 'Updated documentation'
-    Git @('add', '-A')
-    Git @('commit', '-qm', 'candidate')
+    Git -Arguments @('add', '-A')
+    Git -Arguments @('commit', '-qm', 'candidate')
     $head = Sha
 
     & $verifier -BaseSha $base -HeadSha $head -RepositoryRoot $temp -ListOnly -OutputPath 'evidence.json' | Out-Null
