@@ -13,10 +13,10 @@ if ([regex]::Matches($verifierText, [regex]::Escape("policy = 'changed-csharp-v1
 }
 function Invoke-FixtureGit {
     param([string[]]$Arguments)
-    & git.exe -C $temp @Arguments 2>&1 | Out-Null
+    & git -C $temp @Arguments 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Test fixture git command failed: $($Arguments -join ' ')" }
 }
-function Sha { (& git.exe -C $temp rev-parse HEAD).Trim() }
+function Sha { (& git -C $temp rev-parse HEAD).Trim() }
 function ExpectFailure {
     param([scriptblock]$Action, [string]$Description)
     $rejected = $false
@@ -73,20 +73,20 @@ try {
     Set-Content -LiteralPath (Join-Path $fixture 'Bad.cs') -Value 'namespace Formatting; public class Bad{public int Value{get;set;}}'
     & dotnet restore (Join-Path $fixture 'Monergy.Application.slnx') | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Unable to restore real formatter fixture.' }
-    & git.exe -C $fixture init -q
-    & git.exe -C $fixture config user.email 'format-test@example.invalid'
-    & git.exe -C $fixture config user.name 'Formatting Test'
-    & git.exe -C $fixture add .
-    & git.exe -C $fixture commit -qm 'baseline'
+    & git -C $fixture init -q
+    & git -C $fixture config user.email 'format-test@example.invalid'
+    & git -C $fixture config user.name 'Formatting Test'
+    & git -C $fixture add .
+    & git -C $fixture commit -qm 'baseline'
     if ($LASTEXITCODE -ne 0) { throw 'Unable to commit formatter fixture baseline.' }
-    $fixtureBase = (& git.exe -C $fixture rev-parse HEAD).Trim()
+    $fixtureBase = (& git -C $fixture rev-parse HEAD).Trim()
     Add-Content -LiteralPath (Join-Path $fixture 'Bad.cs') -Value 'public class AlsoBad{public string Name{get;set;}="x";}'
-    & git.exe -C $fixture add Bad.cs
-    & git.exe -C $fixture commit -qm 'bad C# candidate'
+    & git -C $fixture add Bad.cs
+    & git -C $fixture commit -qm 'bad C# candidate'
     if ($LASTEXITCODE -ne 0) { throw 'Unable to commit formatter fixture change.' }
-    $fixtureHead = (& git.exe -C $fixture rev-parse HEAD).Trim()
-    & git.exe -C $fixture remote add origin $fixture
-    & git.exe -C $fixture fetch -q origin ($fixtureBase + ':refs/remotes/origin/main')
+    $fixtureHead = (& git -C $fixture rev-parse HEAD).Trim()
+    & git -C $fixture remote add origin $fixture
+    & git -C $fixture fetch -q origin ($fixtureBase + ':refs/remotes/origin/main')
     if ($LASTEXITCODE -ne 0) { throw 'Unable to establish trusted fixture baseline.' }
     ExpectFailure {
         & $verifier -BaseSha $fixtureBase -HeadSha $fixtureHead -RepositoryRoot $fixture -OutputPath 'formatter-evidence.json'
