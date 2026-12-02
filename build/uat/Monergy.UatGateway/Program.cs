@@ -277,6 +277,7 @@ static string? Route(string path, string method)
     if (path == "/identity-api/local/v1/administration/persona-invitations" && method == "GET")
         return "http://127.0.0.1:5101" + path[13..];
     const string customers="/identity-api/local/v1/administration/customers";
+    if(path==customers+"/owner-links"&&method=="POST")return "http://127.0.0.1:5101"+path[13..];
     if((path==customers&&method=="GET"||path==customers+"/labels"&&method=="POST"))return "http://127.0.0.1:5101"+path[13..];
     if(path.StartsWith(customers+"/",StringComparison.Ordinal))
     {
