@@ -41,12 +41,12 @@ if ($BaseSha -cnotmatch '^[a-f0-9]{40}$' -or $HeadSha -cnotmatch '^[a-f0-9]{40}$
     throw 'A complete lowercase 40-character Git SHA is required for each revision.'
 }
 $root = (Resolve-Path -LiteralPath $RepositoryRoot).Path
-$actualHead = Read-GitText @('rev-parse', 'HEAD')
+$actualHead = Read-GitText -Arguments @('rev-parse', 'HEAD')
 if ($actualHead -cne $HeadSha) { throw 'Checked-out HEAD differs from the trusted Candidate identity.' }
-$ancestor = Read-GitText @('merge-base', $BaseSha, $HeadSha)
+$ancestor = Read-GitText -Arguments @('merge-base', $BaseSha, $HeadSha)
 if ($ancestor -cne $BaseSha) { throw 'Candidate comparison base is not an ancestor.' }
 if (-not $ListOnly) {
-    $governedBase = Read-GitText @('merge-base', 'origin/main', $HeadSha)
+    $governedBase = Read-GitText -Arguments @('merge-base', 'origin/main', $HeadSha)
     if ($governedBase -cne $BaseSha) { throw 'Candidate comparison does not match governed origin/main ancestry.' }
 }
 $bytes = Invoke-GitBytes -Arguments @('diff', '--no-ext-diff', '--no-textconv',
