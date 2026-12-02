@@ -43,14 +43,16 @@ jobs:
           if (-not (Test-Path -LiteralPath .artifacts/format-baseline/diagnostics.json)) {
             throw 'Formatter diagnostic report is missing.'
           }
-          $diagnostics = Get-Content -LiteralPath .artifacts/format-baseline/diagnostics.json -Raw | ConvertFrom-Json
+          $reportText = Get-Content -LiteralPath .artifacts/format-baseline/diagnostics.json -Raw
+          if ([string]::IsNullOrWhiteSpace($reportText)) { throw 'Formatter report is empty.' }
+          $diagnostics = ConvertFrom-Json -InputObject $reportText -NoEnumerate -ErrorAction Stop
           if ($null -eq $diagnostics) { throw 'Formatter report could not be parsed.' }
           $result = [ordered]@{
             source = 'clean-main'
             mainSha = $commit
             sdk = $sdk
             formatterExitCode = $formatterExitCode
-            findingCount = @($diagnostics).Count
+            reportEntryCount = @($diagnostics).Count
             status = if ($formatterExitCode -eq 0) { 'CLEAN' } else { 'BASELINE_DEBT_REQUIRES_REMEDIATION' }
           }
           $result | ConvertTo-Json -Depth 5 |
