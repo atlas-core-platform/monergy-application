@@ -4,7 +4,7 @@
   "status": "TESTING_CANDIDATES_NOT_ACCEPTED",
   "acceptedBaselines": {
     "application": "995d0a30991ad2a14a464ade62e0ed948f3e6914",
-    "accessManagement": "85cb70159a1a8f700c2e15d191fb8097651c4b78",
+    "amSourceCommit": "85cb70159a1a8f700c2e15d191fb8097651c4b78",
     "architecture": "80cb94953c2d67c9eee568d333ae3435532af0d8",
     "systemExpert": "0bd252a317b1be3e3754b7ab8cdb855aa3561362"
   },
@@ -15,9 +15,9 @@
       "draftPullRequest": "https://github.com/atlas-core-platform/monergy-architecture/pull/27"
     },
     "accessManagement": {
-      "commit": "b517ce2326200bd7e32f81af467ca704bb6fee00",
-      "tree": "7d09b3ceca6763417a2bbc0f7fba57d215fbe101",
-      "draftPullRequest": "https://github.com/atlas-core-platform/monergy-access-management-service/pull/32",
+      "commit": "04a591570f6ed4f6cfcc8061e53ee34b19ad0071",
+      "tree": "dfd0df8d6b128e9933e04dff5429b238eea31d15",
+      "draftPullRequest": "https://github.com/atlas-core-platform/monergy-access-management-service/pull/33",
       "embeddedSourceFiles": 57
     },
     "systemExpert": {

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "1.0.0",
+  "scanner": "gitleaks",
+  "scannerVersion": "8.30.1",
+  "governedRef": "origin/main",
+  "review": {
+    "status": "APPROVED_LOCAL_SECURITY_REVIEW",
+    "authority": "MONERGY-ISSUE-283",
+    "reviewedAt": "2026-12-03",
+    "sourceRun": 193,
+    "findingCount": 5
+  },
+  "findings": [
+    {
+      "fingerprint": "0ce33a13bd0ddaec5b9679283b431ea4226a5ba5:tests/persistence/Monergy.AccessIntegration.Tests/ProductAuditCaptureTests.cs:generic-api-key:50",
+      "commit": "0ce33a13bd0ddaec5b9679283b431ea4226a5ba5",
+      "path": "tests/persistence/Monergy.AccessIntegration.Tests/ProductAuditCaptureTests.cs",
+      "ruleId": "generic-api-key",
+      "startLine": 50,
+      "endLine": 50,
+      "classification": "FALSE_POSITIVE_SYNTHETIC_NON_AUTHENTICATING_TEST_VALUE",
+      "rationale": "In-process credential-recovery regression fixture; it is not accepted by any retained or external identity system."
+    },
+    {
+      "fingerprint": "da2f3f6eb11cd2ee42e54450286de7ee7e4490b0:build/governance/MONERGY-ASSISTANT-01B-CANDIDATE-DEPENDENCIES.json:generic-api-key:7",
+      "commit": "da2f3f6eb11cd2ee42e54450286de7ee7e4490b0",
+      "path": "build/governance/MONERGY-ASSISTANT-01B-CANDIDATE-DEPENDENCIES.json",
+      "ruleId": "generic-api-key",
+      "startLine": 7,
+      "endLine": 7,
+      "classification": "FALSE_POSITIVE_IMMUTABLE_SOURCE_IDENTITY",
+      "rationale": "Immutable Git source identity in a dependency manifest; it has no authentication or authorization capability."
+    },
+    {
+      "fingerprint": "da2f3f6eb11cd2ee42e54450286de7ee7e4490b0:build/uat/dependencies/source/src/Monergy.AccessManagement/PlatformAuthorization/PostgresPlatformAuthorizationStore.cs:generic-api-key:63",
+      "commit": "da2f3f6eb11cd2ee42e54450286de7ee7e4490b0",
+      "path": "build/uat/dependencies/source/src/Monergy.AccessManagement/PlatformAuthorization/PostgresPlatformAuthorizationStore.cs",
+      "ruleId": "generic-api-key",
+      "startLine": 63,
+      "endLine": 63,
+      "classification": "FALSE_POSITIVE_SQL_IDENTIFIER",
+      "rationale": "SQL upsert identifier for a credential-version column; it contains no credential material."
+    },
+    {
+      "fingerprint": "94b033bc5a1faa63b808a00120e9daf4f90c8f13:build/demo/persona-videos/record-persona-demos.mjs:generic-api-key:16",
+      "commit": "94b033bc5a1faa63b808a00120e9daf4f90c8f13",
+      "path": "build/demo/persona-videos/record-persona-demos.mjs",
+      "ruleId": "generic-api-key",
+      "startLine": 16,
+      "endLine": 16,
+      "classification": "FALSE_POSITIVE_IMMUTABLE_SOURCE_IDENTITY",
+      "rationale": "Immutable Access Management Git source identity used for demo lineage; it is not a credential."
+    },
+    {
+      "fingerprint": "92eeba9ccd4a609a2c9294f9578a18e6a1d61802:build/governance/t1-66-reviewed-loan-records.md:generic-api-key:67",
+      "commit": "92eeba9ccd4a609a2c9294f9578a18e6a1d61802",
+      "path": "build/governance/t1-66-reviewed-loan-records.md",
+      "ruleId": "generic-api-key",
+      "startLine": 67,
+      "endLine": 67,
+      "classification": "FALSE_POSITIVE_GOVERNANCE_PROSE",
+      "rationale": "Security-test prose describing rejected request shapes; it contains no assigned token or secret value."
+    }
+  ]
+}
