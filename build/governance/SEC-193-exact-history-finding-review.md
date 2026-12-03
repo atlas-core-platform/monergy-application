@@ -24,7 +24,7 @@ The candidate tree is exception-free:
 
 The Application does not silently alter the immutable Access Management bundle. Its 57-file manifest remains exact against the upstream security candidate.
 
-The first remediated Candidate readiness run advanced past Gitleaks and exposed a stale OCI gate that still expected 12 services although the governed catalogue and impact map contain 13. The bounded correction updates that assertion to the existing 13-service topology; it does not add a service or change build scope.
+The first remediated Candidate readiness run advanced past Gitleaks and exposed stale OCI and D15 self-test assertions that still expected 12 services although the governed catalogue and impact map contain 13. The bounded correction updates those assertions to the existing 13-service topology; it does not add a service or change build scope.
 
 ## Approval and enforcement
 
