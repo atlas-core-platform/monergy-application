@@ -21,7 +21,7 @@ function Get-Sha256 {
 }
 
 $catalogServices = @((Get-Content -LiteralPath (Join-Path $RepositoryRoot 'services/catalog.json') -Raw | ConvertFrom-Json).services)
-if ($catalogServices.Count -ne 13) { throw "Expected exactly 13 current service boundaries; found $($catalogServices.Count)." }
+if ($catalogServices.Count -ne 12) { throw "Expected exactly 12 service boundaries; found $($catalogServices.Count)." }
 $requested = @($ServiceId | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
 $services = @(if ($requested.Count -eq 0) {
     @($catalogServices)
