@@ -133,6 +133,14 @@ jobs:
           chmod +x .toolcache/security/syft .toolcache/security/grype .toolcache/security/gitleaks
           echo "$GITHUB_WORKSPACE/.toolcache/security" >> "$GITHUB_PATH"
 
+      - name: Install pinned LOCAL OCR test dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends tesseract-ocr poppler-utils
+          test "$(tesseract --version | head -n 1)" = 'tesseract 5.3.4'
+          pdftoppm -v 2>&1 | grep --fixed-strings 'pdftoppm version 24.02.0'
+
       - name: Restore pinned dependencies
         shell: pwsh
         run: ./build/Invoke-Toolchain.ps1 -Task Restore
