@@ -1,8 +1,12 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
-## 2026-12-10 P3-11 delivery recovery — A/B LOCAL GO, integration pending
+## 2026-12-10 P3-11 delivery recovery — A/B LOCAL GO, bounded integration verified
 
-The canonical delivery state retains P3-10 history and records the two bounded P3-11 increments that passed LOCAL acceptance. Neither increment is merged or business/Production accepted. The consolidated integration candidate is prepared separately from current `main`; its new identity must pass focused verification before merge review.
+The canonical delivery state retains P3-10 history and records the two bounded P3-11 increments that passed LOCAL acceptance. Neither increment is merged or business/Production accepted. The bounded integration source is `4e9dd208089c13f7a8dd070855975523dde0868e`, tree `c8aebec5af9413934e73937ef94485100878bcd5`, based on Application `main` `79d31d25425a1dfad7a7298b2973fcc36f17d873`. It preserves the accepted P3-11A/B histories and incorporates the approved changed-C# formatting governance from PR #282 and exact-history secret governance from PR #284.
+
+Release evidence is deliberately separated: **LOCAL GO** applies to P3-11A/B and the bounded integration verification; **SYNC GO** requires the matching System Expert source lock and generated model evidence; **MERGE GO** remains withheld pending CTO review and a separately authorized exact-head Candidate readiness run; **DELIVERY GO** remains withheld until merged-source and deployment evidence exists. No GitHub Actions or merge is authorized by this tracker entry.
+
+The bounded integration verification passed the pinned .NET SDK `10.0.401`, locked restore, the 39-file changed-C# verifier and its adversarial negative tests, full-history Gitleaks with 5/5 exact reviewed fingerprints, zero candidate-content findings and both new-exposure negative tests, Access Management PR #33 source verification 57/57 at `04a591570f6ed4f6cfcc8061e53ee34b19ad0071` (tree `dfd0df8d6b128e9933e04dff5429b238eea31d15`), focused .NET 28/28 + 14/14 + 74/74, React 42/42, ESLint and TypeScript, the 1,613-module production build, and six affected Release builds with zero warnings/errors. The retained `p311b-dsa-delegation` profile recovered 14/14 aggregate readiness when its existing durable Evidence PostgreSQL/S3 dependencies were available; two C001 document versions, the Customer/DSA case and the expired fail-closed delegation survived restart, and a cross-tenant session was rejected with HTTP 401. Containers and retained dependencies were returned to their prior stopped state without database or volume recreation.
 
 ### P3-11A — DSA acquisition and authorized Customer onboarding — LOCAL GO
 
