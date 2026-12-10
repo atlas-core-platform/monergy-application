@@ -1,5 +1,31 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
+## 2026-12-10 P3-11 delivery recovery — A/B LOCAL GO, integration pending
+
+The canonical delivery state retains P3-10 history and records the two bounded P3-11 increments that passed LOCAL acceptance. Neither increment is merged or business/Production accepted. The consolidated integration candidate is prepared separately from current `main`; its new identity must pass focused verification before merge review.
+
+### P3-11A — DSA acquisition and authorized Customer onboarding — LOCAL GO
+
+- Accepted Application source: `b223107815f7c3632b585b920f8003e596244c40`, tree `36fb876d7818a355219637f4116215b213c806d9`.
+- Business coverage: an authenticated DSA may create a tenant-scoped prospect under the Application Case owner; the governed lifecycle retains the DSA, prospective Customer, purpose and operation identities. Customer activation and Customer ownership remain Customer & Identity owner decisions, including the existing Tenant Administrator completion path for a provisioned Customer-role identity.
+- Acceptance evidence: focused Application Case, Customer & Identity, persistence and browser regressions passed; physical PostgreSQL verified durable prospect state, idempotency, tenant/DSA isolation and restart readback; installed-browser acceptance completed the real DSA-originated onboarding path without administrator impersonation or password handling.
+- Security boundary: DSA input does not prove mailbox ownership, create credentials, activate a Customer, grant Consent, or authorize financial-data access. Exact tenant, DSA, operation and lifecycle checks fail closed; cross-tenant, wrong-role and unrelated-DSA access are denied.
+- Status: **LOCAL GO; pending controlled integration and merge**. This is not advisor handoff, financing-case progression, Production invitation delivery or business acceptance.
+
+### P3-11B — Customer delegation and permissioned DSA document upload — LOCAL GO
+
+- Accepted Application source: `25a7d166b8c3d544a22fb5e371f170df3bfb8a42`, tree `d5b063ecff73706aed2ff5294232cb1c2eb92db6`.
+- Business coverage: an authenticated Customer may durably grant a specifically assigned DSA an exact case-scoped document-submission capability for a stated purpose and validity period. The authorized DSA submits through the existing Evidence/document-intake path; original evidence, Customer ownership, acting DSA, source provenance, processing state and audit identity are retained.
+- Acceptance evidence: Application Case 48/48, Consent/tenant-boundary/Audit persistence 74/74 and Assistance Cases React 6/6 passed; TypeScript, changed-file ESLint, the 1,613-module production build and affected Release builds passed. The isolated `p311b-dsa-delegation` physical profile passed installed-browser 13/13 and restart/readback 5/5 with healthy readiness, physical PostgreSQL and retained volumes.
+- Security boundary: authorization is re-evaluated by authoritative owners at execution time for tenant, Customer, DSA, case, capability, purpose, assignment, expiry and revocation. A case/UI claim alone grants nothing. Wrong-role, cross-tenant, expired/revoked and unrelated-Customer operations are denied; delegation does not grant general document or financial-record visibility.
+- Status: **LOCAL GO; pending controlled integration and merge**. This does not include financial-analysis initiation, document-result review beyond the granted upload boundary, loan-case progression, Advisor handoff or lender integration.
+
+### P3-11C — DSA processing and permitted financial-analysis review — PLANNED, NOT STARTED
+
+P3-11C remains a separate future increment. No P3-11A/B source, evidence or LOCAL acceptance is to be interpreted as implementing processing initiation or permissioned financial-analysis review.
+
+
+
 Status: ACTIVE · Current implementation: T1-111 independent document classification and unknown review. Original29:17 Complete,12 Partial,0 Pending. Physical/live UAT, provider evaluation and business acceptance remain separate and open.
 
 ## 2026-11-17 P3-10 Complete Persona Workspace Acceptance — COMPLETE

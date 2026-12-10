@@ -174,6 +174,29 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             new AssistanceCaseEventView(value.EventId, value.Action, value.Version, value.OccurredAt)).ToArray(), Durability);
     }
 
+    public Task<DsaDocumentCaseContext> CustomerDocumentContextAsync(
+        string caseId, CaseActorContext context, CancellationToken ct) =>
+        DocumentContextAsync(caseId, context, true, ct);
+
+    public Task<DsaDocumentCaseContext> DsaDocumentContextAsync(
+        string caseId, CaseActorContext context, CancellationToken ct) =>
+        DocumentContextAsync(caseId, context, false, ct);
+
+    private async Task<DsaDocumentCaseContext> DocumentContextAsync(
+        string caseId, CaseActorContext context, bool customer, CancellationToken ct)
+    {
+        if (customer) RequireCustomer(context); else RequireDsa(context);
+        Identifier(caseId, 64, "CASE_ID_INVALID");
+        await using var connection = await OpenAsync(context.TenantId, ct).ConfigureAwait(false);
+        var row = await RequireCaseAsync(connection, null, context.TenantId, caseId, false, ct).ConfigureAwait(false);
+        if (row.State != "Accepted" || row.AcceptedBy is null ||
+            customer && (row.CustomerId != context.CustomerId || row.CustomerActorId != context.ActorId) ||
+            !customer && row.AcceptedBy != context.ActorId)
+            throw new ApplicationCaseException("DSA_DOCUMENT_CASE_REQUIRED", 403);
+        return new(row.TenantId, row.CaseId, row.CustomerId, row.CustomerActorId,
+            row.AcceptedBy, row.Version, context.PolicyVersion, context.SubjectVersion);
+    }
+
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context, CancellationToken cancellationToken = default)
     {
@@ -206,7 +229,7 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(
                     SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=6)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
                   AND has_table_privilege(current_user,'application_case.assistance_cases','SELECT,INSERT')
                   AND has_column_privilege(current_user,'application_case.assistance_cases','state','UPDATE')
                   AND has_column_privilege(current_user,'application_case.assistance_cases','version','UPDATE')
@@ -292,7 +315,9 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
 
     private static AssistanceCaseView View(CaseRow value, string actor) =>
         new(value.CaseId, value.RequestType, value.State, value.Version, value.CreatedAt,
-            value.AcceptedAt, value.AcceptedBy == actor, Durability);
+            value.AcceptedAt, value.AcceptedBy == actor, Durability,
+            value.CustomerActorId == actor || value.AcceptedBy == actor ? value.CustomerId : null,
+            value.CustomerActorId == actor || value.AcceptedBy == actor ? value.AcceptedBy : null);
 
     private static void RequireCustomer(CaseActorContext context)
     {

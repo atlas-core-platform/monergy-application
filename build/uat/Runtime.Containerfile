@@ -27,6 +27,15 @@ COPY build/uat/prepare-ocr.sh /prepare-ocr.sh
 RUN sh /prepare-ocr.sh
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.13-noble-chiseled@sha256:84def277556c2843a44fdeefbd3145d0a2e32d8f736d0c1a7b0a96b2880b0187
+# Npgsql's PostgreSQL authentication path loads GSSAPI even when the LOCAL
+# connection itself uses a password. Keep the shell-free chiseled runtime and
+# copy only its pinned Noble runtime dependencies from the existing SDK stage.
+COPY --from=build /usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libkrb5.so.3* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libk5crypto.so.3* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libcom_err.so.2* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libkrb5support.so.0* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libkeyutils.so.1* /usr/lib/x86_64-linux-gnu/
 COPY --from=ocr /opt/monergy-ocr /opt/monergy-ocr
 COPY --from=build /out /app
 COPY --from=build /source/services/customer-identity/migrations /source/services/customer-identity/migrations

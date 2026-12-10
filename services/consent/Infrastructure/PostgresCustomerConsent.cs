@@ -168,8 +168,9 @@ public sealed partial class PostgresCustomerConsent : IAsyncDisposable, ICustome
     public async Task<ConsentDecision> EvaluateAsync(string trustedTenant, CustomerOwnerContext owner, ConsentEvaluation request, CancellationToken ct)
     {
         if (request.TenantId != trustedTenant || !TenantAccessClient.Identifier(request.ActorId, 128) ||
-            !TenantAccessClient.Identifier(request.CustomerId, 128) || request.Purpose != CustomerConsentPolicy.Purpose ||
-            !CustomerConsentPolicy.Capabilities.Contains(request.CapabilityId)) throw new TenantBoundaryException("INVALID_CONSENT_EVALUATION", 400);
+            !TenantAccessClient.Identifier(request.CustomerId, 128) ||
+            !CustomerConsentPolicy.SupportedEvaluation(request.Purpose, request.CapabilityId))
+            throw new TenantBoundaryException("INVALID_CONSENT_EVALUATION", 400);
         if (owner.TenantId != trustedTenant || owner.CustomerId != request.CustomerId || !owner.Active || owner.Version < 1)
             throw new TenantBoundaryException("CUSTOMER_UNAVAILABLE", 503);
         await using var connection = await OpenAsync(trustedTenant, ct).ConfigureAwait(false);

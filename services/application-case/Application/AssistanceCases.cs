@@ -25,7 +25,19 @@ public sealed record AssistanceCaseView(
     DateTimeOffset CreatedAt,
     DateTimeOffset? AcceptedAt,
     bool AssignedToMe,
-    string DataDurability);
+    string DataDurability,
+    string? CustomerId = null,
+    string? AssignedActorId = null);
+
+public sealed record DsaDocumentCaseContext(
+    string TenantId,
+    string CaseId,
+    string CustomerId,
+    string CustomerActorId,
+    string DsaActorId,
+    int CaseVersion,
+    long PolicyVersion,
+    long SubjectVersion);
 
 public sealed record AssistanceCaseEventView(
     string EventId,
@@ -50,6 +62,8 @@ public interface IAssistanceCaseApplication
     Task<AssistanceCaseView> AcceptAsync(string caseId, CaseActorContext before, AcceptAssistanceCase request,
         Func<CancellationToken, Task<CaseActorContext>> confirm, CancellationToken ct);
     Task<AssistanceCaseHistory> HistoryAsync(string caseId, CaseActorContext context, CancellationToken ct);
+    Task<DsaDocumentCaseContext> CustomerDocumentContextAsync(string caseId, CaseActorContext context, CancellationToken ct);
+    Task<DsaDocumentCaseContext> DsaDocumentContextAsync(string caseId, CaseActorContext context, CancellationToken ct);
 }
 
 public sealed class AssistanceCaseApplication(TimeProvider clock) : IAssistanceCaseApplication, IDisposable
@@ -202,6 +216,39 @@ public sealed class AssistanceCaseApplication(TimeProvider clock) : IAssistanceC
         finally { gate.Release(); }
     }
 
+    public async Task<DsaDocumentCaseContext> CustomerDocumentContextAsync(
+        string caseId, CaseActorContext context, CancellationToken ct)
+    {
+        RequireCustomer(context);
+        Identifier(caseId, 64, "CASE_ID_INVALID");
+        await gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var row = RequireCase(context.TenantId, caseId);
+            if (row.CustomerId != context.CustomerId || row.CustomerActorId != context.ActorId ||
+                row.State != "Accepted" || row.AcceptedBy is null)
+                throw new ApplicationCaseException("DSA_DOCUMENT_CASE_REQUIRED", 403);
+            return DocumentContext(row, context);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task<DsaDocumentCaseContext> DsaDocumentContextAsync(
+        string caseId, CaseActorContext context, CancellationToken ct)
+    {
+        RequireDsa(context);
+        Identifier(caseId, 64, "CASE_ID_INVALID");
+        await gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var row = RequireCase(context.TenantId, caseId);
+            if (row.State != "Accepted" || row.AcceptedBy != context.ActorId)
+                throw new ApplicationCaseException("DSA_DOCUMENT_CASE_REQUIRED", 403);
+            return DocumentContext(row, context);
+        }
+        finally { gate.Release(); }
+    }
+
     private CaseRecord RequireCase(string tenant, string caseId)
     {
         if (!cases.TryGetValue(caseId, out var value) || value.TenantId != tenant)
@@ -211,7 +258,13 @@ public sealed class AssistanceCaseApplication(TimeProvider clock) : IAssistanceC
 
     private static AssistanceCaseView View(CaseRecord value, string actor) =>
         new(value.CaseId, value.RequestType, value.State, value.Version, value.CreatedAt,
-            value.AcceptedAt, value.AcceptedBy == actor, Durability);
+            value.AcceptedAt, value.AcceptedBy == actor, Durability,
+            value.CustomerActorId == actor || value.AcceptedBy == actor ? value.CustomerId : null,
+            value.CustomerActorId == actor || value.AcceptedBy == actor ? value.AcceptedBy : null);
+
+    private static DsaDocumentCaseContext DocumentContext(CaseRecord value, CaseActorContext context) =>
+        new(value.TenantId, value.CaseId, value.CustomerId, value.CustomerActorId,
+            value.AcceptedBy!, value.Version, context.PolicyVersion, context.SubjectVersion);
 
     private static void RequireCustomer(CaseActorContext context)
     {

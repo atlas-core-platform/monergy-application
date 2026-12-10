@@ -28,6 +28,7 @@ public sealed class ProductAuditCaptureTests
     [InlineData("/consent-api/local/v1/consents/customers/C001/sharing", "POST", "CONSENT_GRANT")]
     [InlineData("/consent-api/local/v1/consents/customers/C001/grants/G001", "DELETE", "CONSENT_REVOKE")]
     [InlineData("/product-api/v1/evidence", "POST", "DOCUMENT_UPLOAD")]
+    [InlineData("/product-api/v1/dsa-document-delegations/case-one/evidence", "POST", "DOCUMENT_UPLOAD")]
     [InlineData("/product-api/v1/evidence/source/document-version-one", "GET", "DOCUMENT_VIEW")]
     [InlineData("/product-api/v1/evidence/document-version-one/processing", "POST", "DOCUMENT_UPDATE")]
     [InlineData("/product-api/v1/reports", "POST", "REPORT_GENERATION")]

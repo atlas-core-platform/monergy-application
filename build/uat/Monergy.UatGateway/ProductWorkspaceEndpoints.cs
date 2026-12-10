@@ -930,11 +930,13 @@ public sealed partial class ProductEvidenceClient : IDisposable
         string tenantId,
         string sessionId,
         ContractRequest<CreateDocumentVersion> body,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool delegatedDsaSubmission = false)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(endpoint, "contracts/cid-020/v1"));
         request.Headers.Add("X-Monergy-Tenant", tenantId);
         request.Headers.Add("X-Monergy-Session", sessionId);
+        if (delegatedDsaSubmission) request.Headers.Add("X-Monergy-Product-Token", token);
         request.Content = JsonContent.Create(body, options: ContractJson.Options);
         using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if ((int)response.StatusCode is >= 500 or >= 300 and < 400 or 404)

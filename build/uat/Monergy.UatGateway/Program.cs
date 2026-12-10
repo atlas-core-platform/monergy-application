@@ -16,6 +16,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.AddTenantSetup();
 builder.AddProductWorkspace();
+builder.AddDsaDocumentDelegation();
 builder.AddProductFinancialProfile();
 builder.AddProductNetWorth(); builder.AddProductMonthlyCashflow();
 builder.AddProductLoanRecords();
@@ -61,6 +62,7 @@ app.UseRouting();
 app.MapTenantSetup();
 app.MapEntryContext();
 app.MapProductWorkspace();
+app.MapDsaDocumentDelegation();
 app.MapProductDocumentVault();
 app.MapProductFinancialProfile();
 app.MapProductNetWorth(); app.MapProductMonthlyCashflow();
@@ -210,7 +212,8 @@ static string? Route(string path, string method)
     }
     if (path == "/case-api/local/v1/cases/legal-reviews/me" && method == "GET")
         return "http://127.0.0.1:5120" + path[9..];
-    if (path is "/case-api/local/v1/cases/context" or "/case-api/local/v1/cases/work" && method == "GET" ||
+    if (path == cases + "/prospects" && method is "GET" or "POST" ||
+        path is "/case-api/local/v1/cases/context" or "/case-api/local/v1/cases/work" && method == "GET" ||
         path == cases + "/me" && method is "GET" or "POST")
         return "http://127.0.0.1:5120" + path[9..];
     if (path.StartsWith(cases + "/me/", StringComparison.Ordinal) && method == "GET")
@@ -277,6 +280,7 @@ static string? Route(string path, string method)
     if (path == "/identity-api/local/v1/administration/persona-invitations" && method == "GET")
         return "http://127.0.0.1:5101" + path[13..];
     const string customers="/identity-api/local/v1/administration/customers";
+    if(path==customers+"/owner-links"&&method=="POST")return "http://127.0.0.1:5101"+path[13..];
     if((path==customers&&method=="GET"||path==customers+"/labels"&&method=="POST"))return "http://127.0.0.1:5101"+path[13..];
     if(path.StartsWith(customers+"/",StringComparison.Ordinal))
     {
