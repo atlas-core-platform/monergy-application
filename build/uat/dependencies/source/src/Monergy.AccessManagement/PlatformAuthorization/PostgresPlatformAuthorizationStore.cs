@@ -60,7 +60,10 @@ public sealed class PostgresPlatformAuthorizationStore(string connectionString, 
         await connection.ExecuteAsync(new CommandDefinition("""
             INSERT INTO am_platform.principal_references (principal_id,realm,credential_version,verified_at)
             VALUES (@PrincipalId,@Realm,@CredentialVersion,@now)
-            ON CONFLICT (principal_id) DO UPDATE SET credential_version=EXCLUDED.credential_version, verified_at=EXCLUDED.verified_at;
+            ON CONFLICT (principal_id) DO UPDATE SET
+                credential_version=
+                    EXCLUDED.credential_version,
+                verified_at=EXCLUDED.verified_at;
             """, new { principal.PrincipalId, principal.Realm, principal.CredentialVersion, now }, transaction, cancellationToken: ct)).ConfigureAwait(false);
         if (changed)
             await connection.ExecuteAsync(new CommandDefinition("""

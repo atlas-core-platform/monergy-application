@@ -4,10 +4,10 @@
   "storageMode": "verified-files",
   "sourceFolder": "source",
   "repository": "atlas-core-platform/monergy-access-management-service",
-  "commit": "b517ce2326200bd7e32f81af467ca704bb6fee00",
-  "sourceTree": "7d09b3ceca6763417a2bbc0f7fba57d215fbe101",
-  "verificationStatus": "MONERGY_ASSISTANT_01B_TESTING_CANDIDATE_NOT_ACCEPTED",
-  "candidatePullRequest": "https://github.com/atlas-core-platform/monergy-access-management-service/pull/32",
+  "commit": "04a591570f6ed4f6cfcc8061e53ee34b19ad0071",
+  "sourceTree": "dfd0df8d6b128e9933e04dff5429b238eea31d15",
+  "verificationStatus": "SEC_193_TESTING_CANDIDATE_NOT_ACCEPTED",
+  "candidatePullRequest": "https://github.com/atlas-core-platform/monergy-access-management-service/pull/33",
   "files": [
     {
       "path": "Directory.Build.props",
@@ -127,7 +127,7 @@
     },
     {
       "path": "src/Monergy.AccessManagement/PlatformAuthorization/PostgresPlatformAuthorizationStore.cs",
-      "gitBlobSha": "f23347c82dc4cd212302b8b23704bcdeed729367"
+      "gitBlobSha": "3f678e0724b7646a5298e182df06a33fee678f9b"
     },
     {
       "path": "src/Monergy.AccessManagement/PostgresAccessAdministration.cs",

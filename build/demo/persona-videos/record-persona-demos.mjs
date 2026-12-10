@@ -13,7 +13,7 @@ const chromePath = process.env.MONERGY_CHROME_PATH ?? 'C:\\Program Files\\Google
 const ffmpegPath = process.env.MONERGY_FFMPEG_PATH ?? path.join(root, 'build/demo/output/.tools/node_modules/.pnpm/ffmpeg-static@5.2.0/node_modules/ffmpeg-static/ffmpeg.exe');
 const applicationSha = () => git('rev-parse', 'HEAD');
 const applicationTree = () => git('rev-parse', 'HEAD^{tree}');
-const accessManagementSha = '60b58be8f15aaac30194117ecfce057b22f2bec3';
+const amSourceCommit = '60b58be8f15aaac30194117ecfce057b22f2bec3';
 const technicalPattern = /\b(?:tenantId|actorId|subjectVersion|policyVersion|capabilityId|correlation(?: ID)?|PostgreSQL|SeaweedFS|Docker|ClamAV|JSON payload|HTTP \d{3}|service owner|reference adapter|authorization decision|access evaluation|operation receipt)\b|\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+){1,}\b/g;
 const secretLikePattern = /(?:Bearer\s+[A-Za-z0-9._~+\/-]+=*|(?:password|secret|token|api[_ -]?key|authorization)\s*[:=]\s*\S+|[?&#](?:ticket|token|code|key)=)/i;
 
@@ -185,7 +185,7 @@ async function runReview() {
     process.stderr.write(`${persona.name}: ${result.status}\n`);
   }
   await browser.close();
-  const evidence = { workstream: config.workstream, recordedAt: new Date().toISOString(), applicationSha: applicationSha(), applicationTree: applicationTree(), accessManagementSha, installedChrome: true, browserVersion, executed: results.length, passed: results.filter(value => value.status === 'PASS').length, failed: results.filter(value => value.status === 'FAIL').length, results };
+  const evidence = { workstream: config.workstream, recordedAt: new Date().toISOString(), applicationSha: applicationSha(), applicationTree: applicationTree(), accessManagementSha: amSourceCommit, installedChrome: true, browserVersion, executed: results.length, passed: results.filter(value => value.status === 'PASS').length, failed: results.filter(value => value.status === 'FAIL').length, results };
   fs.writeFileSync(path.join(outputDirectory, 'installed-chrome-persona-review.json'), JSON.stringify(evidence, null, 2));
   process.stdout.write(JSON.stringify({ executed: evidence.executed, passed: evidence.passed, failed: evidence.failed, browserVersion }, null, 2) + '\n');
   if (evidence.failed) process.exitCode = 1;
@@ -266,7 +266,7 @@ async function recordPersona(browser, persona, profile, browserVersion) {
   if (result.durationSeconds < 180 || result.durationSeconds > 360) return { ...result, status: 'FAIL', error: `Video duration ${result.durationSeconds}s is outside the 3–6 minute target.` };
   result.sha256 = sha256(mp4);
   result.applicationSha = applicationSha();
-  result.accessManagementSha = accessManagementSha;
+  result.accessManagementSha = amSourceCommit;
   result.status = 'PASS';
   const frameDirectory = path.join(outputDirectory, '.privacy-frames', persona.id);
   fs.mkdirSync(frameDirectory, { recursive: true });
@@ -297,7 +297,7 @@ function existingEvidence(persona) {
     resolution: `${config.resolution.width}x${config.resolution.height}`,
     sha256: sha256(mp4),
     applicationSha: applicationSha(),
-    accessManagementSha,
+    accessManagementSha: amSourceCommit,
     status: 'PASS',
     privacyFrames: fs.existsSync(frameDirectory) ? fs.readdirSync(frameDirectory).filter(value => value.endsWith('.png')).length : 0,
   };
@@ -325,7 +325,7 @@ async function runRecord() {
   const recorded = new Map(results.filter(value => value.status === 'PASS').map(value => [value.filename, value]));
   const allResults = config.personas.map(persona => recorded.get(persona.filename) ?? existingEvidence(persona)).filter(Boolean);
   for (const video of allResults) video.browserVersion = browserVersion;
-  const manifest = { workstream: config.workstream, generatedAt: new Date().toISOString(), applicationSha: applicationSha(), applicationTree: applicationTree(), accessManagementSha, chromeVersion: browserVersion, sourceProfileCopied: false, videos: allResults };
+  const manifest = { workstream: config.workstream, generatedAt: new Date().toISOString(), applicationSha: applicationSha(), applicationTree: applicationTree(), accessManagementSha: amSourceCommit, chromeVersion: browserVersion, sourceProfileCopied: false, videos: allResults };
   fs.writeFileSync(path.join(outputDirectory, 'persona-demo-manifest.json'), JSON.stringify(manifest, null, 2));
   writeReview(manifest);
   process.stdout.write(JSON.stringify({ executed: results.length, passed: results.filter(value => value.status === 'PASS').length, failed: results.filter(value => value.status === 'FAIL').length, completeVideos: allResults.length }, null, 2) + '\n');
