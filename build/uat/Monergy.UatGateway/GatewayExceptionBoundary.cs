@@ -5,6 +5,10 @@ namespace Monergy.UatGateway;
 
 public static class GatewayExceptionBoundary
 {
+    private static readonly Action<ILogger, string, PathString, Exception> UnexpectedFailure =
+        LoggerMessage.Define<string, PathString>(LogLevel.Error, new EventId(5000, "UnexpectedGatewayFailure"),
+            "Unexpected Gateway failure for {Method} {Path}.");
+
     public static async Task InvokeAsync(HttpContext http, RequestDelegate next)
     {
         try
@@ -27,9 +31,11 @@ public static class GatewayExceptionBoundary
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception failure)
         {
             if (http.Response.HasStarted) throw;
+            UnexpectedFailure(http.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("Monergy.UatGateway.ExceptionBoundary"), http.Request.Method, http.Request.Path, failure);
             http.Response.Clear();
             http.Response.StatusCode = 500;
             await http.Response.WriteAsJsonAsync(new { error = "GATEWAY_UNEXPECTED_FAILURE" }, http.RequestAborted).ConfigureAwait(false);

@@ -52,6 +52,21 @@ public sealed class ConsentPolicyTests
         else Assert.Equal(403, Assert.Throws<TenantBoundaryException>(() => PostgresCustomerConsent.RequireOwner(tenant, owner, actor, customer)).Status);
     }
 
+    [Fact]
+    public void DsaDocumentConsentIsBoundToOneCaseAndUploadCapability()
+    {
+        var purpose = CustomerConsentPolicy.DsaDocumentPurpose("case-001");
+        var valid = CustomerConsentPolicy.Validate(new("request-1", 1, "C001", "D300",
+            purpose, [CustomerConsentPolicy.DocumentUploadCapability], Now.AddDays(7)), Now);
+        Assert.Equal("dsa-document-submission:case-001", valid.Purpose);
+        Assert.True(CustomerConsentPolicy.SupportedEvaluation(
+            valid.Purpose, CustomerConsentPolicy.DocumentUploadCapability));
+        Assert.Throws<TenantBoundaryException>(() => CustomerConsentPolicy.Validate(
+            valid with { CapabilityIds = ["evidence.document.read"] }, Now));
+        Assert.Throws<TenantBoundaryException>(() => CustomerConsentPolicy.Validate(
+            valid with { Purpose = "dsa-document-submission:bad/case" }, Now));
+    }
+
     private static ConsentGrantWrite Grant() => new("request-1", 1, "C001", "A300", CustomerConsentPolicy.Purpose,
         ["search.query.execute", "financial-profile.profile.read"], Now.AddHours(1));
 }

@@ -89,6 +89,28 @@ public sealed class AssistanceCaseApplicationTests
     }
 
     [Fact]
+    public async Task DocumentDelegationContextRequiresExactCustomerAndAssignedDsa()
+    {
+        using var owner = Owner();
+        var customer = Customer(); var dsa = Dsa();
+        var created = await owner.CreateAsync(customer, new(Op('a')), Confirm(customer), default);
+        Assert.Equal("DSA_DOCUMENT_CASE_REQUIRED", (await Assert.ThrowsAsync<ApplicationCaseException>(() =>
+            owner.CustomerDocumentContextAsync(created.CaseId, customer, default))).Code);
+        await owner.AcceptAsync(created.CaseId, dsa, new(Op('b'), 1), Confirm(dsa), default);
+
+        var customerContext = await owner.CustomerDocumentContextAsync(created.CaseId, customer, default);
+        var dsaContext = await owner.DsaDocumentContextAsync(created.CaseId, dsa, default);
+        Assert.Equal(customerContext, dsaContext);
+        Assert.Equal(("C001", "A100", "D300"),
+            (customerContext.CustomerId, customerContext.CustomerActorId, customerContext.DsaActorId));
+        Assert.Equal("DSA_DOCUMENT_CASE_REQUIRED", (await Assert.ThrowsAsync<ApplicationCaseException>(() =>
+            owner.DsaDocumentContextAsync(created.CaseId, dsa with { ActorId = "D301" }, default))).Code);
+        Assert.Equal("CASE_NOT_FOUND", (await Assert.ThrowsAsync<ApplicationCaseException>(() =>
+            owner.CustomerDocumentContextAsync(created.CaseId,
+                customer with { TenantId = "T002" }, default))).Code);
+    }
+
+    [Fact]
     public async Task AcceptReplayIsIdempotentButChangedReuseConflicts()
     {
         using var owner = Owner();

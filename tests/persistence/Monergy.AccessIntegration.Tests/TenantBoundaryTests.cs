@@ -96,6 +96,37 @@ public sealed class TenantBoundaryTests
     }
 
     [Theory]
+    [InlineData(true, "Allow", 200)]
+    [InlineData(true, "Deny", 403)]
+    [InlineData(false, "Allow", 403)]
+    public async Task DsaDocumentSubmissionRequiresWorkloadCredentialAndCurrentDsaAuthority(
+        bool validWorkload, string outcome, int expected)
+    {
+        var invoked = false;
+        const string token = "dddddddddddddddddddddddddddddddd";
+        var options = Options();
+        var middleware = new TenantBoundaryMiddleware(_ => { invoked = true; return Task.CompletedTask; }, new()
+        {
+            Service = options.Service, CapabilityPrefix = options.CapabilityPrefix, ProbeUrl = options.ProbeUrl,
+            CustomerTenants = options.CustomerTenants, CustomerRelationships = true, DsaDelegationToken = token,
+        });
+        var http = Http();
+        http.Request.Path = "/contracts/cid-020/v1";
+        if (validWorkload) http.Request.Headers["X-Monergy-Product-Token"] = token;
+        http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("""
+            {"contractName":"CreateDocumentVersion","security":{"actor":{"actorId":"A400","authenticationContextId":"token"},"workload":{"workloadIdentityId":"local-uat-workspace:T001"},"access":{"purpose":"dsa-document-submission:case-one","consentReferenceId":"dsa-document-submission:case-one","customerId":"C001"}},"payload":{"customerId":"C001","documentId":"document-one"}}
+            """));
+        using var client = Client(new TenantAccessDecision("decision-dsa", outcome, "T001", "A400",
+            "application-case.case.accept", null, null, outcome == "Allow" ? "Granted" : "NotGranted",
+            3, 2, "catalog", DateTimeOffset.UtcNow, null, "NoCache", "correlation-dsa"));
+
+        await middleware.InvokeAsync(http, client);
+
+        Assert.Equal(expected, http.Response.StatusCode);
+        Assert.Equal(expected == 200, invoked);
+    }
+
+    [Theory]
     [InlineData("/contracts/cid-044/v1", "Allow", 200)]
     [InlineData("/contracts/cid-044/v1", "Deny", 403)]
     [InlineData("/contracts/cid-046/v1", "Allow", 200)]

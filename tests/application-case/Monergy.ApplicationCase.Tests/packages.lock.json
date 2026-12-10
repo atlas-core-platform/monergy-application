@@ -263,6 +263,14 @@
         "dependencies": {
           "Dapper": "[2.1.89, )",
           "Monergy.Platform": "[1.0.0, )",
+          "Monergy.TenantPersistence": "[1.0.0, )",
+          "Npgsql": "[10.0.3, )"
+        }
+      },
+      "monergy.tenantpersistence": {
+        "type": "Project",
+        "dependencies": {
+          "Monergy.Platform": "[1.0.0, )",
           "Npgsql": "[10.0.3, )"
         }
       },

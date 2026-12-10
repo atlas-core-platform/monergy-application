@@ -7,10 +7,10 @@
   },
   "d03": {
     "initialApplicationShell": {
-      "file": "index-CVsJgw63.js",
-      "minifiedBytes": 152967,
-      "minifiedKb": 152.96,
-      "gzipKb": 39.28
+      "file": "index-Bkq6lxdK.js",
+      "minifiedBytes": 153050,
+      "minifiedKb": 153.05,
+      "gzipKb": 39.34
     },
     "runtimeChunk": {
       "file": "rolldown-runtime-CbXtAM7H.js",
@@ -19,17 +19,17 @@
       "gzipKb": 0.36
     },
     "vs02LazyRouteChunk": {
-      "file": "Vs02Experience-0eJQMLEr.js",
+      "file": "Vs02Experience-CKDu9uhr.js",
       "minifiedBytes": 10924,
       "minifiedKb": 10.92,
       "gzipKb": 4.48
     },
     "javascriptChunks": [
       {
-        "file": "AccessExperience-xy0o3Uxp.js",
-        "minifiedBytes": 96277,
-        "minifiedKb": 96.27,
-        "gzipKb": 26.22
+        "file": "AccessExperience-5nT6tc6L.js",
+        "minifiedBytes": 99988,
+        "minifiedKb": 99.98,
+        "gzipKb": 27.26
       },
       {
         "file": "ActionButton-C1w-2z2_.js",
@@ -38,10 +38,10 @@
         "gzipKb": 0.55
       },
       {
-        "file": "AdvisorWorkspace-DE09FlpY.js",
-        "minifiedBytes": 15683,
-        "minifiedKb": 15.68,
-        "gzipKb": 5.16
+        "file": "AdvisorWorkspace-C8ntIcsI.js",
+        "minifiedBytes": 15950,
+        "minifiedKb": 15.95,
+        "gzipKb": 5.24
       },
       {
         "file": "AskMonergyDrawer-Bdd6uLNk.js",
@@ -86,28 +86,28 @@
         "gzipKb": 2.53
       },
       {
-        "file": "CustomerAssistanceCases-DB7GLfXD.js",
-        "minifiedBytes": 3698,
-        "minifiedKb": 3.69,
-        "gzipKb": 1.7
+        "file": "CustomerAssistanceCases-Dg8ePOMT.js",
+        "minifiedBytes": 6580,
+        "minifiedKb": 6.58,
+        "gzipKb": 2.62
       },
       {
-        "file": "CustomerProfileExperience-Bb7pND2v.js",
+        "file": "CustomerProfileExperience-CqdMOnXV.js",
         "minifiedBytes": 15480,
         "minifiedKb": 15.48,
-        "gzipKb": 5.19
+        "gzipKb": 5.2
       },
       {
-        "file": "CustomerWorkspaceSetupExperience-BLaoNDdb.js",
+        "file": "CustomerWorkspaceSetupExperience-B8MkFX3F.js",
         "minifiedBytes": 3079,
         "minifiedKb": 3.07,
         "gzipKb": 1.32
       },
       {
-        "file": "DsaCaseWorkspace-IU3fHyZD.js",
-        "minifiedBytes": 3016,
-        "minifiedKb": 3.01,
-        "gzipKb": 1.53
+        "file": "DsaCaseWorkspace-BQXO8Ri8.js",
+        "minifiedBytes": 8348,
+        "minifiedKb": 8.34,
+        "gzipKb": 3.36
       },
       {
         "file": "EllipsisOutlined-lp8zJMHz.js",
@@ -116,10 +116,10 @@
         "gzipKb": 8.45
       },
       {
-        "file": "EvidenceExperience-9bMsaRJs.js",
-        "minifiedBytes": 100026,
-        "minifiedKb": 100.02,
-        "gzipKb": 26.54
+        "file": "EvidenceExperience-apv13-Yb.js",
+        "minifiedBytes": 68629,
+        "minifiedKb": 68.62,
+        "gzipKb": 15.65
       },
       {
         "file": "FileOutlined-VGG6_3Ga.js",
@@ -128,19 +128,19 @@
         "gzipKb": 0.55
       },
       {
-        "file": "FinancialProfessionalWorkspace-N3Dq8cTI.js",
+        "file": "FinancialProfessionalWorkspace-B6sVyBwI.js",
         "minifiedBytes": 10204,
         "minifiedKb": 10.2,
         "gzipKb": 3.49
       },
       {
-        "file": "FinancialProfileExperience-DesHRsiW.js",
+        "file": "FinancialProfileExperience-DFbnB57I.js",
         "minifiedBytes": 265868,
         "minifiedKb": 265.86,
         "gzipKb": 42.27
       },
       {
-        "file": "FinancialQaExperience-C_b269A7.js",
+        "file": "FinancialQaExperience-p-IL2xXY.js",
         "minifiedBytes": 14847,
         "minifiedKb": 14.84,
         "gzipKb": 5.08
@@ -158,25 +158,25 @@
         "gzipKb": 4.1
       },
       {
-        "file": "LegalAdvisorWorkspace-Dh5kkuGw.js",
+        "file": "LegalAdvisorWorkspace-C-2yJ1nI.js",
         "minifiedBytes": 5160,
         "minifiedKb": 5.16,
         "gzipKb": 2.18
       },
       {
-        "file": "LenderWorkspace-ByE3Nmr3.js",
+        "file": "LenderWorkspace--63YCAoJ.js",
         "minifiedBytes": 8218,
         "minifiedKb": 8.21,
         "gzipKb": 3.01
       },
       {
-        "file": "MonthlyCashflowExperience-DFQjlKzy.js",
+        "file": "MonthlyCashflowExperience-CXldR5ha.js",
         "minifiedBytes": 43774,
         "minifiedKb": 43.77,
         "gzipKb": 10.54
       },
       {
-        "file": "NetWorthExperience-UfgZtMGA.js",
+        "file": "NetWorthExperience-T_siFj7j.js",
         "minifiedBytes": 29299,
         "minifiedKb": 29.29,
         "gzipKb": 8.24
@@ -188,43 +188,43 @@
         "gzipKb": 4.12
       },
       {
-        "file": "OperationsSupportWorkspace-GIEK2BNm.js",
+        "file": "OperationsSupportWorkspace-CidNn3fB.js",
         "minifiedBytes": 639,
         "minifiedKb": 0.63,
         "gzipKb": 0.42
       },
       {
-        "file": "PlatformAdministratorPortal-CfXgKU-p.js",
-        "minifiedBytes": 21737,
-        "minifiedKb": 21.73,
-        "gzipKb": 6.33
+        "file": "PlatformAdministratorPortal-Dp36ySBS.js",
+        "minifiedBytes": 27213,
+        "minifiedKb": 27.21,
+        "gzipKb": 7.51
       },
       {
-        "file": "ProcessingStatus-CpTJyD5m.js",
+        "file": "ProcessingStatus-D_gTZ27H.js",
         "minifiedBytes": 18642,
         "minifiedKb": 18.64,
         "gzipKb": 5.99
       },
       {
-        "file": "ProductActionCentreExperience-EePW3ick.js",
+        "file": "ProductActionCentreExperience-CbPjHDge.js",
         "minifiedBytes": 12132,
         "minifiedKb": 12.13,
         "gzipKb": 3.53
       },
       {
-        "file": "ProductReportsExperience-D8RYHxcN.js",
+        "file": "ProductReportsExperience-DLo63GIZ.js",
         "minifiedBytes": 16601,
         "minifiedKb": 16.6,
         "gzipKb": 5.23
       },
       {
-        "file": "ProductSearchExperience-Bc3xznH2.js",
+        "file": "ProductSearchExperience-DGHBHfNX.js",
         "minifiedBytes": 9027,
         "minifiedKb": 9.02,
         "gzipKb": 3.15
       },
       {
-        "file": "PropertyValuerWorkspace-Br9nL71L.js",
+        "file": "PropertyValuerWorkspace-uJpIH3-W.js",
         "minifiedBytes": 26655,
         "minifiedKb": 26.65,
         "gzipKb": 9.65
@@ -254,7 +254,7 @@
         "gzipKb": 2.6
       },
       {
-        "file": "TenantSetup-JWMj6-gA.js",
+        "file": "TenantSetup-BctZjjV-.js",
         "minifiedBytes": 507,
         "minifiedKb": 0.5,
         "gzipKb": 0.32
@@ -266,7 +266,7 @@
         "gzipKb": 9.29
       },
       {
-        "file": "Vs02Experience-0eJQMLEr.js",
+        "file": "Vs02Experience-CKDu9uhr.js",
         "minifiedBytes": 10924,
         "minifiedKb": 10.92,
         "gzipKb": 4.48
@@ -296,10 +296,10 @@
         "gzipKb": 13.54
       },
       {
-        "file": "caseModels-Dkj8n7xj.js",
-        "minifiedBytes": 1800,
-        "minifiedKb": 1.8,
-        "gzipKb": 0.79
+        "file": "caseModels-BH2cZop9.js",
+        "minifiedBytes": 2906,
+        "minifiedKb": 2.9,
+        "gzipKb": 1.06
       },
       {
         "file": "checkbox-DDDCpDfJ.js",
@@ -362,10 +362,10 @@
         "gzipKb": 8.57
       },
       {
-        "file": "index-CVsJgw63.js",
-        "minifiedBytes": 152967,
-        "minifiedKb": 152.96,
-        "gzipKb": 39.28
+        "file": "index-Bkq6lxdK.js",
+        "minifiedBytes": 153050,
+        "minifiedKb": 153.05,
+        "gzipKb": 39.34
       },
       {
         "file": "input-COwz0ur_.js",
@@ -512,6 +512,12 @@
         "gzipKb": 8.12
       },
       {
+        "file": "upload-DxKuYMYr.js",
+        "minifiedBytes": 31515,
+        "minifiedKb": 31.51,
+        "gzipKb": 11.33
+      },
+      {
         "file": "useBreakpoint-Q6_VBBIY.js",
         "minifiedBytes": 1875,
         "minifiedKb": 1.87,
@@ -588,9 +594,9 @@
     ],
     "totalJavaScript": {
       "files": [
-        "AccessExperience-xy0o3Uxp.js",
+        "AccessExperience-5nT6tc6L.js",
         "ActionButton-C1w-2z2_.js",
-        "AdvisorWorkspace-DE09FlpY.js",
+        "AdvisorWorkspace-C8ntIcsI.js",
         "AskMonergyDrawer-Bdd6uLNk.js",
         "BasicKycExperience-Df8aFQyc.js",
         "CheckOutlined-6FB-LSbj.js",
@@ -598,42 +604,42 @@
         "ConsentExperience-C-W0wqLo.js",
         "ContextIsolator-Ce6KRDv3.js",
         "CustomerAccountAgreementsExperience-BhTsPSI5.js",
-        "CustomerAssistanceCases-DB7GLfXD.js",
-        "CustomerProfileExperience-Bb7pND2v.js",
-        "CustomerWorkspaceSetupExperience-BLaoNDdb.js",
-        "DsaCaseWorkspace-IU3fHyZD.js",
+        "CustomerAssistanceCases-Dg8ePOMT.js",
+        "CustomerProfileExperience-CqdMOnXV.js",
+        "CustomerWorkspaceSetupExperience-B8MkFX3F.js",
+        "DsaCaseWorkspace-BQXO8Ri8.js",
         "EllipsisOutlined-lp8zJMHz.js",
-        "EvidenceExperience-9bMsaRJs.js",
+        "EvidenceExperience-apv13-Yb.js",
         "FileOutlined-VGG6_3Ga.js",
-        "FinancialProfessionalWorkspace-N3Dq8cTI.js",
-        "FinancialProfileExperience-DesHRsiW.js",
-        "FinancialQaExperience-C_b269A7.js",
+        "FinancialProfessionalWorkspace-B6sVyBwI.js",
+        "FinancialProfileExperience-DFbnB57I.js",
+        "FinancialQaExperience-p-IL2xXY.js",
         "FoundationProvider-Coywz-pz.js",
         "GoogleDriveExperience-CVJNSJSS.js",
-        "LegalAdvisorWorkspace-Dh5kkuGw.js",
-        "LenderWorkspace-ByE3Nmr3.js",
-        "MonthlyCashflowExperience-DFQjlKzy.js",
-        "NetWorthExperience-UfgZtMGA.js",
+        "LegalAdvisorWorkspace-C-2yJ1nI.js",
+        "LenderWorkspace--63YCAoJ.js",
+        "MonthlyCashflowExperience-CXldR5ha.js",
+        "NetWorthExperience-T_siFj7j.js",
         "OneDriveExperience-BXkacAnQ.js",
-        "OperationsSupportWorkspace-GIEK2BNm.js",
-        "PlatformAdministratorPortal-CfXgKU-p.js",
-        "ProcessingStatus-CpTJyD5m.js",
-        "ProductActionCentreExperience-EePW3ick.js",
-        "ProductReportsExperience-D8RYHxcN.js",
-        "ProductSearchExperience-Bc3xznH2.js",
-        "PropertyValuerWorkspace-Br9nL71L.js",
+        "OperationsSupportWorkspace-CidNn3fB.js",
+        "PlatformAdministratorPortal-Dp36ySBS.js",
+        "ProcessingStatus-D_gTZ27H.js",
+        "ProductActionCentreExperience-CbPjHDge.js",
+        "ProductReportsExperience-DLo63GIZ.js",
+        "ProductSearchExperience-DGHBHfNX.js",
+        "PropertyValuerWorkspace-uJpIH3-W.js",
         "PurePanel-DbM0d4pj.js",
         "RightOutlined-rW2w_Dmf.js",
         "SearchOutlined-DtSd4zB4.js",
         "SelfSessionsExperience-C_FrMEFY.js",
-        "TenantSetup-JWMj6-gA.js",
+        "TenantSetup-BctZjjV-.js",
         "TextArea-DidO0MFV.js",
-        "Vs02Experience-0eJQMLEr.js",
+        "Vs02Experience-CKDu9uhr.js",
         "WorkspaceIcon-Btu2JmcH.js",
         "accessApi-BOn4PxdX.js",
         "basicKycApi-D2S1z_Ao.js",
         "card-UD9QJz3T.js",
-        "caseModels-Dkj8n7xj.js",
+        "caseModels-BH2cZop9.js",
         "checkbox-DDDCpDfJ.js",
         "collapse-DNXyBCq_.js",
         "collapse-_2b6OTg8.js",
@@ -644,7 +650,7 @@
         "driveFailureGuidance-w3cEdLLd.js",
         "empty-C7mzrTKf.js",
         "form-DI-NPBHj.js",
-        "index-CVsJgw63.js",
+        "index-Bkq6lxdK.js",
         "input-COwz0ur_.js",
         "jsx-runtime-Cx1F6a67.js",
         "legalReviewModels-D281ltvB.js",
@@ -669,6 +675,7 @@
         "timeline-DcZe5GSR.js",
         "tooltip-IPrnx9N0.js",
         "typography-DqPmuKTK.js",
+        "upload-DxKuYMYr.js",
         "useBreakpoint-Q6_VBBIY.js",
         "useBubbleLock-C9PlWqZ8.js",
         "useForceUpdate-DpF35UXj.js",
@@ -679,9 +686,9 @@
         "workspaceSession-B3CurEb-.js",
         "zoom-BVFW_MZ3.js"
       ],
-      "minifiedBytes": 2129189,
-      "minifiedKb": 2128.78,
-      "gzipKb": 642.69
+      "minifiedBytes": 2148164,
+      "minifiedKb": 2147.76,
+      "gzipKb": 648.52
     },
     "totalCss": {
       "files": [
@@ -695,9 +702,9 @@
     },
     "totalJavaScriptAndCss": {
       "files": [
-        "AccessExperience-xy0o3Uxp.js",
+        "AccessExperience-5nT6tc6L.js",
         "ActionButton-C1w-2z2_.js",
-        "AdvisorWorkspace-DE09FlpY.js",
+        "AdvisorWorkspace-C8ntIcsI.js",
         "AskMonergyDrawer-Bdd6uLNk.js",
         "BasicKycExperience-Df8aFQyc.js",
         "CheckOutlined-6FB-LSbj.js",
@@ -705,42 +712,42 @@
         "ConsentExperience-C-W0wqLo.js",
         "ContextIsolator-Ce6KRDv3.js",
         "CustomerAccountAgreementsExperience-BhTsPSI5.js",
-        "CustomerAssistanceCases-DB7GLfXD.js",
-        "CustomerProfileExperience-Bb7pND2v.js",
-        "CustomerWorkspaceSetupExperience-BLaoNDdb.js",
-        "DsaCaseWorkspace-IU3fHyZD.js",
+        "CustomerAssistanceCases-Dg8ePOMT.js",
+        "CustomerProfileExperience-CqdMOnXV.js",
+        "CustomerWorkspaceSetupExperience-B8MkFX3F.js",
+        "DsaCaseWorkspace-BQXO8Ri8.js",
         "EllipsisOutlined-lp8zJMHz.js",
-        "EvidenceExperience-9bMsaRJs.js",
+        "EvidenceExperience-apv13-Yb.js",
         "FileOutlined-VGG6_3Ga.js",
-        "FinancialProfessionalWorkspace-N3Dq8cTI.js",
-        "FinancialProfileExperience-DesHRsiW.js",
-        "FinancialQaExperience-C_b269A7.js",
+        "FinancialProfessionalWorkspace-B6sVyBwI.js",
+        "FinancialProfileExperience-DFbnB57I.js",
+        "FinancialQaExperience-p-IL2xXY.js",
         "FoundationProvider-Coywz-pz.js",
         "GoogleDriveExperience-CVJNSJSS.js",
-        "LegalAdvisorWorkspace-Dh5kkuGw.js",
-        "LenderWorkspace-ByE3Nmr3.js",
-        "MonthlyCashflowExperience-DFQjlKzy.js",
-        "NetWorthExperience-UfgZtMGA.js",
+        "LegalAdvisorWorkspace-C-2yJ1nI.js",
+        "LenderWorkspace--63YCAoJ.js",
+        "MonthlyCashflowExperience-CXldR5ha.js",
+        "NetWorthExperience-T_siFj7j.js",
         "OneDriveExperience-BXkacAnQ.js",
-        "OperationsSupportWorkspace-GIEK2BNm.js",
-        "PlatformAdministratorPortal-CfXgKU-p.js",
-        "ProcessingStatus-CpTJyD5m.js",
-        "ProductActionCentreExperience-EePW3ick.js",
-        "ProductReportsExperience-D8RYHxcN.js",
-        "ProductSearchExperience-Bc3xznH2.js",
-        "PropertyValuerWorkspace-Br9nL71L.js",
+        "OperationsSupportWorkspace-CidNn3fB.js",
+        "PlatformAdministratorPortal-Dp36ySBS.js",
+        "ProcessingStatus-D_gTZ27H.js",
+        "ProductActionCentreExperience-CbPjHDge.js",
+        "ProductReportsExperience-DLo63GIZ.js",
+        "ProductSearchExperience-DGHBHfNX.js",
+        "PropertyValuerWorkspace-uJpIH3-W.js",
         "PurePanel-DbM0d4pj.js",
         "RightOutlined-rW2w_Dmf.js",
         "SearchOutlined-DtSd4zB4.js",
         "SelfSessionsExperience-C_FrMEFY.js",
-        "TenantSetup-JWMj6-gA.js",
+        "TenantSetup-BctZjjV-.js",
         "TextArea-DidO0MFV.js",
-        "Vs02Experience-0eJQMLEr.js",
+        "Vs02Experience-CKDu9uhr.js",
         "WorkspaceIcon-Btu2JmcH.js",
         "accessApi-BOn4PxdX.js",
         "basicKycApi-D2S1z_Ao.js",
         "card-UD9QJz3T.js",
-        "caseModels-Dkj8n7xj.js",
+        "caseModels-BH2cZop9.js",
         "checkbox-DDDCpDfJ.js",
         "collapse-DNXyBCq_.js",
         "collapse-_2b6OTg8.js",
@@ -751,7 +758,7 @@
         "driveFailureGuidance-w3cEdLLd.js",
         "empty-C7mzrTKf.js",
         "form-DI-NPBHj.js",
-        "index-CVsJgw63.js",
+        "index-Bkq6lxdK.js",
         "input-COwz0ur_.js",
         "jsx-runtime-Cx1F6a67.js",
         "legalReviewModels-D281ltvB.js",
@@ -776,6 +783,7 @@
         "timeline-DcZe5GSR.js",
         "tooltip-IPrnx9N0.js",
         "typography-DqPmuKTK.js",
+        "upload-DxKuYMYr.js",
         "useBreakpoint-Q6_VBBIY.js",
         "useBubbleLock-C9PlWqZ8.js",
         "useForceUpdate-DpF35UXj.js",
@@ -789,19 +797,19 @@
         "index-DoxGxMd4.css",
         "product-CUk6oWXA.css"
       ],
-      "minifiedBytes": 2223054,
-      "minifiedKb": 2222.63,
-      "gzipKb": 660.37
+      "minifiedBytes": 2242029,
+      "minifiedKb": 2241.61,
+      "gzipKb": 666.2
     }
   },
   "d02ToD03InitialShellDelta": {
     "absolute": {
-      "minifiedKb": -475.69,
-      "gzipKb": -163.41
+      "minifiedKb": -475.6,
+      "gzipKb": -163.35
     },
     "percentage": {
-      "minifiedPercent": -75.67,
-      "gzipPercent": -80.62
+      "minifiedPercent": -75.65,
+      "gzipPercent": -80.59
     }
   },
   "routeIsolation": {

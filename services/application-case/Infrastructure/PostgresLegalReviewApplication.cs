@@ -277,7 +277,7 @@ public sealed class PostgresLegalReviewApplication : ILegalReviewApplication, IA
         {
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=6)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
                   AND has_table_privilege(current_user,'application_case.legal_review_assignments','SELECT')
                   AND has_column_privilege(current_user,'application_case.legal_review_assignments','state','UPDATE')
                   AND has_column_privilege(current_user,'application_case.legal_review_assignments','version','UPDATE')
