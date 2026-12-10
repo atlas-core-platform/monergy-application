@@ -39,8 +39,11 @@ public static class CustomerConsentEndpoints
                     await limit.WaitAsync(http.RequestAborted).ConfigureAwait(false);
                     try
                     {
-                        try { return await owners.RecipientLabelAsync(session.TenantId, grant.ActorId,
-                            http.RequestAborted).ConfigureAwait(false); }
+                        try
+                        {
+                            return await owners.RecipientLabelAsync(session.TenantId, grant.ActorId,
+                            http.RequestAborted).ConfigureAwait(false);
+                        }
                         catch (TenantBoundaryException) { return null; } // truthful unavailable label
                     }
                     finally { limit.Release(); }

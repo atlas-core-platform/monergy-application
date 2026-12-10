@@ -194,7 +194,9 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
                 var suffix = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(tenant.TenantId)))[..12];
                 var serviceSuffix = service switch
                 {
-                    "access-management" => "am", "customer-identity" => "ci", "application-case" => "case",
+                    "access-management" => "am",
+                    "customer-identity" => "ci",
+                    "application-case" => "case",
                     _ => service,
                 };
                 var name = "pa2_" + suffix + "_" + serviceSuffix.Replace("-", "", StringComparison.Ordinal);
@@ -247,7 +249,9 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
             }
             var migrationService = service switch
             {
-                "customer-identity" => "customer-identity", "application-case" => "application-case", _ => service,
+                "customer-identity" => "customer-identity",
+                "application-case" => "application-case",
+                _ => service,
             };
             var result = DeployChanges.To.PostgresqlDatabase(connection)
                 .JournalToPostgresqlTable("public", "monergy_migration_history")
@@ -258,8 +262,10 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
             await db.OpenAsync(ct).ConfigureAwait(false);
             var table = service switch
             {
-                "audit" => "audit.access_tenant_identity", "consent" => "consent.tenant_identity",
-                "application-case" => "application_case.tenant_identity", _ => "customer_identity.tenant_identity",
+                "audit" => "audit.access_tenant_identity",
+                "consent" => "consent.tenant_identity",
+                "application-case" => "application_case.tenant_identity",
+                _ => "customer_identity.tenant_identity",
             };
             var version = service == "application-case" ? 7 : 1;
             await ExecuteAsync(db, $"INSERT INTO {table} VALUES(true,@tenant,{version}) ON CONFLICT(singleton) DO NOTHING;", ct, tenant.TenantId).ConfigureAwait(false);
@@ -277,8 +283,11 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
         request.Headers.Add("X-Monergy-Owner-Token", token);
         request.Content = JsonContent.Create(new
         {
-            tenantId = tenant.TenantId, importId = "platform-onboarding-" + tenant.TenantId,
-            rowNumber = 1, normalizedEmail = tenant.InitialAdministratorEmail, idempotencyKey = key,
+            tenantId = tenant.TenantId,
+            importId = "platform-onboarding-" + tenant.TenantId,
+            rowNumber = 1,
+            normalizedEmail = tenant.InitialAdministratorEmail,
+            idempotencyKey = key,
         });
         using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) throw new TenantProvisioningOwnerException("INITIAL_ADMINISTRATOR_IDENTITY_FAILED");

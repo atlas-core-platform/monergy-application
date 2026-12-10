@@ -93,8 +93,14 @@ public sealed class PostgresLenderApplication : ILenderApplication, IAsyncDispos
                 SET reviewed_at=@Now,reviewed_by=@Actor
                 WHERE tenant_id=@Tenant AND application_id=@Application AND document_code=@Document
                   AND present AND reviewed_at IS NULL;
-                """, new { Now = now, Actor = before.ActorId, Tenant = before.TenantId,
-                    Application = applicationId, Document = documentCode }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Now = now,
+                Actor = before.ActorId,
+                Tenant = before.TenantId,
+                Application = applicationId,
+                Document = documentCode
+            }, transaction, ct)).ConfigureAwait(false);
             if (changed != 1) throw new ApplicationCaseException("LENDER_DOCUMENT_UNAVAILABLE", 409);
         }
         else
@@ -118,9 +124,19 @@ public sealed class PostgresLenderApplication : ILenderApplication, IAsyncDispos
                 decided_by=CASE WHEN @Action='DECISION' THEN @Actor ELSE decided_by END
             WHERE tenant_id=@Tenant AND application_id=@Application
               AND assigned_lender_actor_id=@Actor AND version=@ExpectedVersion;
-            """, new { State = state, Version = nextVersion, Action = action, Decision = decision,
-                Reason = reason, Now = now, Actor = before.ActorId, Tenant = before.TenantId,
-                Application = applicationId, ExpectedVersion = expectedVersion }, transaction, ct)).ConfigureAwait(false);
+            """, new
+        {
+            State = state,
+            Version = nextVersion,
+            Action = action,
+            Decision = decision,
+            Reason = reason,
+            Now = now,
+            Actor = before.ActorId,
+            Tenant = before.TenantId,
+            Application = applicationId,
+            ExpectedVersion = expectedVersion
+        }, transaction, ct)).ConfigureAwait(false);
         if (updated != 1) throw new ApplicationCaseException("LENDER_APPLICATION_VERSION_CHANGED", 409);
         await connection.ExecuteAsync(Command("""
             INSERT INTO application_case.lender_application_events(
@@ -130,9 +146,20 @@ public sealed class PostgresLenderApplication : ILenderApplication, IAsyncDispos
             INSERT INTO application_case.lender_application_operations(
                 tenant_id,lender_actor_id,operation_id,application_id,action)
             VALUES(@Tenant,@Actor,@Operation,@Application,@Action);
-            """, new { Event = Guid.NewGuid(), Tenant = before.TenantId, Application = applicationId,
-                Actor = before.ActorId, Action = action, Document = documentCode, Decision = decision,
-                Reason = reason, Version = nextVersion, Now = now, Operation = operationId }, transaction, ct))
+            """, new
+        {
+            Event = Guid.NewGuid(),
+            Tenant = before.TenantId,
+            Application = applicationId,
+            Actor = before.ActorId,
+            Action = action,
+            Document = documentCode,
+            Decision = decision,
+            Reason = reason,
+            Version = nextVersion,
+            Now = now,
+            Operation = operationId
+        }, transaction, ct))
             .ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         var current = await AssignedAsync(connection, null, before, applicationId, false, ct).ConfigureAwait(false);

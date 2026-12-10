@@ -155,8 +155,16 @@ public sealed partial class PostgresCustomerConsent : IAsyncDisposable, ICustome
                 INSERT INTO consent.audit(evidence_id,actor_id,customer_id,grant_id,operation,version)
                     VALUES(@Evidence,@OwnerActor,@Customer,@Id,@Operation,@Version);
                 INSERT INTO consent.outbox(event_id,payload) VALUES(@Evidence,CAST(@Receipt AS jsonb));
-                """, new { Evidence = evidence.EvidenceReference, OwnerActor = ownerActor, Customer = request.CustomerId, evidence.Id, evidence.Operation, evidence.Version,
-                    Receipt = JsonSerializer.Serialize(evidence, Json) }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Evidence = evidence.EvidenceReference,
+                OwnerActor = ownerActor,
+                Customer = request.CustomerId,
+                evidence.Id,
+                evidence.Operation,
+                evidence.Version,
+                Receipt = JsonSerializer.Serialize(evidence, Json)
+            }, transaction, ct)).ConfigureAwait(false);
         await connection.ExecuteAsync(Command("""
             UPDATE consent.state SET version=@Version WHERE singleton;
             INSERT INTO consent.receipts(request_id,content_hash,receipt) VALUES(@RequestId,@Hash,CAST(@Receipt AS jsonb));

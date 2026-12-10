@@ -136,8 +136,14 @@ public sealed class PostgresLegalReviewApplication : ILegalReviewApplication, IA
                 SET inspected_at=@Now,inspected_by=@Actor
                 WHERE tenant_id=@Tenant AND review_id=@Review AND evidence_code=@Evidence
                   AND assigned_version=current_version AND inspected_at IS NULL;
-                """, new { Now = now, Actor = before.ActorId, Tenant = before.TenantId,
-                    Review = reviewId, Evidence = evidenceCode }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Now = now,
+                Actor = before.ActorId,
+                Tenant = before.TenantId,
+                Review = reviewId,
+                Evidence = evidenceCode
+            }, transaction, ct)).ConfigureAwait(false);
             if (changed != 1)
             {
                 var exists = await connection.ExecuteScalarAsync<bool>(Command("""
@@ -177,10 +183,20 @@ public sealed class PostgresLegalReviewApplication : ILegalReviewApplication, IA
                     current_version,@Actor,@Now
                 FROM application_case.legal_review_evidence
                 WHERE tenant_id=@Tenant AND review_id=@Review ORDER BY sequence;
-                """, new { Tenant = before.TenantId, Review = reviewId, Revision = reviewRevision,
-                    request!.Outcome, request.Findings,
-                    Now = now, Actor = before.ActorId, authority.PolicyVersion, authority.SubjectVersion,
-                    authority.CustomerVersion, authority.ConsentVersion }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Tenant = before.TenantId,
+                Review = reviewId,
+                Revision = reviewRevision,
+                request!.Outcome,
+                request.Findings,
+                Now = now,
+                Actor = before.ActorId,
+                authority.PolicyVersion,
+                authority.SubjectVersion,
+                authority.CustomerVersion,
+                authority.ConsentVersion
+            }, transaction, ct)).ConfigureAwait(false);
         }
         var nextVersion = expectedVersion + 1;
         var state = action == "OUTCOME" ? "Reviewed" : "Inspection in progress";
@@ -189,8 +205,15 @@ public sealed class PostgresLegalReviewApplication : ILegalReviewApplication, IA
             SET state=@State,version=@Version
             WHERE tenant_id=@Tenant AND review_id=@Review AND assigned_legal_advisor_actor_id=@Actor
               AND version=@ExpectedVersion;
-            """, new { State = state, Version = nextVersion, Tenant = before.TenantId,
-                Review = reviewId, Actor = before.ActorId, ExpectedVersion = expectedVersion },
+            """, new
+        {
+            State = state,
+            Version = nextVersion,
+            Tenant = before.TenantId,
+            Review = reviewId,
+            Actor = before.ActorId,
+            ExpectedVersion = expectedVersion
+        },
                 transaction, ct)).ConfigureAwait(false);
         if (updated != 1) throw new ApplicationCaseException("LEGAL_REVIEW_VERSION_CHANGED", 409);
         await connection.ExecuteAsync(Command("""
@@ -202,10 +225,24 @@ public sealed class PostgresLegalReviewApplication : ILegalReviewApplication, IA
             INSERT INTO application_case.legal_review_operations(
                 tenant_id,legal_advisor_actor_id,operation_id,review_id,action,request_fingerprint)
             VALUES(@Tenant,@Actor,@Operation,@Review,@Action,@Fingerprint);
-            """, new { Event = Guid.NewGuid(), Tenant = before.TenantId, Review = reviewId,
-                Actor = before.ActorId, Action = action, Evidence = evidenceCode, Revision = reviewRevision,
-                Version = nextVersion, authority.PolicyVersion, authority.SubjectVersion, Fingerprint = fingerprint,
-                authority.CustomerVersion, authority.ConsentVersion, Now = now, Operation = operationId },
+            """, new
+        {
+            Event = Guid.NewGuid(),
+            Tenant = before.TenantId,
+            Review = reviewId,
+            Actor = before.ActorId,
+            Action = action,
+            Evidence = evidenceCode,
+            Revision = reviewRevision,
+            Version = nextVersion,
+            authority.PolicyVersion,
+            authority.SubjectVersion,
+            Fingerprint = fingerprint,
+            authority.CustomerVersion,
+            authority.ConsentVersion,
+            Now = now,
+            Operation = operationId
+        },
                 transaction, ct)).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         var current = await AssignedAsync(connection, null, before, reviewId, false, ct).ConfigureAwait(false);

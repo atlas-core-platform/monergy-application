@@ -66,8 +66,12 @@ public static class ApplicationCaseEndpoints
             IDsaProspectApplication owner) =>
         {
             var context = await authority.RequireDsaAsync(http).ConfigureAwait(false);
-            return Results.Ok(new { context.TenantId, context.ActorId,
-                items = await owner.ListAsync(context, http.RequestAborted).ConfigureAwait(false) });
+            return Results.Ok(new
+            {
+                context.TenantId,
+                context.ActorId,
+                items = await owner.ListAsync(context, http.RequestAborted).ConfigureAwait(false)
+            });
         });
         routes.MapPost("/prospects", async (DsaProspectSubmission request, HttpContext http,
             ApplicationCaseAuthority authority, IDsaProspectApplication owner) =>
@@ -276,17 +280,27 @@ public static class ApplicationCaseEndpoints
             ApplicationCaseAuthority authority) =>
         {
             var context = await authority.RequireLegalAdvisorAsync(http).ConfigureAwait(false);
-            return Results.Ok(new { context.TenantId, context.ActorId, authority = "LegalAdvisor",
-                context.PolicyVersion, context.SubjectVersion });
+            return Results.Ok(new
+            {
+                context.TenantId,
+                context.ActorId,
+                authority = "LegalAdvisor",
+                context.PolicyVersion,
+                context.SubjectVersion
+            });
         });
         routes.MapGet("/legal-advisor/reviews", async (HttpContext http,
             ApplicationCaseAuthority authority, ILegalReviewApplication owner) =>
         {
             var context = await authority.RequireLegalAdvisorAsync(http).ConfigureAwait(false);
-            return Results.Ok(new { context.TenantId, context.ActorId,
+            return Results.Ok(new
+            {
+                context.TenantId,
+                context.ActorId,
                 items = await owner.ListAsync(context,
                     (customer, _) => authority.RequireLegalReviewAsync(http, customer),
-                    http.RequestAborted).ConfigureAwait(false) });
+                    http.RequestAborted).ConfigureAwait(false)
+            });
         });
         routes.MapPost("/legal-advisor/reviews/{reviewId}/documents/{documentCode}/inspection", async (
             string reviewId, string documentCode, InspectLegalDocument request, HttpContext http,
@@ -310,8 +324,12 @@ public static class ApplicationCaseEndpoints
             ApplicationCaseAuthority authority, ILegalReviewApplication owner) =>
         {
             var context = await authority.RequireCustomerAsync(http).ConfigureAwait(false);
-            return Results.Ok(new { context.TenantId, context.ActorId,
-                items = await owner.ListCustomerResultsAsync(context, http.RequestAborted).ConfigureAwait(false) });
+            return Results.Ok(new
+            {
+                context.TenantId,
+                context.ActorId,
+                items = await owner.ListCustomerResultsAsync(context, http.RequestAborted).ConfigureAwait(false)
+            });
         });
     }
 }

@@ -146,8 +146,15 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             UPDATE application_case.assistance_cases
             SET state='Accepted',version=@Version,accepted_at=@AcceptedAt,accepted_by=@AcceptedBy
             WHERE case_id=@CaseId AND tenant_id=@TenantId AND state='Submitted' AND version=@ExpectedVersion;
-            """, new { accepted.Version, accepted.AcceptedAt, accepted.AcceptedBy, accepted.CaseId,
-                accepted.TenantId, ExpectedVersion = row.Version }, transaction, ct)).ConfigureAwait(false);
+            """, new
+        {
+            accepted.Version,
+            accepted.AcceptedAt,
+            accepted.AcceptedBy,
+            accepted.CaseId,
+            accepted.TenantId,
+            ExpectedVersion = row.Version
+        }, transaction, ct)).ConfigureAwait(false);
         if (changed != 1) throw new ApplicationCaseException("CASE_VERSION_CHANGED", 409);
         await InsertOperationAsync(connection, transaction, before, request.OperationId, caseId, "ACCEPT", ct)
             .ConfigureAwait(false);
@@ -301,8 +308,14 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             INSERT INTO application_case.assistance_case_operations(
                 tenant_id,actor_id,operation_id,case_id,action)
             VALUES(@Tenant,@Actor,@Operation,@Case,@Action);
-            """, new { Tenant = context.TenantId, Actor = context.ActorId, Operation = operation,
-                Case = caseId, Action = action }, transaction, ct));
+            """, new
+        {
+            Tenant = context.TenantId,
+            Actor = context.ActorId,
+            Operation = operation,
+            Case = caseId,
+            Action = action
+        }, transaction, ct));
 
     private static Task<int> InsertEventAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         CaseRow row, string action, DateTimeOffset occurredAt, CancellationToken ct) =>
@@ -310,8 +323,15 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             INSERT INTO application_case.assistance_case_events(
                 event_id,case_id,tenant_id,action,version,occurred_at)
             VALUES(@EventId,@CaseId,@TenantId,@Action,@Version,@OccurredAt);
-            """, new { EventId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)), row.CaseId,
-                row.TenantId, Action = action, row.Version, OccurredAt = occurredAt }, transaction, ct));
+            """, new
+        {
+            EventId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)),
+            row.CaseId,
+            row.TenantId,
+            Action = action,
+            row.Version,
+            OccurredAt = occurredAt
+        }, transaction, ct));
 
     private static AssistanceCaseView View(CaseRow value, string actor) =>
         new(value.CaseId, value.RequestType, value.State, value.Version, value.CreatedAt,
