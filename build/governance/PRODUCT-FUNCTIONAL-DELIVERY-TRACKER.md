@@ -1,12 +1,28 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
-## 2026-11-30 CTO acceptance-gap correction — P3-11 IN PROGRESS
+## 2026-12-10 P3-11 delivery recovery — A/B LOCAL GO, integration pending
 
-The CTO reviewed an actual newly created organization in which Tenant Admin created Customer, DSA and Financial Advisor identities, yet Customer workspace ownership was missing and DSA/Advisor first-use journeys were unusable. **Business onboarding and persona operations remain NO-GO**, despite P3-10's accepted bounded technical workspace tests. P3-10 history is preserved, not retroactively revoked.
+The canonical delivery state retains P3-10 history and records the two bounded P3-11 increments that passed LOCAL acceptance. Neither increment is merged or business/Production accepted. The consolidated integration candidate is prepared separately from current `main`; its new identity must pass focused verification before merge review.
 
-P3-11 P0-A candidate: implement guarded Tenant Admin **Complete Customer onboarding** for a People-onboarded, active Customer-role actor, creating its C&I Customer owner link and receipt without replacing the actor's credentials, impersonating, changing business roles or fabricating consent. Its browser, PostgreSQL, restart and security acceptance are NOT RUN. See `P3-11-customer-acquisition-onboarding-closure.md`.
+### P3-11A — DSA acquisition and authorized Customer onboarding — LOCAL GO
 
-Remaining unmet product journeys: P0-B DSA-originated customer prospect/invitation and enrollment; P1-C DSA servicing, assignment and Consent-backed Advisor handoff. These are **NOT COMPLETE** and cannot be closed by the P0-A PR alone.
+- Accepted Application source: `b223107815f7c3632b585b920f8003e596244c40`, tree `36fb876d7818a355219637f4116215b213c806d9`.
+- Business coverage: an authenticated DSA may create a tenant-scoped prospect under the Application Case owner; the governed lifecycle retains the DSA, prospective Customer, purpose and operation identities. Customer activation and Customer ownership remain Customer & Identity owner decisions, including the existing Tenant Administrator completion path for a provisioned Customer-role identity.
+- Acceptance evidence: focused Application Case, Customer & Identity, persistence and browser regressions passed; physical PostgreSQL verified durable prospect state, idempotency, tenant/DSA isolation and restart readback; installed-browser acceptance completed the real DSA-originated onboarding path without administrator impersonation or password handling.
+- Security boundary: DSA input does not prove mailbox ownership, create credentials, activate a Customer, grant Consent, or authorize financial-data access. Exact tenant, DSA, operation and lifecycle checks fail closed; cross-tenant, wrong-role and unrelated-DSA access are denied.
+- Status: **LOCAL GO; pending controlled integration and merge**. This is not advisor handoff, financing-case progression, Production invitation delivery or business acceptance.
+
+### P3-11B — Customer delegation and permissioned DSA document upload — LOCAL GO
+
+- Accepted Application source: `25a7d166b8c3d544a22fb5e371f170df3bfb8a42`, tree `d5b063ecff73706aed2ff5294232cb1c2eb92db6`.
+- Business coverage: an authenticated Customer may durably grant a specifically assigned DSA an exact case-scoped document-submission capability for a stated purpose and validity period. The authorized DSA submits through the existing Evidence/document-intake path; original evidence, Customer ownership, acting DSA, source provenance, processing state and audit identity are retained.
+- Acceptance evidence: Application Case 48/48, Consent/tenant-boundary/Audit persistence 74/74 and Assistance Cases React 6/6 passed; TypeScript, changed-file ESLint, the 1,613-module production build and affected Release builds passed. The isolated `p311b-dsa-delegation` physical profile passed installed-browser 13/13 and restart/readback 5/5 with healthy readiness, physical PostgreSQL and retained volumes.
+- Security boundary: authorization is re-evaluated by authoritative owners at execution time for tenant, Customer, DSA, case, capability, purpose, assignment, expiry and revocation. A case/UI claim alone grants nothing. Wrong-role, cross-tenant, expired/revoked and unrelated-Customer operations are denied; delegation does not grant general document or financial-record visibility.
+- Status: **LOCAL GO; pending controlled integration and merge**. This does not include financial-analysis initiation, document-result review beyond the granted upload boundary, loan-case progression, Advisor handoff or lender integration.
+
+### P3-11C — DSA processing and permitted financial-analysis review — PLANNED, NOT STARTED
+
+P3-11C remains a separate future increment. No P3-11A/B source, evidence or LOCAL acceptance is to be interpreted as implementing processing initiation or permissioned financial-analysis review.
 
 
 
