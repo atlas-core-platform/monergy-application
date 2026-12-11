@@ -194,7 +194,9 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
                 var suffix = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(tenant.TenantId)))[..12];
                 var serviceSuffix = service switch
                 {
-                    "access-management" => "am", "customer-identity" => "ci", "application-case" => "case",
+                    "access-management" => "am",
+                    "customer-identity" => "ci",
+                    "application-case" => "case",
                     _ => service,
                 };
                 var name = "pa2_" + suffix + "_" + serviceSuffix.Replace("-", "", StringComparison.Ordinal);
@@ -247,7 +249,9 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
             }
             var migrationService = service switch
             {
-                "customer-identity" => "customer-identity", "application-case" => "application-case", _ => service,
+                "customer-identity" => "customer-identity",
+                "application-case" => "application-case",
+                _ => service,
             };
             var result = DeployChanges.To.PostgresqlDatabase(connection)
                 .JournalToPostgresqlTable("public", "monergy_migration_history")
@@ -258,10 +262,12 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
             await db.OpenAsync(ct).ConfigureAwait(false);
             var table = service switch
             {
-                "audit" => "audit.access_tenant_identity", "consent" => "consent.tenant_identity",
-                "application-case" => "application_case.tenant_identity", _ => "customer_identity.tenant_identity",
+                "audit" => "audit.access_tenant_identity",
+                "consent" => "consent.tenant_identity",
+                "application-case" => "application_case.tenant_identity",
+                _ => "customer_identity.tenant_identity",
             };
-            var version = service == "application-case" ? 6 : 1;
+            var version = service == "application-case" ? 7 : 1;
             await ExecuteAsync(db, $"INSERT INTO {table} VALUES(true,@tenant,{version}) ON CONFLICT(singleton) DO NOTHING;", ct, tenant.TenantId).ConfigureAwait(false);
             await ExecuteAsync(db, Grants(service, database.Name), ct).ConfigureAwait(false);
         }
@@ -277,8 +283,11 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
         request.Headers.Add("X-Monergy-Owner-Token", token);
         request.Content = JsonContent.Create(new
         {
-            tenantId = tenant.TenantId, importId = "platform-onboarding-" + tenant.TenantId,
-            rowNumber = 1, normalizedEmail = tenant.InitialAdministratorEmail, idempotencyKey = key,
+            tenantId = tenant.TenantId,
+            importId = "platform-onboarding-" + tenant.TenantId,
+            rowNumber = 1,
+            normalizedEmail = tenant.InitialAdministratorEmail,
+            idempotencyKey = key,
         });
         using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) throw new TenantProvisioningOwnerException("INITIAL_ADMINISTRATOR_IDENTITY_FAILED");
@@ -392,7 +401,7 @@ file sealed class LocalTenantProvisioningOwner : IDisposable
             "customer-identity" => $"GRANT INSERT(session_hash,actor_id,subject_version,device_class,client_family),UPDATE(revoked) ON customer_identity.trusted_sessions TO {runtime}; GRANT INSERT,UPDATE(version) ON customer_identity.access_subject_versions TO {runtime}; GRANT UPDATE(version) ON customer_identity.access_policy_version TO {runtime}; GRANT INSERT ON customer_identity.access_event_inbox TO {runtime}; GRANT INSERT(actor_id,normalized_email) ON customer_identity.tenant_principals TO {runtime}; GRANT INSERT ON customer_identity.provisioning_receipts TO {runtime}; GRANT INSERT,UPDATE ON customer_identity.email_access_challenges,customer_identity.registration_challenges,customer_identity.registered_credentials,customer_identity.persona_credentials TO {runtime}; GRANT INSERT ON customer_identity.email_access_events,customer_identity.registration_events,customer_identity.persona_invitation_events TO {runtime}; GRANT INSERT,UPDATE ON customer_identity.customers,customer_identity.customer_availability,customer_identity.customer_pan,customer_identity.customer_profiles TO {runtime}; GRANT INSERT ON customer_identity.customer_status_changes,customer_identity.customer_pan_receipts,customer_identity.customer_pan_audit,customer_identity.customer_profile_receipts,customer_identity.self_session_receipts,customer_identity.account_agreement_publications,customer_identity.account_agreement_acceptances,customer_identity.kyc_events TO {runtime};",
             "audit" => $"GRANT INSERT ON audit.evidence,audit.inbox,audit.access_event_inbox,audit.product_activity TO {runtime};",
             "consent" => $"GRANT INSERT ON consent.grants,consent.receipts,consent.audit,consent.outbox,consent.provider_grants,consent.provider_evidence TO {runtime}; GRANT UPDATE(version,folder_id,revoked_at) ON consent.provider_grants TO {runtime}; GRANT UPDATE(revoked_at) ON consent.grants TO {runtime}; GRANT UPDATE(version) ON consent.state TO {runtime};",
-            "application-case" => $"GRANT INSERT ON application_case.assistance_cases,application_case.assistance_case_operations,application_case.assistance_case_events,application_case.advisor_engagements,application_case.advisor_engagement_activities,application_case.advisor_engagement_operations,application_case.lender_application_events,application_case.lender_application_operations,application_case.financial_review_notes,application_case.financial_review_certification_sources,application_case.financial_review_events,application_case.financial_review_operations,application_case.property_valuation_revisions,application_case.property_valuation_revision_evidence,application_case.property_valuation_events,application_case.property_valuation_operations,application_case.legal_review_revisions,application_case.legal_review_revision_evidence,application_case.legal_review_events,application_case.legal_review_operations TO {runtime}; GRANT UPDATE(state,version,accepted_at,accepted_by) ON application_case.assistance_cases TO {runtime}; GRANT UPDATE(version,application_stage,updated_at) ON application_case.advisor_engagements TO {runtime}; GRANT UPDATE(state,version,decision,decision_reason,decided_at,decided_by) ON application_case.lender_applications TO {runtime}; GRANT UPDATE(reviewed_at,reviewed_by) ON application_case.lender_application_documents TO {runtime}; GRANT UPDATE(state,version,certification_outcome,certification_rationale,certified_at,certified_by,certified_policy_version,certified_subject_version,certified_customer_version,certified_consent_version) ON application_case.financial_professional_reviews TO {runtime}; GRANT UPDATE(reviewed_at,reviewed_by) ON application_case.financial_review_sources TO {runtime}; GRANT UPDATE(state,version) ON application_case.property_valuation_assignments,application_case.legal_review_assignments TO {runtime}; GRANT UPDATE(inspected_at,inspected_by) ON application_case.property_valuation_evidence,application_case.legal_review_evidence TO {runtime};",
+            "application-case" => $"GRANT INSERT ON application_case.assistance_cases,application_case.assistance_case_operations,application_case.assistance_case_events,application_case.dsa_prospects,application_case.dsa_prospect_operations,application_case.dsa_prospect_events,application_case.advisor_engagements,application_case.advisor_engagement_activities,application_case.advisor_engagement_operations,application_case.lender_application_events,application_case.lender_application_operations,application_case.financial_review_notes,application_case.financial_review_certification_sources,application_case.financial_review_events,application_case.financial_review_operations,application_case.property_valuation_revisions,application_case.property_valuation_revision_evidence,application_case.property_valuation_events,application_case.property_valuation_operations,application_case.legal_review_revisions,application_case.legal_review_revision_evidence,application_case.legal_review_events,application_case.legal_review_operations TO {runtime}; GRANT UPDATE(state,version,accepted_at,accepted_by) ON application_case.assistance_cases TO {runtime}; GRANT UPDATE(version,application_stage,updated_at) ON application_case.advisor_engagements TO {runtime}; GRANT UPDATE(state,version,decision,decision_reason,decided_at,decided_by) ON application_case.lender_applications TO {runtime}; GRANT UPDATE(reviewed_at,reviewed_by) ON application_case.lender_application_documents TO {runtime}; GRANT UPDATE(state,version,certification_outcome,certification_rationale,certified_at,certified_by,certified_policy_version,certified_subject_version,certified_customer_version,certified_consent_version) ON application_case.financial_professional_reviews TO {runtime}; GRANT UPDATE(reviewed_at,reviewed_by) ON application_case.financial_review_sources TO {runtime}; GRANT UPDATE(state,version) ON application_case.property_valuation_assignments,application_case.legal_review_assignments TO {runtime}; GRANT UPDATE(inspected_at,inspected_by) ON application_case.property_valuation_evidence,application_case.legal_review_evidence TO {runtime};",
             _ => throw new TenantProvisioningOwnerException("TENANT_SERVICE_INVALID"),
         });
     }

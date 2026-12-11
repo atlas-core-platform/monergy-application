@@ -21,17 +21,20 @@ public sealed class TenantBoundaryTests
         var options = Options();
         var middleware = new TenantBoundaryMiddleware(_ => { invoked = true; return Task.CompletedTask; }, new()
         {
-            Service=options.Service, CapabilityPrefix=options.CapabilityPrefix, ProbeUrl=options.ProbeUrl,
-            CustomerTenants=options.CustomerTenants, CustomerRelationships=relationships
+            Service = options.Service,
+            CapabilityPrefix = options.CapabilityPrefix,
+            ProbeUrl = options.ProbeUrl,
+            CustomerTenants = options.CustomerTenants,
+            CustomerRelationships = relationships
         });
-        var http=Http(); http.Request.Path="/contracts/cid-021/v1";
-        http.Request.Body=new MemoryStream(Encoding.UTF8.GetBytes("""
+        var http = Http(); http.Request.Path = "/contracts/cid-021/v1";
+        http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("""
             {"contractName":"GetDocument","security":{"actor":{"actorId":"A100","authenticationContextId":"token"},"access":{"customerId":"customer-new"}},"payload":{"customerId":"customer-new","documentId":"D001"}}
             """));
-        using var client=Client(new CustomerAccessDecision("decision-new",outcome,decisionTenant,"A100","customer-new","evidence.document.read",
-            "customer-advice","Granted","Self",3,2,1,0,DateTimeOffset.UtcNow));
-        await middleware.InvokeAsync(http,client);
-        Assert.Equal(expected,http.Response.StatusCode); Assert.Equal(expected==200,invoked);
+        using var client = Client(new CustomerAccessDecision("decision-new", outcome, decisionTenant, "A100", "customer-new", "evidence.document.read",
+            "customer-advice", "Granted", "Self", 3, 2, 1, 0, DateTimeOffset.UtcNow));
+        await middleware.InvokeAsync(http, client);
+        Assert.Equal(expected, http.Response.StatusCode); Assert.Equal(expected == 200, invoked);
     }
 
     [Theory]
@@ -96,6 +99,41 @@ public sealed class TenantBoundaryTests
     }
 
     [Theory]
+    [InlineData(true, "Allow", 200)]
+    [InlineData(true, "Deny", 403)]
+    [InlineData(false, "Allow", 403)]
+    public async Task DsaDocumentSubmissionRequiresWorkloadCredentialAndCurrentDsaAuthority(
+        bool validWorkload, string outcome, int expected)
+    {
+        var invoked = false;
+        const string token = "dddddddddddddddddddddddddddddddd";
+        var options = Options();
+        var middleware = new TenantBoundaryMiddleware(_ => { invoked = true; return Task.CompletedTask; }, new()
+        {
+            Service = options.Service,
+            CapabilityPrefix = options.CapabilityPrefix,
+            ProbeUrl = options.ProbeUrl,
+            CustomerTenants = options.CustomerTenants,
+            CustomerRelationships = true,
+            DsaDelegationToken = token,
+        });
+        var http = Http();
+        http.Request.Path = "/contracts/cid-020/v1";
+        if (validWorkload) http.Request.Headers["X-Monergy-Product-Token"] = token;
+        http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("""
+            {"contractName":"CreateDocumentVersion","security":{"actor":{"actorId":"A400","authenticationContextId":"token"},"workload":{"workloadIdentityId":"local-uat-workspace:T001"},"access":{"purpose":"dsa-document-submission:case-one","consentReferenceId":"dsa-document-submission:case-one","customerId":"C001"}},"payload":{"customerId":"C001","documentId":"document-one"}}
+            """));
+        using var client = Client(new TenantAccessDecision("decision-dsa", outcome, "T001", "A400",
+            "application-case.case.accept", null, null, outcome == "Allow" ? "Granted" : "NotGranted",
+            3, 2, "catalog", DateTimeOffset.UtcNow, null, "NoCache", "correlation-dsa"));
+
+        await middleware.InvokeAsync(http, client);
+
+        Assert.Equal(expected, http.Response.StatusCode);
+        Assert.Equal(expected == 200, invoked);
+    }
+
+    [Theory]
     [InlineData("/contracts/cid-044/v1", "Allow", 200)]
     [InlineData("/contracts/cid-044/v1", "Deny", 403)]
     [InlineData("/contracts/cid-046/v1", "Allow", 200)]
@@ -106,8 +144,11 @@ public sealed class TenantBoundaryTests
         var options = Options();
         var middleware = new TenantBoundaryMiddleware(http => { proof = http.Features.Get<TenantBoundaryProof>(); return Task.CompletedTask; }, new()
         {
-            Service = "search-retrieval", CapabilityPrefix = "search", ProbeUrl = options.ProbeUrl,
-            CustomerTenants = options.CustomerTenants, CustomerRelationships = true,
+            Service = "search-retrieval",
+            CapabilityPrefix = "search",
+            ProbeUrl = options.ProbeUrl,
+            CustomerTenants = options.CustomerTenants,
+            CustomerRelationships = true,
         });
         var http = Http(); http.Request.Path = path;
         http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("""
@@ -164,18 +205,18 @@ public sealed class TenantBoundaryTests
     }
 
     [Theory]
-    [InlineData("T001",200)]
-    [InlineData("T002",403)]
-    public async Task RecordedWorkspaceTenantMustMatchTheAuthenticatedTransport(string workloadTenant,int expected)
+    [InlineData("T001", 200)]
+    [InlineData("T002", 403)]
+    public async Task RecordedWorkspaceTenantMustMatchTheAuthenticatedTransport(string workloadTenant, int expected)
     {
-        var invoked=false;
-        var middleware=new TenantBoundaryMiddleware(_=>{invoked=true;return Task.CompletedTask;},Options());
-        var http=Http();http.Request.Path="/contracts/cid-021/v1";
-        http.Request.Body=new MemoryStream(Encoding.UTF8.GetBytes($$$"""
+        var invoked = false;
+        var middleware = new TenantBoundaryMiddleware(_ => { invoked = true; return Task.CompletedTask; }, Options());
+        var http = Http(); http.Request.Path = "/contracts/cid-021/v1";
+        http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes($$$"""
             {"contractName":"GetDocument","security":{"actor":{"actorId":"A100","authenticationContextId":"token"},"workload":{"workloadIdentityId":"local-uat-workspace:{{{workloadTenant}}}"},"access":{"customerId":"C001"}},"payload":{"customerId":"C001","documentId":"D001"}}
             """));
-        using var client=Client(Decision());await middleware.InvokeAsync(http,client);
-        Assert.Equal(expected,http.Response.StatusCode);Assert.Equal(expected==200,invoked);
+        using var client = Client(Decision()); await middleware.InvokeAsync(http, client);
+        Assert.Equal(expected, http.Response.StatusCode); Assert.Equal(expected == 200, invoked);
     }
 
     [Theory]

@@ -160,9 +160,9 @@ if ($SelfTest) {
         '15 Migration change enables physical persistence verification' =
             $migration.gates.persistence -and $migration.verifiers -contains 'D09'
         '16 Container and runtime pins select appropriate OCI security scope' =
-            (Test-ExactSet @($docker.ociServices) @('reporting')) -and @($runtime.ociServices).Count -eq 12 -and $runtime.gates.dependencySecurity -and
+            (Test-ExactSet @($docker.ociServices) @('reporting')) -and @($runtime.ociServices).Count -eq 13 -and $runtime.gates.dependencySecurity -and
             $impactedOciPlan.scope -ceq 'IMPACTED' -and (Test-ExactSet @($impactedOciPlan.selectedServices) @('reporting')) -and
-            $fullOciPlan.scope -ceq 'FULL' -and @($fullOciPlan.selectedServices).Count -eq 12
+            $fullOciPlan.scope -ceq 'FULL' -and @($fullOciPlan.selectedServices).Count -eq 13
         '17 Package lock enables dependency security verification' = $package.gates.dependencySecurity
         '18 Workflow-only change excludes unrelated product suites' =
             @($workflowOnly.services).Count -eq 0 -and (Test-NoBusinessVerifier $workflowOnly) -and
@@ -172,7 +172,7 @@ if ($SelfTest) {
         '20 Unmapped runtime path fails safe to full regression' =
             $unmapped.fullRegression -and $unmapped.unmappedPaths -contains 'runtime/new-host/Program.cs'
         '21 FULL_REGRESSION selects all historical and systemic gates' =
-            $full.fullRegression -and @($full.services).Count -eq 12 -and @($full.verifiers).Count -eq 16 -and @($full.ociServices).Count -eq 12 -and
+            $full.fullRegression -and @($full.services).Count -eq 13 -and @($full.verifiers).Count -eq 16 -and @($full.ociServices).Count -eq 13 -and
             $full.gates.browser -and $full.gates.persistence -and $full.gates.jobAudit -and $full.gates.d11 -and
             $full.gates.ownerIntegration -and $full.gates.localUat
         '22 Ordinary CI-only PR is not selected by deliverable number' =
@@ -222,9 +222,11 @@ $checks['Workflow exposes only impacted or governed manual full-regression modes
     $workflow.Contains('verification_mode:') -and $workflow.Contains('full_regression') -and
     $workflow.Contains('Get-CiImpact.ps1') -and -not ($workflow -match '(?m)^\s*schedule:\s*$')
 $checks['Universal gate retains restore format lint build architecture secret and D15 controls'] =
-    @('Task Restore','Task FormatCheck','Task Lint','Task Build','Task ArchitectureTest','Task SecretScan','Task D15Verification') |
+    @('Task Restore','Task Lint','Task Build','Task ArchitectureTest','Task SecretScan','Task D15Verification') |
         Where-Object { $workflow.Contains($_) } |
-        Measure-Object | Select-Object -ExpandProperty Count | ForEach-Object { $_ -eq 7 }
+        Measure-Object | Select-Object -ExpandProperty Count | ForEach-Object { $_ -eq 6 -and
+            $workflow.Contains('Test-ChangedCSharpFormat.ps1') -and
+            $workflow.Contains('Invoke-ChangedCSharpFormat.ps1') }
 $checks['Conditional heavy gates are driven by classifier outputs'] =
     @('run_browser','run_persistence','run_job_audit','run_d11','run_oci','run_dependency_security','run_owner_integration','run_local_uat') |
         Where-Object { $workflow.Contains($_) } |

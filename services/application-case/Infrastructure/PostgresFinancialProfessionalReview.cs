@@ -112,8 +112,14 @@ public sealed class PostgresFinancialProfessionalReview : IFinancialProfessional
                 SET reviewed_at=@Now,reviewed_by=@Actor
                 WHERE tenant_id=@Tenant AND review_id=@Review AND source_code=@Source
                   AND assigned_version=current_version AND reviewed_at IS NULL;
-                """, new { Now = now, Actor = before.ActorId, Tenant = before.TenantId,
-                    Review = reviewId, Source = sourceCode }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Now = now,
+                Actor = before.ActorId,
+                Tenant = before.TenantId,
+                Review = reviewId,
+                Source = sourceCode
+            }, transaction, ct)).ConfigureAwait(false);
             if (changed != 1)
             {
                 var exists = await connection.ExecuteScalarAsync<bool>(Command("""
@@ -137,8 +143,16 @@ public sealed class PostgresFinancialProfessionalReview : IFinancialProfessional
                 INSERT INTO application_case.financial_review_notes(
                     note_id,tenant_id,review_id,professional_actor_id,note,source_codes,recorded_at)
                 VALUES(@NoteId,@Tenant,@Review,@Actor,@Text,@Sources,@Now);
-                """, new { NoteId = Guid.NewGuid(), Tenant = before.TenantId, Review = reviewId,
-                    Actor = before.ActorId, Text = text, Sources = sourceCodes, Now = now }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                NoteId = Guid.NewGuid(),
+                Tenant = before.TenantId,
+                Review = reviewId,
+                Actor = before.ActorId,
+                Text = text,
+                Sources = sourceCodes,
+                Now = now
+            }, transaction, ct)).ConfigureAwait(false);
         }
         else
         {
@@ -173,10 +187,23 @@ public sealed class PostgresFinancialProfessionalReview : IFinancialProfessional
                 certified_consent_version=CASE WHEN @Action='CERTIFICATION' THEN @ConsentVersion ELSE certified_consent_version END
             WHERE tenant_id=@Tenant AND review_id=@Review AND assigned_professional_actor_id=@Actor
               AND version=@ExpectedVersion;
-            """, new { State = state, Version = nextVersion, Action = action, Outcome = outcome, Text = text,
-                Now = now, Actor = before.ActorId, authority.PolicyVersion, authority.SubjectVersion,
-                authority.CustomerVersion, authority.ConsentVersion, Tenant = before.TenantId, Review = reviewId,
-                ExpectedVersion = expectedVersion }, transaction, ct)).ConfigureAwait(false);
+            """, new
+        {
+            State = state,
+            Version = nextVersion,
+            Action = action,
+            Outcome = outcome,
+            Text = text,
+            Now = now,
+            Actor = before.ActorId,
+            authority.PolicyVersion,
+            authority.SubjectVersion,
+            authority.CustomerVersion,
+            authority.ConsentVersion,
+            Tenant = before.TenantId,
+            Review = reviewId,
+            ExpectedVersion = expectedVersion
+        }, transaction, ct)).ConfigureAwait(false);
         if (updated != 1) throw new ApplicationCaseException("FINANCIAL_REVIEW_VERSION_CHANGED", 409);
         await connection.ExecuteAsync(Command("""
             INSERT INTO application_case.financial_review_events(
@@ -187,10 +214,24 @@ public sealed class PostgresFinancialProfessionalReview : IFinancialProfessional
             INSERT INTO application_case.financial_review_operations(
                 tenant_id,professional_actor_id,operation_id,review_id,action)
             VALUES(@Tenant,@Actor,@Operation,@Review,@Action);
-            """, new { Event = Guid.NewGuid(), Tenant = before.TenantId, Review = reviewId, Actor = before.ActorId,
-                Action = action, Source = sourceCode, NoteSources = sourceCodes, Outcome = outcome, Version = nextVersion,
-                authority.PolicyVersion, authority.SubjectVersion, authority.CustomerVersion, authority.ConsentVersion,
-                Now = now, Operation = operationId }, transaction, ct)).ConfigureAwait(false);
+            """, new
+        {
+            Event = Guid.NewGuid(),
+            Tenant = before.TenantId,
+            Review = reviewId,
+            Actor = before.ActorId,
+            Action = action,
+            Source = sourceCode,
+            NoteSources = sourceCodes,
+            Outcome = outcome,
+            Version = nextVersion,
+            authority.PolicyVersion,
+            authority.SubjectVersion,
+            authority.CustomerVersion,
+            authority.ConsentVersion,
+            Now = now,
+            Operation = operationId
+        }, transaction, ct)).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         var current = await AssignedAsync(connection, null, before, reviewId, false, ct).ConfigureAwait(false);
         return await ViewAsync(connection, null, before.TenantId, current, ct).ConfigureAwait(false);
@@ -268,7 +309,7 @@ public sealed class PostgresFinancialProfessionalReview : IFinancialProfessional
         {
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=6)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
                   AND has_table_privilege(current_user,'application_case.financial_professional_reviews','SELECT')
                   AND has_column_privilege(current_user,'application_case.financial_professional_reviews','state','UPDATE')
                   AND has_column_privilege(current_user,'application_case.financial_professional_reviews','version','UPDATE')

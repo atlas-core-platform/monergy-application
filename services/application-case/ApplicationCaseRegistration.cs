@@ -19,6 +19,9 @@ public static class ApplicationCaseRegistration
         services.AddSingleton<AssistanceCaseApplication>();
         services.AddSingleton<IAssistanceCaseApplication>(provider =>
             provider.GetRequiredService<AssistanceCaseApplication>());
+        services.AddSingleton<DsaProspectApplication>();
+        services.AddSingleton<IDsaProspectApplication>(provider =>
+            provider.GetRequiredService<DsaProspectApplication>());
         services.AddSingleton<AdvisorEngagementApplication>();
         services.AddSingleton<IAdvisorEngagementApplication>(provider =>
             provider.GetRequiredService<AdvisorEngagementApplication>());
@@ -50,6 +53,9 @@ public static class ApplicationCaseRegistration
         services.AddSingleton<PostgresAssistanceCaseApplication>();
         services.AddSingleton<IAssistanceCaseApplication>(provider =>
             provider.GetRequiredService<PostgresAssistanceCaseApplication>());
+        services.AddSingleton<PostgresDsaProspectApplication>();
+        services.AddSingleton<IDsaProspectApplication>(provider =>
+            provider.GetRequiredService<PostgresDsaProspectApplication>());
         services.AddSingleton<PostgresAdvisorEngagementApplication>();
         services.AddSingleton<IAdvisorEngagementApplication>(provider =>
             provider.GetRequiredService<PostgresAdvisorEngagementApplication>());

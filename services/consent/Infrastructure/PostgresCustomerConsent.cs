@@ -155,8 +155,16 @@ public sealed partial class PostgresCustomerConsent : IAsyncDisposable, ICustome
                 INSERT INTO consent.audit(evidence_id,actor_id,customer_id,grant_id,operation,version)
                     VALUES(@Evidence,@OwnerActor,@Customer,@Id,@Operation,@Version);
                 INSERT INTO consent.outbox(event_id,payload) VALUES(@Evidence,CAST(@Receipt AS jsonb));
-                """, new { Evidence = evidence.EvidenceReference, OwnerActor = ownerActor, Customer = request.CustomerId, evidence.Id, evidence.Operation, evidence.Version,
-                    Receipt = JsonSerializer.Serialize(evidence, Json) }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Evidence = evidence.EvidenceReference,
+                OwnerActor = ownerActor,
+                Customer = request.CustomerId,
+                evidence.Id,
+                evidence.Operation,
+                evidence.Version,
+                Receipt = JsonSerializer.Serialize(evidence, Json)
+            }, transaction, ct)).ConfigureAwait(false);
         await connection.ExecuteAsync(Command("""
             UPDATE consent.state SET version=@Version WHERE singleton;
             INSERT INTO consent.receipts(request_id,content_hash,receipt) VALUES(@RequestId,@Hash,CAST(@Receipt AS jsonb));
@@ -168,8 +176,9 @@ public sealed partial class PostgresCustomerConsent : IAsyncDisposable, ICustome
     public async Task<ConsentDecision> EvaluateAsync(string trustedTenant, CustomerOwnerContext owner, ConsentEvaluation request, CancellationToken ct)
     {
         if (request.TenantId != trustedTenant || !TenantAccessClient.Identifier(request.ActorId, 128) ||
-            !TenantAccessClient.Identifier(request.CustomerId, 128) || request.Purpose != CustomerConsentPolicy.Purpose ||
-            !CustomerConsentPolicy.Capabilities.Contains(request.CapabilityId)) throw new TenantBoundaryException("INVALID_CONSENT_EVALUATION", 400);
+            !TenantAccessClient.Identifier(request.CustomerId, 128) ||
+            !CustomerConsentPolicy.SupportedEvaluation(request.Purpose, request.CapabilityId))
+            throw new TenantBoundaryException("INVALID_CONSENT_EVALUATION", 400);
         if (owner.TenantId != trustedTenant || owner.CustomerId != request.CustomerId || !owner.Active || owner.Version < 1)
             throw new TenantBoundaryException("CUSTOMER_UNAVAILABLE", 503);
         await using var connection = await OpenAsync(trustedTenant, ct).ConfigureAwait(false);
