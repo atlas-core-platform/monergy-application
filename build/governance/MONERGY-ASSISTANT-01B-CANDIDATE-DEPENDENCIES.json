@@ -15,8 +15,8 @@
       "draftPullRequest": "https://github.com/atlas-core-platform/monergy-architecture/pull/27"
     },
     "accessManagement": {
-      "commit": "a9e975a0a288cf4cc3c6815658e787f4793e18ca",
-      "tree": "07530dd54a9cdd8c80aa909043e4aa5f4c21bcbd",
+      "commit": "a607a48e784f4eb95acb64413b8d92b14f3bd8a6",
+      "tree": "894c45a283e23d4af068bb8a4c9e87df8f91de5b",
       "draftPullRequest": "https://github.com/atlas-core-platform/monergy-access-management-service/pull/33",
       "embeddedSourceFiles": 57
     },

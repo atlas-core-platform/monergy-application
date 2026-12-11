@@ -4,8 +4,8 @@
   "storageMode": "verified-files",
   "sourceFolder": "source",
   "repository": "atlas-core-platform/monergy-access-management-service",
-  "commit": "a9e975a0a288cf4cc3c6815658e787f4793e18ca",
-  "sourceTree": "07530dd54a9cdd8c80aa909043e4aa5f4c21bcbd",
+  "commit": "a607a48e784f4eb95acb64413b8d92b14f3bd8a6",
+  "sourceTree": "894c45a283e23d4af068bb8a4c9e87df8f91de5b",
   "verificationStatus": "SEC_193_TESTING_CANDIDATE_NOT_ACCEPTED",
   "candidatePullRequest": "https://github.com/atlas-core-platform/monergy-access-management-service/pull/33",
   "files": [
