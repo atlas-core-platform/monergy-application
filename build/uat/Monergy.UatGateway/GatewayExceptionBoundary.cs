@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Monergy.Platform;
 
@@ -35,8 +36,10 @@ public static class GatewayExceptionBoundary
         catch (Exception failure)
         {
             if (http.Response.HasStarted) throw;
-            UnexpectedFailure(http.RequestServices.GetRequiredService<ILoggerFactory>()
-                .CreateLogger("Monergy.UatGateway.ExceptionBoundary"), http.Request.Method, http.Request.Path, failure);
+            var loggerFactory = http.RequestServices?.GetService<ILoggerFactory>();
+            if (loggerFactory is not null)
+                UnexpectedFailure(loggerFactory.CreateLogger("Monergy.UatGateway.ExceptionBoundary"),
+                    http.Request.Method, http.Request.Path, failure);
             http.Response.Clear();
             http.Response.StatusCode = 500;
             await http.Response.WriteAsJsonAsync(new { error = "GATEWAY_UNEXPECTED_FAILURE" }, http.RequestAborted).ConfigureAwait(false);
