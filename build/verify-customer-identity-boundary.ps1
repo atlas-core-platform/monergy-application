@@ -3,8 +3,8 @@ param([string]$RepositoryRoot, [switch]$SelfTest)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) { $RepositoryRoot = Split-Path -Parent $PSScriptRoot }
+$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
 
 function Get-OrdinalSorted([object[]]$Values) {
     [string[]]$strings = @($Values | ForEach-Object { [string]$_ })
