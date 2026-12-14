@@ -19,8 +19,16 @@ const member = {
 const list = { policyVersion: 7, items: [], nextCursor: null };
 async function fixtures(page: Page, override?: (route: Route) => Promise<boolean>) {
   await page.route('**/*-api/**', async (route) => {
-    if (await override?.(route)) return;
     const path = new URL(route.request().url()).pathname;
+    if (path === '/entry-api/local/v1/context') {
+      await route.fulfill({ json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' } });
+      return;
+    }
+    if (/\/(persona-credentials|customer-registration|customer-email-access)$/.test(path)) {
+      await route.fulfill({ json: { enabled: false } });
+      return;
+    }
+    if (await override?.(route)) return;
     if (path === '/uat-api/v1/setup') {
       await route.fulfill({
         json: { enabled: false, tenantId: 'T001', customerRelationships: false },
