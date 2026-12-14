@@ -31,6 +31,9 @@ SELECT format('GRANT INSERT,UPDATE ON customer_identity.customer_availability TO
 SELECT format('GRANT INSERT ON customer_identity.customer_status_changes TO %I', :'runtime') \gexec
 SELECT format('GRANT INSERT ON customer_identity.self_session_receipts TO %I', :'runtime') \gexec
 SELECT format('GRANT INSERT ON customer_identity.account_agreement_publications,customer_identity.account_agreement_acceptances TO %I', :'runtime') \gexec
+SELECT format('GRANT INSERT ON customer_identity.customers,customer_identity.kyc_events,customer_identity.registration_events,customer_identity.persona_invitation_events,customer_identity.customer_owner_link_receipts TO %I', :'runtime') \gexec
+SELECT format('GRANT INSERT,UPDATE ON customer_identity.registration_challenges,customer_identity.registered_credentials,customer_identity.persona_credentials,customer_identity.customer_pan TO %I', :'runtime') \gexec
+SELECT format('GRANT INSERT ON customer_identity.customer_pan_receipts,customer_identity.customer_pan_audit TO %I', :'runtime') \gexec
 SQL
     else
       docker exec -i "$container_id" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 --set=tenant="$tenant" --set=runtime="$runtime" <<'SQL'
