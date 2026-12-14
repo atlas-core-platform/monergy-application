@@ -190,10 +190,10 @@ $checks['Customer and KYC authority use typed scoped idempotency and immutable s
     $repository.Contains('Dictionary<KycMutationIdentity') -and
     $repository.Contains('MutationDisposition.Replayed') -and
     $repository.Contains('ToImmutableArray') -and $repository.Contains('with { }')
-$checks['Historical D13 sources introduce no provider database broker or event; only the governed AM-05 migration is additive'] =
+$checks['Historical D13 sources introduce no provider database broker or event; only reviewed forward migrations and governed AM-05 overlay are additive'] =
     (Test-ForbiddenImplementation ($application + "`n" + $ports + "`n" + $repository)) -and
     -not $application.Contains('DomainEvent<') -and
-    @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services/customer-identity') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations }).Count -eq 0
+    (Test-ExactSet @((Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services/customer-identity') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations }) | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') }) @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1') | Where-Object { $_.StartsWith('services/customer-identity/migrations/', [StringComparison]::Ordinal) }))
 $telemetryShape = [regex]::Match($ports,
     'public sealed record CustomerIdentityTelemetrySignal\((?<shape>[\s\S]*?)\);').Groups['shape'].Value
 $checks['Telemetry signals use exact operation outcome and safe identifier vocabularies'] =
