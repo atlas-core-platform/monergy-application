@@ -520,7 +520,7 @@ jobs:
         run: python build/uat/collect-diagnostics.py --self-test
       - name: Start isolated Docker UAT profile
         shell: pwsh
-        run: ./build/uat/Invoke-MonergyUat.ps1 -Action Start -Profile ci -Port 4173 -EnableOnboarding
+        run: ./build/uat/Invoke-MonergyUat.ps1 -Action Start -Profile ci -Port 4173 -EnableOnboarding -EnablePersonaLogin -EnablePersonaTesterActivation
       - name: Verify actual owner boundaries, security, delivery and restarts
         shell: bash
         run: |
