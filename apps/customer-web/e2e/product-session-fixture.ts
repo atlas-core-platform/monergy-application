@@ -48,7 +48,14 @@ export async function connectProductWorkspace(
     dataDurability: 'Temporary data',
     productionAccepted: false,
   };
+  await page.route('**/entry-api/local/v1/context', async (route) => {
+    await route.fulfill({ json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' } });
+  });
   await page.route('**/identity-api/**', async (route) => {
+    if (/\/(persona-credentials|customer-registration|customer-email-access)$/.test(new URL(route.request().url()).pathname)) {
+      await route.fulfill({ json: { enabled: false } });
+      return;
+    }
     await route.fulfill({ json: route.request().url().endsWith('/revoke') ? true : session });
   });
   await page.route('**/product-api/v1/context', async (route) => {
