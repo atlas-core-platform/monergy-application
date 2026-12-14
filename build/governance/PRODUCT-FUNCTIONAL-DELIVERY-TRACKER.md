@@ -734,3 +734,7 @@ P3-11A/B remain LOCAL GO on retained product evidence; merge and delivery remain
 ### 2026-12-14 — historical verifier remediation
 
 User-reported LOCAL verification at Application `ba85ea3083381936441626fce7ef0864cd4fb4b5` (tree `fbab19d74f8eddb63dcd3f13132031834b35f63c`): D02 self-tests 21/21, D02 forward verification 44/44, D10 bootstrap 27/27; clean initial worktree and final diff check. AM `ae1697a592c9e3fcc053dce168186229a007b03c` (tree `76b6c4aea12d648d342ad388a1359e72db8ca51c`) changes only CI fixture isolation; all 57 embedded source blobs independently matched. AM HTTP and durable delivery execution pending. Historical 12-image full OCI evidence coverage requires reconciliation with current 13-service inventory. P3-11A/B retained LOCAL GO; final synchronization, release qualification, merge and normal application acceptance pending. P3-11C PLANNED_NOT_STARTED; acceptedThrough=T1-06; Business accepted 0.
+
+### 2026-12-14 — full OCI verifier reconciliation
+
+User-reported LOCAL evidence at Application `4bb4c58b2e71edca84f4f60d87db29149bc4dd0b` (tree `be56c2c0f0b792ba2ca7f9805363e3e337090305`): D02 self-tests 21/21, forward verification 44/44, FULL OCI plan 13/13 exact service identities, clean worktree and diff check. Historical 12-image validator reconciled; actual image builds, SBOM and vulnerability scans remain release qualification requirements. AM HTTP and durable delivery execution pending. P3-11A/B retained LOCAL GO; merge and delivery pending. P3-11C PLANNED_NOT_STARTED; acceptedThrough=T1-06; Business accepted 0.
