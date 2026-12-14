@@ -29,7 +29,7 @@ function Test-ExactDependencyPins {
 
 function Test-ProhibitedStyle {
     param([string]$Content)
-    $Content -match '!important' -or $Content -match '\b[a-z0-9:_/-]+!'
+    $Content -match '!\s*important\b' -or $Content -match '(?i)\bclass(?:Name)?\s*=\s*["''](?:[^"'']*\s)?(?:![a-z0-9:_/-]+|[a-z0-9:_/-]+!)(?=\s|["''])'
 }
 
 function Test-FrontendTextPath {
@@ -80,6 +80,9 @@ if ($SelfTest) {
         'component remains scanned' = (Test-FrontendTextPath 'src/Editor.tsx')
         'configuration remains scanned' = (Test-FrontendTextPath 'tokens.json')
         'trailing important utility rejected' = (Test-ProhibitedStyle '<div className="text-red-600!" />')
+        'ordinary punctuation accepted' = (-not (Test-ProhibitedStyle 'Welcome!'))
+        'typescript non-null assertion accepted' = (-not (Test-ProhibitedStyle 'const value = item!.name;'))
+        'leading important utility rejected' = (Test-ProhibitedStyle '<div className="!text-red-600" />')
         'wildcard Ant import rejected' = (Test-ProhibitedImport "import * as Ant from 'antd'")
         'named Ant import accepted' = (-not (Test-ProhibitedImport "import { Button } from 'antd'"))
         'generic worker primary host accepted' = (Test-WorkerPrimaryProgram 'var builder = Host.CreateApplicationBuilder(args);')
@@ -124,7 +127,7 @@ function Add-Check {
 $versions = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/toolchain/versions.json') -Raw | ConvertFrom-Json
 $expectedVersions = [ordered]@{
     dotnetSdk = '10.0.401'; dotnetRuntime = '10.0.13'; csharp = '14.0'; node = '24.21.0'; pnpm = '12.4.1'
-    react = '19.3.0'; vite = '8.3.0'; antDesign = '6.6.3'; tailwindCss = '4.3.3'
+    react = '19.3.0'; vite = '8.3.3'; antDesign = '6.6.3'; tailwindCss = '4.3.3'
     syft = '1.51.1'; grype = '0.118.0'; gitleaks = '8.30.1'
 }
 $versionPinsValid = @($expectedVersions.GetEnumerator() | Where-Object { $versions.($_.Key) -cne $_.Value }).Count -eq 0
@@ -448,7 +451,7 @@ Add-Check 'Vendor-neutral observability bootstrap' ($projectText.Contains('OpenT
 Add-Check 'Architecture tests implemented' (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'tests/architecture/Monergy.Architecture.Tests/BoundaryTests.cs')) 'xUnit boundary suite exists'
 
 Add-Check 'React 19.3 pin' ($customerPackage.dependencies.react -ceq '19.3.0' -and $customerPackage.dependencies.'react-dom' -ceq '19.3.0') 'React and React DOM exact'
-Add-Check 'Vite 8.3 pin' ($customerPackage.devDependencies.vite -ceq '8.3.0') 'Vite exact'
+Add-Check 'Vite 8.3 pin' ($customerPackage.devDependencies.vite -ceq '8.3.3') 'Vite exact'
 Add-Check 'Ant Design pin' ($customerPackage.dependencies.antd -ceq '6.6.3') 'Ant Design exact'
 Add-Check 'Tailwind CSS pin' ($customerPackage.devDependencies.tailwindcss -ceq '4.3.3' -and $customerPackage.devDependencies.'@tailwindcss/vite' -ceq '4.3.3') 'Tailwind and Vite integration exact'
 Add-Check 'Bounded UI foundation' ($uiPackage.name -ceq '@monergy/ui-foundation' -and $uiPackage.private) 'Theme and reusable foundation stay outside business components'
