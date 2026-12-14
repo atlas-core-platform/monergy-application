@@ -50,16 +50,23 @@ function Test-WorkerPrimaryProgram {
         -not $Content.Contains('WebApplication.CreateBuilder(args)')
 }
 
+$fullOciServiceIds = @('ai-intelligence','application-case','audit','consent','customer-identity','document-intelligence','evidence','financial-profile','financial-rules','integration-gateway','job-management','reporting','search-retrieval')
+
 function Test-HostedOciMatrix {
     param([pscustomobject]$Matrix)
-    @($Matrix.rows).Count -eq 12 -and
-        $Matrix.expectedServices -eq 12 -and
-        $Matrix.buildPass -eq 12 -and
-        $Matrix.sbomPass -eq 12 -and
-        $Matrix.scanPass -eq 12 -and
-        $Matrix.digestCount -eq 12 -and
+    $Matrix.scope -ceq 'FULL' -and
+        $Matrix.availableServices -eq 13 -and
+        (Test-ExactSet @($Matrix.selectedServices) $fullOciServiceIds) -and
+        (Test-ExactSet @($Matrix.rows.service) $fullOciServiceIds) -and
+        @($Matrix.rows).Count -eq 13 -and
+        $Matrix.expectedServices -eq 13 -and
+        $Matrix.buildPass -eq 13 -and
+        $Matrix.sbomPass -eq 13 -and
+        $Matrix.scanPass -eq 13 -and
+        $Matrix.digestCount -eq 13 -and
         -not $Matrix.published -and
         @($Matrix.rows | Where-Object {
+            $_.published -or
             $_.buildResult -cne 'PASS' -or
             $_.sbomResult -cne 'PASS' -or
             $_.scanResult -cne 'PASS' -or
@@ -89,12 +96,12 @@ if ($SelfTest) {
         'web primary host rejected for worker' = (-not (Test-WorkerPrimaryProgram 'var builder = WebApplication.CreateBuilder(args);'))
         'exact set rejects duplicate' = (-not (Test-ExactSet @('a', 'a') @('a', 'b')))
         'complete OCI matrix accepted' = (Test-HostedOciMatrix ([pscustomobject]@{
-            expectedServices = 12; buildPass = 12; sbomPass = 12; scanPass = 12; digestCount = 12; published = $false
-            rows = @(1..12 | ForEach-Object { [pscustomobject]@{ buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
+            scope = 'FULL'; availableServices = 13; selectedServices = $fullOciServiceIds; expectedServices = 13; buildPass = 13; sbomPass = 13; scanPass = 13; digestCount = 13; published = $false
+            rows = @($fullOciServiceIds | ForEach-Object { [pscustomobject]@{ service = $_; published = $false; buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
         }))
         'incomplete OCI matrix rejected' = (-not (Test-HostedOciMatrix ([pscustomobject]@{
-            expectedServices = 12; buildPass = 11; sbomPass = 12; scanPass = 12; digestCount = 12; published = $false
-            rows = @(1..12 | ForEach-Object { [pscustomobject]@{ buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
+            scope = 'FULL'; availableServices = 13; selectedServices = $fullOciServiceIds; expectedServices = 13; buildPass = 12; sbomPass = 13; scanPass = 13; digestCount = 13; published = $false
+            rows = @($fullOciServiceIds | ForEach-Object { [pscustomobject]@{ service = $_; published = $false; buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
         })))
     }
     $failed = @($tests.GetEnumerator() | Where-Object { -not $_.Value })
@@ -497,7 +504,7 @@ $hostedMatrixValid = if ($fullOciEvidenceRequired) {
     (Test-Path -LiteralPath $hostedMatrixPath) -and
         (Test-HostedOciMatrix (Get-Content -LiteralPath $hostedMatrixPath -Raw | ConvertFrom-Json))
 } else { $true }
-Add-Check 'Governed full OCI evidence matrix' $hostedMatrixValid 'Required only when explicit full OCI evidence is requested; complete 12-image capability remains available'
+Add-Check 'Governed full OCI evidence matrix' $hostedMatrixValid 'Required only when explicit full OCI evidence is requested; complete 13-image capability remains available'
 
 $supplyPolicy = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/supply-chain/policy.json') -Raw | ConvertFrom-Json
 Add-Check 'Pinned supply-chain scanners' ($supplyPolicy.tools.syft -ceq '1.51.1' -and $supplyPolicy.tools.grype -ceq '0.118.0' -and $supplyPolicy.tools.gitleaks -ceq '8.30.1') 'Syft, Grype, and Gitleaks exact'
@@ -506,7 +513,7 @@ Add-Check 'Honest scanner semantics' ($supplyPolicy.scannerFailureSemantics -ceq
 $workflow = Get-Content -LiteralPath (Join-Path $RepositoryRoot '.github/workflows/bootstrap.yml') -Raw
 $mergeWorkflow = Get-Content -LiteralPath (Join-Path $RepositoryRoot '.github/workflows/merge-integrity.yml') -Raw
 $toolchainScriptText = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/Invoke-Toolchain.ps1') -Raw
-Add-Check 'Technology-specific impact-aware candidate workflow' ($workflow.Contains('10.0.401') -and $workflow.Contains('24.21.0') -and $workflow.Contains('hosted-oci-evidence.ps1') -and $workflow.Contains('oci_services') -and $workflow.Contains('full_regression') -and $workflow.Contains('Get-CiImpact.ps1') -and $workflow.Contains('git merge-base origin/main $head') -and ($workflow -notmatch '(?m)^\s*(?:push|pull_request|pull_request_target):') -and $workflow.Contains('workflow_dispatch:') -and -not $workflow.Contains('delivery/mwp03-*') -and $toolchainScriptText.Contains('--frozen-lockfile')) 'One manual candidate workflow, complete branch delta, pinned toolchains, impacted OCI evidence, and governed complete 12-image capability'
+Add-Check 'Technology-specific impact-aware candidate workflow' ($workflow.Contains('10.0.401') -and $workflow.Contains('24.21.0') -and $workflow.Contains('hosted-oci-evidence.ps1') -and $workflow.Contains('oci_services') -and $workflow.Contains('full_regression') -and $workflow.Contains('Get-CiImpact.ps1') -and $workflow.Contains('git merge-base origin/main $head') -and ($workflow -notmatch '(?m)^\s*(?:push|pull_request|pull_request_target):') -and $workflow.Contains('workflow_dispatch:') -and -not $workflow.Contains('delivery/mwp03-*') -and $toolchainScriptText.Contains('--frozen-lockfile')) 'One manual candidate workflow, complete branch delta, pinned toolchains, impacted OCI evidence, and governed complete 13-image capability'
 Add-Check 'GitHub Free merge-integrity control preserved' ($mergeWorkflow.Contains('/commits/$env:MONERGY_MERGE_SHA/pulls') -and $mergeWorkflow.Contains('has no successful Candidate readiness run') -and -not $mergeWorkflow.Contains('Invoke-Toolchain')) 'Main updates fail closed without a merged PR and exact successful candidate evidence; no duplicate post-merge suite'
 
 $invokeToolchain = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/Invoke-Toolchain.ps1') -Raw
