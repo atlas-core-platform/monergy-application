@@ -258,16 +258,97 @@ foreach ($entry in $expectedServices.GetEnumerator()) {
     $governedContractParticipant = $entry.Key -in $governedContractServices
     $platformReferences = @($referenceText | Where-Object { $_ -match 'shared[\\/]platform[\\/]Monergy\.Platform[\\/]Monergy\.Platform\.csproj$' })
     $contractReferences = @($referenceText | Where-Object { $_ -match 'contracts[\\/]Monergy\.Contracts[\\/]Monergy\.Contracts\.csproj$' })
-    $allowedReferences = @($platformReferences) + @($contractReferences)
+    $persistenceReferences = @($referenceText | Where-Object { $_ -ceq '../../shared/tenant-persistence/Monergy.TenantPersistence.csproj' })
+    $allowedReferences = @($platformReferences) + @($contractReferences) + @($persistenceReferences)
     $serviceReferenceValid = $serviceReferenceValid -and
         $platformReferences.Count -eq 1 -and
         $contractReferences.Count -le 1 -and
+        $persistenceReferences.Count -eq $(if ($entry.Key -in @('application-case','audit','consent','customer-identity')) { 1 } else { 0 }) -and
         $references.Count -eq $allowedReferences.Count -and
         @($referenceText | Select-Object -Unique).Count -eq $referenceText.Count -and
         @($referenceText | Where-Object { $_ -match '[\\/](?:services|tests|apps)[\\/]' }).Count -eq 0
     $migrationFiles = @(Get-ChildItem -LiteralPath (Join-Path $serviceRoot 'migrations') -File | Where-Object Name -cne '.gitkeep' | Where-Object { $_.FullName -cnotin $am05Migrations })
-    if ($D10ForwardRegression -and $entry.Key -in @('evidence','financial-profile','financial-rules','reporting','audit','job-management')) {
-        $migrationOwnershipValid = $migrationOwnershipValid -and $migrationFiles.Count -ge 1
+    if ($D10ForwardRegression) {
+        $expectedMigrationPaths = @(
+        'services/ai-intelligence/migrations/assistant-feedback/0001_assistant_feedback.sql'
+        'services/ai-intelligence/migrations/assistant-feedback/0002_audit_event_recovery.sql'
+        'services/application-case/migrations/0001_durable_assistance_cases.sql'
+        'services/application-case/migrations/0002_advisor_engagements.sql'
+        'services/application-case/migrations/0003_lender_applications.sql'
+        'services/application-case/migrations/0004_financial_professional_reviews.sql'
+        'services/application-case/migrations/0005_property_valuations.sql'
+        'services/application-case/migrations/0006_legal_reviews.sql'
+        'services/application-case/migrations/0007_dsa_prospects.sql'
+        'services/audit/migrations/0001_initial_authority.sql'
+        'services/audit/migrations/0002_event_inbox.sql'
+        'services/audit/migrations/0004_product_activity.sql'
+        'services/audit/migrations/platform/0001_platform_audit.sql'
+        'services/consent/migrations/0002_provider_consent.sql'
+        'services/consent/migrations/0003_onedrive_consent.sql'
+        'services/consent/migrations/0004_dsa_document_submission.sql'
+        'services/customer-identity/migrations/0010_customer_administration.sql'
+        'services/customer-identity/migrations/0011_customer_registration.sql'
+        'services/customer-identity/migrations/0012_basic_kyc.sql'
+        'services/customer-identity/migrations/0013_persona_credentials.sql'
+        'services/customer-identity/migrations/0014_persona_invitation_events.sql'
+        'services/customer-identity/migrations/0015_trusted_session_client_evidence.sql'
+        'services/customer-identity/migrations/0016_phase3_reference_personas.sql'
+        'services/customer-identity/migrations/0017_persona_recovery_idempotency.sql'
+        'services/customer-identity/migrations/0018_existing_customer_owner_links.sql'
+        'services/document-intelligence/migrations/001-document-classifications.sql'
+        'services/document-intelligence/migrations/002-document-ocr.sql'
+        'services/document-intelligence/migrations/003-document-processing.sql'
+        'services/evidence/migrations/0001_initial_authority.sql'
+        'services/evidence/migrations/0002_outbox.sql'
+        'services/evidence/migrations/0003_monitoring_provenance.sql'
+        'services/evidence/migrations/0004_document_vault.sql'
+        'services/financial-profile/migrations/0001_initial_authority.sql'
+        'services/financial-profile/migrations/0002_outbox.sql'
+        'services/financial-profile/migrations/0003_reviewed_loan_records.sql'
+        'services/financial-profile/migrations/0004_reviewed_loan_corrections.sql'
+        'services/financial-profile/migrations/0005_reviewed_investment_records.sql'
+        'services/financial-profile/migrations/0006_reviewed_investment_corrections.sql'
+        'services/financial-profile/migrations/0007_reviewed_income_records.sql'
+        'services/financial-profile/migrations/0008_reviewed_income_corrections.sql'
+        'services/financial-profile/migrations/0009_reviewed_expense_records.sql'
+        'services/financial-profile/migrations/0010_reviewed_expense_corrections.sql'
+        'services/financial-profile/migrations/0011_reviewed_liability_records.sql'
+        'services/financial-profile/migrations/0012_reviewed_liability_corrections.sql'
+        'services/financial-profile/migrations/0013_reviewed_property_records.sql'
+        'services/financial-profile/migrations/0014_reviewed_property_corrections.sql'
+        'services/financial-profile/migrations/0015_reviewed_vehicle_records.sql'
+        'services/financial-profile/migrations/0016_reviewed_vehicle_corrections.sql'
+        'services/financial-profile/migrations/0017_reviewed_insurance_records.sql'
+        'services/financial-profile/migrations/0018_reviewed_insurance_corrections.sql'
+        'services/financial-profile/migrations/0019_reviewed_tax_records.sql'
+        'services/financial-profile/migrations/0020_reviewed_tax_corrections.sql'
+        'services/financial-profile/migrations/0021_customer_financial_goals.sql'
+        'services/financial-profile/migrations/0022_goal_contributions.sql'
+        'services/financial-profile/migrations/0023_net_worth_positions.sql'
+        'services/financial-profile/migrations/0024_monthly_cashflow_positions.sql'
+        'services/financial-profile/migrations/0025_reviewed_bank_account_records.sql'
+        'services/financial-profile/migrations/0026_reviewed_credit_card_records.sql'
+        'services/financial-rules/migrations/0001_initial_authority.sql'
+        'services/financial-rules/migrations/0002_outbox.sql'
+        'services/financial-rules/migrations/0003_net_worth_results.sql'
+        'services/financial-rules/migrations/0004_monthly_cashflow_results.sql'
+        'services/financial-rules/migrations/0005_debt_service_ratio_results.sql'
+        'services/financial-rules/migrations/0006_liquidity_ratio_results.sql'
+        'services/financial-rules/migrations/0007_debt_to_income_results.sql'
+        'services/financial-rules/migrations/0008_asset_allocation_results.sql'
+        'services/financial-rules/migrations/0009_monthly_net_cashflow_rate_results.sql'
+        'services/financial-rules/migrations/0010_monthly_emi_share_results.sql'
+        'services/financial-rules/migrations/0011_monthly_debt_service_coverage_results.sql'
+        'services/job-management/migrations/0001_durable_job_authority.sql'
+        'services/job-management/migrations/0002_retry_claim_lease.sql'
+        'services/job-management/migrations/0003_job_administration.sql'
+        'services/reporting/migrations/0001_initial_authority.sql'
+        'services/reporting/migrations/0002_outbox.sql'
+        'services/reporting/migrations/0003_report_generation_intents.sql'
+    )
+        $expectedOwnerPaths = @($expectedMigrationPaths | Where-Object { $_.StartsWith("services/$($entry.Key)/migrations/") })
+        $actualOwnerPaths = @(Get-ChildItem -LiteralPath (Join-Path $serviceRoot 'migrations') -Recurse -File | Where-Object Name -cne '.gitkeep' | Where-Object { $_.FullName -cnotin $am05Migrations } | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') })
+        $migrationOwnershipValid = $migrationOwnershipValid -and (Test-ExactSet $actualOwnerPaths $expectedOwnerPaths)
     } elseif ($D09ForwardRegression -and $entry.Key -in @('evidence','financial-profile','financial-rules','reporting','audit')) {
         $migrationOwnershipValid = $migrationOwnershipValid -and $migrationFiles.Count -ge 1
     } else {
@@ -351,7 +432,7 @@ foreach ($entry in $expectedServices.GetEnumerator()) {
 }
 Add-Check 'Worker primary lifecycle and bounded secondary adapters' $workerPrimaryValid 'All primary workers use Generic Host; Job Management and Document Intelligence expose bounded secondary HTTP adapters using outer business instances'
 Add-Check 'Evidence-based responsibility split' ($hostSplitValid -and @($catalog.services | Where-Object primaryHost -ceq 'HTTP').Count -eq 10 -and @($catalog.services | Where-Object primaryHost -ceq 'WORKER').Count -eq 3) 'Current catalog has ten HTTP and three primary worker responsibilities; P3-01 adds one bounded HTTP owner'
-Add-Check 'No service-to-service project references' $serviceReferenceValid 'Every service references Platform exactly once, Contracts zero or one time, and no other project; service/test/app and duplicate references are forbidden'
+Add-Check 'No service-to-service project references' $serviceReferenceValid 'Platform exactly once, Contracts at most once, TenantPersistence only for four reviewed owners; service/test/app and duplicate references forbidden'
 Add-Check $(if ($D10ForwardRegression) { 'D10-bounded service-owned migrations' } elseif ($D09ForwardRegression) { 'D09-bounded service-owned migrations' } else { 'Empty service-owned migrations' }) $migrationOwnershipValid $(if ($D10ForwardRegression) { 'Historical D09 and Job Management cohort; separately hash-verified LOCAL owner migrations excluded from historical counts' } elseif ($D09ForwardRegression) { 'Historical five-service cohort plus separately hash-verified LOCAL owner overlays' } else { 'Historical baseline remains empty after separately hash-verified LOCAL owner overlays' })
 Add-Check 'Controlled host scope' $healthOnlyValid 'Governed contract hosts and startup behavior retained; Consent routes require the explicit Development LOCAL owner composition'
 
@@ -394,7 +475,7 @@ Add-Check 'Component and accessibility tests' ((Get-Content -LiteralPath (Join-P
 Add-Check 'Browser smoke test' (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'apps/customer-web/e2e/toolchain.spec.ts')) 'Playwright keyboard smoke exists'
 
 $dockerFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter 'Dockerfile')
-Add-Check 'Independent OCI definitions' ($dockerFiles.Count -eq 12) 'One Linux OCI definition per service boundary'
+Add-Check 'Independent OCI definitions' (Test-ExactSet @($dockerFiles | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') }) @($expectedServices.Keys | ForEach-Object { "services/$_/Dockerfile" })) 'One Linux OCI definition per service boundary'
 $dockerText = @($dockerFiles | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
 Add-Check 'Digest-pinned container bases' (@($dockerFiles | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -notmatch '(?m)^FROM .+@sha256:[0-9a-f]{64}' }).Count -eq 0) '.NET 10 builder and runtime image digests'
 Add-Check 'Non-root read-only-compatible containers' (@($dockerFiles | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -notmatch '(?m)^USER \$APP_UID$' }).Count -eq 0) 'No runtime write path and non-root UID'
