@@ -4,7 +4,7 @@ container_id="$1"
 docker exec -i "$container_id" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
 CREATE ROLE monergy_audit_runtime NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE;
 SQL
-for service in CI AUDIT; do
+for service in CI AUDIT CONSENT; do
   for tenant in T001 T002; do
     database="am05_${service,,}_${tenant,,}"
     owner="${database}_owner"
@@ -23,6 +23,10 @@ SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', :'database') \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'database', :'runtime') \gexec
 SQL
     printf 'AM05_%s_%s_OWNER=Host=127.0.0.1;Port=55432;Database=%s;Username=%s;Password=%s;Timeout=5\n' "$service" "$tenant" "$database" "$owner" "$owner_password" >> "$GITHUB_ENV"
+    if [ "$service" = CONSENT ]; then
+      printf 'T147_CONSENT_%s_OWNER=Host=127.0.0.1;Port=55432;Database=%s;Username=%s;Password=%s;Timeout=5\n' "$tenant" "$database" "$owner" "$owner_password" >> "$GITHUB_ENV"
+      printf 'T147_CONSENT_%s_RUNTIME=Host=127.0.0.1;Port=55432;Database=%s;Username=%s;Password=%s;Timeout=5\n' "$tenant" "$database" "$runtime" "$runtime_password" >> "$GITHUB_ENV"
+    fi
     printf 'AM05_%s_%s_RUNTIME=Host=127.0.0.1;Port=55432;Database=%s;Username=%s;Password=%s;Timeout=5\n' "$service" "$tenant" "$database" "$runtime" "$runtime_password" >> "$GITHUB_ENV"
   done
 done
