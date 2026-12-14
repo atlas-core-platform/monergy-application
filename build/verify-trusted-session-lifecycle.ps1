@@ -7,9 +7,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
-$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
     $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 }
+$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
+
 
 function Test-ExactSet([object[]]$Actual, [object[]]$Expected) {
     @($Actual).Count -eq @($Expected).Count -and
