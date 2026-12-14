@@ -178,9 +178,9 @@ $checks['CID-005 payload is minimal provider-neutral and Audit-envelope compatib
     $lifecycle.Contains('"Customer"') -and
     $lifecycle.Contains('session.CustomerId')
 
-$checks['D14 reference adapters remain LOCAL/CI without physical store; AM-05 owns its additive migration'] =
+$checks['D14 reference adapters remain LOCAL/CI without physical store; reviewed owner migrations remain bounded'] =
     @([regex]::Matches($adapters, 'ReferenceAdapterGuard.EnsureAllowed\(configuration\)')).Count -ge 5 -and
-    @((Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services/customer-identity') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations })).Count -eq 0 -and
+    (Test-ExactSet @((Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services/customer-identity') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations }) | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') }) @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1') | Where-Object { $_.StartsWith('services/customer-identity/migrations/', [StringComparison]::Ordinal) })) -and
     ($application + $ports + $lifecycle + $adapters) -notmatch '(?i)EntityFrameworkCore|SqlConnection|Npgsql|MongoClient|Redis|Kafka|RabbitMQ|ServiceBus|EventBridge'
 
 $matrix = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/governance/d14-scenario-matrix.json') -Raw -Encoding utf8 | ConvertFrom-Json
