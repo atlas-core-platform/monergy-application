@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 container_id="$1"
-for service in CI AUDIT; do
+for service in CI AUDIT CONSENT; do
   for tenant in T001 T002; do
     variable="AM05_${service}_${tenant}_OWNER"
     export AM05_MIGRATION_CONNECTION="${!variable}"
     service_id="audit"
     if [ "$service" = CI ]; then service_id="customer-identity"; fi
+    if [ "$service" = CONSENT ]; then service_id="consent"; fi
     dotnet build/Monergy.DatabaseMigrator/bin/Release/net10.0/Monergy.DatabaseMigrator.dll \
       --service "$service_id" --connection-environment AM05_MIGRATION_CONNECTION --repository-root "$PWD"
     database="am05_${service,,}_${tenant,,}"
@@ -34,6 +35,17 @@ SELECT format('GRANT INSERT ON customer_identity.account_agreement_publications,
 SELECT format('GRANT INSERT ON customer_identity.customers,customer_identity.kyc_events,customer_identity.registration_events,customer_identity.persona_invitation_events,customer_identity.customer_owner_link_receipts TO %I', :'runtime') \gexec
 SELECT format('GRANT INSERT,UPDATE ON customer_identity.registration_challenges,customer_identity.registered_credentials,customer_identity.persona_credentials,customer_identity.customer_pan TO %I', :'runtime') \gexec
 SELECT format('GRANT INSERT ON customer_identity.customer_pan_receipts,customer_identity.customer_pan_audit TO %I', :'runtime') \gexec
+SQL
+    elif [ "$service" = CONSENT ]; then
+      docker exec -i "$container_id" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 --set=tenant="$tenant" --set=runtime="$runtime" <<'SQL'
+INSERT INTO consent.tenant_identity VALUES (true,:'tenant',1);
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+SELECT format('GRANT USAGE ON SCHEMA consent TO %I', :'runtime') \gexec
+SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA consent TO %I', :'runtime') \gexec
+SELECT format('GRANT INSERT ON consent.grants,consent.receipts,consent.audit,consent.outbox,consent.provider_grants,consent.provider_evidence TO %I', :'runtime') \gexec
+SELECT format('GRANT UPDATE(version,folder_id,revoked_at) ON consent.provider_grants TO %I', :'runtime') \gexec
+SELECT format('GRANT UPDATE(revoked_at) ON consent.grants TO %I', :'runtime') \gexec
+SELECT format('GRANT UPDATE(version) ON consent.state TO %I', :'runtime') \gexec
 SQL
     else
       docker exec -i "$container_id" psql -U postgres -d "$database" -v ON_ERROR_STOP=1 --set=tenant="$tenant" --set=runtime="$runtime" <<'SQL'
