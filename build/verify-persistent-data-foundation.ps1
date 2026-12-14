@@ -2,8 +2,8 @@
 param([string]$RepositoryRoot, [switch]$SelfTest, [switch]$D10ForwardRegression)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) { $RepositoryRoot = Split-Path -Parent $PSScriptRoot }
+$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
 
 function Test-ExactSet([object[]]$Actual, [object[]]$Expected) {
     $Actual.Count -eq $Expected.Count -and (@($Actual | Sort-Object) -join '|') -ceq (@($Expected | Sort-Object) -join '|')
@@ -88,10 +88,16 @@ foreach ($service in $currentCohort) {
     $checks["$service owns migrations"] = (Test-Path -LiteralPath $migrationRoot) -and @(Get-ChildItem -LiteralPath $migrationRoot -File -Filter '*.sql').Count -ge 1
 }
 $allSql = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations })
+if ($D10ForwardRegression) {
+    $expectedMigrationPaths = @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1'))
+    $actualMigrationPaths = @($allSql | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') })
+    $checks['Exact authorized forward business migrations'] = Test-ExactSet $actualMigrationPaths $expectedMigrationPaths
+} else {
 $checks['No shared or out-of-cohort business migrations'] = @($allSql | Where-Object {
     $relative = $_.FullName.Substring($RepositoryRoot.Length).Replace('\','/')
     -not ($currentCohort | Where-Object { $relative.StartsWith("/services/$_/migrations/", [StringComparison]::Ordinal) })
 }).Count -eq 0
+}
 $allServiceSource = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter '*.cs' |
     Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]')
 $serviceSourceText = @($allServiceSource | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
