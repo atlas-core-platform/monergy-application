@@ -1,3 +1,4 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -43,21 +44,18 @@ export async function connectProductWorkspace(
       'financial-profile.profile.read',
       'search.query.execute',
       'reporting.report.generate',
+      'reporting.report.read',
     ],
     environment: 'Test environment',
     dataDurability: 'Temporary data',
     productionAccepted: false,
   };
-  await page.route('**/entry-api/local/v1/context', async (route) => {
-    await route.fulfill({ json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' } });
-  });
-  await page.route('**/identity-api/**', async (route) => {
-    if (/\/(persona-credentials|customer-registration|customer-email-access)$/.test(new URL(route.request().url()).pathname)) {
-      await route.fulfill({ json: { enabled: false } });
-      return;
-    }
-    await route.fulfill({ json: route.request().url().endsWith('/revoke') ? true : session });
-  });
+  await page.route('**/identity-api/local/v1/tenant-sessions', (route) =>
+    route.fulfill({ json: session }),
+  );
+  await page.route('**/identity-api/local/v1/tenant-sessions/revoke', (route) =>
+    route.fulfill({ json: true }),
+  );
   await page.route('**/product-api/v1/context', async (route) => {
     await route.fulfill({ json: context });
   });
@@ -68,6 +66,10 @@ export async function connectProductWorkspace(
     }
     await route.fulfill({ json: { items: [], dataDurability: 'Temporary data' } });
   });
+  await page.route('**/product-api/v1/financial-profile', (route) =>
+    route.fulfill({ json: { financialProfileId: 'fixture-profile', revision: 1, updatedAt: null, facts: [], dataDurability: 'Temporary data' } }),
+  );
+  await fixtureWorkspaceDiscovery(page, ['product']);
   await page.goto(path);
   await completeProductWorkspaceConnection(page);
 }

@@ -1,3 +1,4 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { expect, test } from '@playwright/test';
 import {
   completeProductWorkspaceConnection,
@@ -16,11 +17,12 @@ const session = {
   actorId: 'A900',
   authenticationContextId: 'browser-test-session',
   subjectVersion: 1,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
 };
 test('product direct routes isolate the protected shell until authorization succeeds', async ({
   page,
 }) => {
+  await fixtureWorkspaceDiscovery(page, []);
   await page.goto('/evidence');
   await expect(page.getByRole('heading', { name: 'Connect to your workspace' })).toBeVisible();
   await expect(
@@ -169,6 +171,7 @@ test('CSV drag and drop validates the whole file and sign-out revokes the sessio
       });
     } else await route.fulfill({ json: { policyVersion: 1, items: [member], nextCursor: null } });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();
@@ -238,6 +241,7 @@ test('bundled typography reaches drawers and review shows the exact role before 
       },
     });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access');
   await page.evaluate(() => document.fonts.load('500 15px Inter'));
   expect(
@@ -309,6 +313,7 @@ test('access routes keep the session and exclude platform navigation across deep
       });
     await route.fulfill({ json: { policyVersion: 7, items: [], nextCursor: null } });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access/roles');
   const navigation = page.getByRole('navigation', { name: 'Organization Settings navigation' });
   for (const name of [
@@ -405,6 +410,7 @@ test('single-user review, completion and drawer close return to the refreshed di
         },
       });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access/users');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();

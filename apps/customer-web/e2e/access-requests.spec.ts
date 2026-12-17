@@ -1,12 +1,13 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { expect, test } from '@playwright/test';
 
 const advisorSession = {
   tenantId: 'T001', actorId: 'A300', authenticationContextId: 'advisor-browser-session',
-  subjectVersion: 3, expiresAt: '2027-01-01T00:00:00Z',
+  subjectVersion: 3, expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
 };
 const adminSession = {
   tenantId: 'T001', actorId: 'A900', authenticationContextId: 'admin-browser-session',
-  subjectVersion: 4, expiresAt: '2027-01-01T00:00:00Z',
+  subjectVersion: 4, expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
 };
 const requestId = 'a'.repeat(32);
 
@@ -39,6 +40,7 @@ test('Customer sees a restricted calculation without loading protected business 
       subjectVersion: 3, items: [item] } });
   });
 
+  await fixtureWorkspaceDiscovery(page, ['product']);
   await page.goto('/monthly-cashflow');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();
@@ -83,6 +85,7 @@ test('Financial Advisor submits the bounded visible access request without autho
     } });
   });
 
+  await fixtureWorkspaceDiscovery(page, ['advisor']);
   await page.goto('/advisor');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();
@@ -130,6 +133,7 @@ test('Organization Administrator reviews and approves only the bounded request',
     return route.fulfill({ status: 404, json: { error: 'NOT_FOUND' } });
   });
 
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access/requests');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();
@@ -203,6 +207,7 @@ test('Organization Administrator rejects and the Financial Advisor sees the safe
     return route.fulfill({ status: 404, json: { error: 'NOT_FOUND' } });
   });
 
+  await fixtureWorkspaceDiscovery(page, () => [persona === 'admin' ? 'administration' : 'advisor']);
   await page.goto('/access/requests');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();

@@ -1,3 +1,4 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 
@@ -47,6 +48,7 @@ async function fixtures(page: Page, override?: (route: Route) => Promise<boolean
               : list,
     });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
 }
 async function connect(page: Page) {
   await page.getByLabel('Local access key').fill('fixture-only-not-a-credential');
@@ -64,7 +66,7 @@ test('every Access direct route and operations stays public before credentials a
 }) => {
   let reads = 0;
   await fixtures(page, async (route) => {
-    if (route.request().url().includes('/administration/')) reads += 1;
+    if (route.request().url().includes('/administration/') || route.request().url().includes('/platform-api/')) reads += 1;
     return false;
   });
   for (const path of [
@@ -77,7 +79,6 @@ test('every Access direct route and operations stays public before credentials a
     '/access/activity',
     '/access/sessions',
     '/access/users/history',
-    '/operations',
   ]) {
     await page.goto(path);
     await expect(page.getByLabel('Local access key')).toBeVisible();
@@ -85,6 +86,12 @@ test('every Access direct route and operations stays public before credentials a
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
+  // /operations is now a separate Platform Administrator entry, not a tenant-key entry.
+  await page.goto('/operations');
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Local access key')).toHaveCount(0);
+  await publicOnly(page);
   expect(reads).toBe(0);
   await page.goto('/access/users');
   await connect(page);
@@ -93,6 +100,39 @@ test('every Access direct route and operations stays public before credentials a
   await expect(page.getByLabel('Local access key')).toBeVisible();
   await publicOnly(page);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+});
+
+test('a multi-workspace identity sees only verified choices and preserves an authorized deep link', async ({ page }) => {
+  let adminChecks = 0;
+  await page.route('**/identity-api/local/v1/tenant-sessions', route => route.fulfill({ json: session }));
+  await page.route('**/access-api/v1/administration/context', route => {
+    adminChecks += 1;
+    return route.fulfill({ json: context });
+  });
+  await page.route('**/access-api/v1/administration/members*', route =>
+    route.fulfill({ json: { ...list, items: [member] } }),
+  );
+  await page.route('**/access-api/v1/administration/roles*', route => route.fulfill({ json: list }));
+  await page.route('**/product-api/v1/context', route => route.fulfill({
+    json: {
+      tenantId: session.tenantId, actorId: session.actorId,
+      customerId: 'reference-customer', customerName: 'Fixture Customer',
+      capabilities: [], environment: 'Test environment',
+      dataDurability: 'Temporary data', productionAccepted: false,
+    },
+  }));
+  await fixtureWorkspaceDiscovery(page, ['administration', 'product']);
+  await page.goto('/access/users?source=fixture');
+  await connect(page);
+  await expect(page.getByRole('heading', { name: 'Choose workspace' })).toBeVisible();
+  await publicOnly(page);
+  await expect(page.getByRole('button', { name: 'Customer Financial Workspace', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'DSA / Case Manager', exact: true })).toHaveCount(0);
+  expect(adminChecks).toBe(1);
+  await page.getByRole('button', { name: 'Organization Settings', exact: true }).click();
+  await expect(page.getByText(member.normalizedEmail, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/access\/users\?source=fixture$/);
+  expect(adminChecks).toBe(2);
 });
 
 for (const scenario of [
@@ -168,7 +208,7 @@ test('administrator verification must finish before shell creation; cancellation
   await page.goto('/access/users');
   await connect(page);
   await expect.poll(() => reached).toBe(true);
-  await expect(page.getByRole('status')).toContainText('Verifying Organization Administrator');
+  await expect(page.getByRole('status')).toContainText('Opening Organization Settings');
   await publicOnly(page);
   await page.getByRole('button', { name: 'Cancel connection' }).click();
   release?.();
@@ -220,7 +260,7 @@ test('sign-out clears content before revocation completes and history cannot res
 });
 
 for (const code of [401, 403, 503]) {
-  test(`a protected ${code} response clears tenant records and open navigation portals`, async ({
+  test(`a protected ${code} response ${code === 503 ? 'clears failed records but retains the valid workspace' : 'clears tenant records and open navigation portals'}`, async ({
     page,
   }) => {
     let fail = false;
@@ -245,12 +285,17 @@ for (const code of [401, 403, 503]) {
     fail = true;
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
-    await publicOnly(page);
     await expect(page.getByText(member.normalizedEmail, { exact: true })).toHaveCount(0);
     if (code === 503) {
+      // T1-117: a feature owner outage is not session revocation.
+      await expect(page.locator('.mw-shell')).toBeVisible();
+      await expect(page.getByRole('alert')).toContainText('A required service is unavailable');
+      await expect(page.getByRole('button', { name: 'Reconnect workspace' })).toHaveCount(0);
       fail = false;
-      await page.getByRole('button', { name: 'Reconnect workspace' }).click();
+      await page.getByRole('button', { name: 'Refresh', exact: true }).click();
       await expect(page.getByText(member.normalizedEmail, { exact: true })).toBeVisible();
+    } else {
+      await publicOnly(page);
     }
   });
 }
@@ -318,6 +363,13 @@ test('an uncertain onboarding commit is recovered by its original ID after recon
     .getByRole('dialog')
     .getByRole('button', { name: 'Create person', exact: true })
     .click();
+  // The uncertain feature write must not revoke a current session (T1-117).
+  // It must not be submitted again. Force an independent offline/reconnect event
+  // to prove the original operation ID survives the session revalidation.
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('A required service is unavailable');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Check status' })).toBeVisible();
+  expect(commits).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await publicOnly(page);
   await page.getByRole('button', { name: 'Reconnect workspace' }).click();
   await page.getByRole('button', { name: 'Review request', exact: true }).click();

@@ -1,3 +1,4 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 
@@ -85,6 +86,7 @@ async function fixtures(page: Page, override?: (route: Route) => Promise<boolean
               },
     });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access/users');
   await page.getByLabel('Local access key').fill('fixture-only');
   await page.getByRole('button', { name: 'Connect workspace', exact: true }).click();
