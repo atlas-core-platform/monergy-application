@@ -56,6 +56,21 @@ export async function connectProductWorkspace(
   await page.route('**/identity-api/local/v1/tenant-sessions/revoke', (route) =>
     route.fulfill({ json: true }),
   );
+  await page.route('**/access-api/v1/access-requests', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fulfill({ status: 405, json: { error: 'METHOD_NOT_ALLOWED' } });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        tenantId: session.tenantId,
+        actorId: session.actorId,
+        policyVersion: 1,
+        subjectVersion: session.subjectVersion,
+        items: [],
+      },
+    });
+  });
   await page.route('**/product-api/v1/context', async (route) => {
     await route.fulfill({ json: context });
   });

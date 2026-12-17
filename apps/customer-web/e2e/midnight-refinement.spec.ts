@@ -125,7 +125,7 @@ test('user review preserves drafts, explains consequences, traps focus and resto
   await drawer.getByRole('button', { name: 'Review change' }).click();
   await expect(
     drawer.getByText(
-      /Changing the business role removes customer assignments and individual resource grants/,
+      /Changing the business role removes customer assignments and individual access\. Review and reassign anything the person still needs after saving\./,
     ),
   ).toBeVisible();
   for (let i = 0; i < 8; i++) {
@@ -207,8 +207,11 @@ for (const status of [409, 500]) {
     expect(writes).toBe(1);
     failRead = false;
     await drawer.getByRole('button', { name: 'Reload current records' }).click();
-    await expect(page.getByText(/Current records reloaded from the service/)).toBeVisible();
+    await expect(
+      page.getByText('Current information refreshed. Check the saved values before making another change.'),
+    ).toBeVisible();
     await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole('button', { name: `Open ${member.normalizedEmail}` })).toBeVisible();
     expect(pageTwo).toBe(true);
     expect(writes).toBe(1);
   });
@@ -252,12 +255,12 @@ test('permission, group and resource editing keep existing contracts and review 
   await drawer.getByRole('button', { name: 'Save changes' }).click();
   await expect(drawer).toHaveCount(0);
   await nav.getByRole('link', { name: 'Customer Assignments', exact: true }).click();
-  await page.getByRole('button', { name: 'Create resource access', exact: true }).click();
+  await page.getByRole('button', { name: 'Create individual access', exact: true }).click();
   await drawer.getByLabel('Person', { exact: true }).click();
   await page.getByTitle(member.normalizedEmail, { exact: true }).click();
-  await drawer.getByLabel('Capability', { exact: true }).click();
+  await drawer.getByLabel('Allowed action', { exact: true }).click();
   await page.getByTitle('Read records', { exact: true }).click();
-  await drawer.getByLabel('Resource', { exact: true }).click();
+  await drawer.getByLabel('Business record', { exact: true }).click();
   await page.getByTitle('Second Customer', { exact: true }).click();
   await expect(drawer.getByLabel('Resource identifier')).toHaveCount(0);
   await drawer.getByRole('button', { name: 'Review change' }).click();
@@ -267,7 +270,7 @@ test('permission, group and resource editing keep existing contracts and review 
       .getByText('Second Customer', { exact: true }),
   ).toBeVisible();
   expect(writes).toHaveLength(2);
-  await drawer.getByRole('button', { name: 'Create resource access', exact: true }).click();
+  await drawer.getByRole('button', { name: 'Create individual access', exact: true }).click();
   await expect(drawer).toHaveCount(0);
   await page.getByRole('button', { name: 'Open First Customer' }).click();
   await expect(drawer.getByText('First Customer', { exact: true })).toBeVisible();

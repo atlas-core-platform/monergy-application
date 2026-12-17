@@ -292,7 +292,7 @@ for (const code of [401, 403, 503]) {
       await expect(page.getByRole('alert')).toContainText('A required service is unavailable');
       await expect(page.getByRole('button', { name: 'Reconnect workspace' })).toHaveCount(0);
       fail = false;
-      await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+      await page.getByRole('alert').getByRole('button', { name: 'Refresh', exact: true }).click();
       await expect(page.getByText(member.normalizedEmail, { exact: true })).toBeVisible();
     } else {
       await publicOnly(page);
@@ -366,7 +366,9 @@ test('an uncertain onboarding commit is recovered by its original ID after recon
   // The uncertain feature write must not revoke a current session (T1-117).
   // It must not be submitted again. Force an independent offline/reconnect event
   // to prove the original operation ID survives the session revalidation.
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('A required service is unavailable');
+  await expect(
+    page.getByRole('dialog').getByRole('alert').filter({ hasText: 'A required service is unavailable' }),
+  ).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Check status' })).toBeVisible();
   expect(commits).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));

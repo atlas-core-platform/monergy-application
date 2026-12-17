@@ -44,7 +44,8 @@ test('Customer sees a restricted calculation without loading protected business 
   await page.goto('/monthly-cashflow');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();
-  await expect(page.getByRole('heading', { name: 'This capability needs organization access' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This feature needs organization approval' })).toBeVisible();
+  await expect(page.getByText('You can see the feature, but its protected information will remain hidden until your access is approved.')).toBeVisible();
   expect(protectedCalls).toBe(0);
   await page.getByRole('button', { name: 'Request access' }).click();
   await expect(page.getByText(/submitted to an Organization Administrator/)).toBeVisible();
@@ -89,7 +90,8 @@ test('Financial Advisor submits the bounded visible access request without autho
   await page.goto('/advisor');
   await page.getByLabel('Local access key').fill('browser-fixture-only');
   await page.getByRole('button', { name: 'Connect workspace' }).click();
-  await expect(page.getByRole('heading', { name: 'Financial Advisor workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Customers', exact: true })).toBeVisible();
+  await expect(page.getByText('Financial Advisor / Relationship Manager', { exact: true })).toBeVisible();
   await expect(page.getByText('Restricted')).toBeVisible();
   await page.getByRole('button', { name: 'Request access' }).click();
   await expect(page.getByText('Submitted · Under review')).toBeVisible();
