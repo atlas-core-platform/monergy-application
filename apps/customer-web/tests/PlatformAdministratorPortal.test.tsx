@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import PlatformAdministratorPortal from '../src/platform-administration/PlatformAdministratorPortal';
@@ -135,7 +135,7 @@ describe('Platform Administrator portal', () => {
       if (url.endsWith('/organizations')) return Promise.resolve(json({ items: [] }));
       throw new Error('Unexpected request: ' + url);
     }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.EachTarget });
     render(<PlatformAdministratorPortal />);
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Platform!Password123' } });
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -236,7 +236,9 @@ describe('Platform Administrator portal', () => {
     render(<PlatformAdministratorPortal />);
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Platform!Password123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Configure' }));
+    const providerRow = (await screen.findByText('Email delivery')).closest('tr');
+    if (!(providerRow instanceof HTMLTableRowElement)) throw new Error('Expected the email provider table row.');
+    fireEvent.click(within(providerRow).getByRole('button', { name: 'Configure' }));
     const dialog = within(await screen.findByRole('dialog'));
     fireEvent.change(dialog.getByLabelText('Set or replace secret'), { target: { value: 'local-smtp-secret' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Save configuration' }));
@@ -244,7 +246,9 @@ describe('Platform Administrator portal', () => {
     expect(writes[0]).toMatchObject({ expectedRevision: 0, secretValue: 'local-smtp-secret', clearSecret: false });
     expect(JSON.stringify(integrations)).not.toContain('local-smtp-secret');
     await waitFor(() => { expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); });
-    fireEvent.click(await screen.findByRole('button', { name: 'Configure' }));
+    const refreshedProviderRow = (await screen.findByText('Email delivery')).closest('tr');
+    if (!(refreshedProviderRow instanceof HTMLTableRowElement)) throw new Error('Expected the refreshed email provider table row.');
+    fireEvent.click(within(refreshedProviderRow).getByRole('button', { name: 'Configure' }));
     expect(within(await screen.findByRole('dialog')).getByLabelText('Set or replace secret')).toHaveValue('');
   });
 
