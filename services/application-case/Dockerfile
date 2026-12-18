@@ -5,10 +5,13 @@ COPY ["Directory.Packages.props", "."]
 COPY ["NuGet.Config", "."]
 COPY ["shared/platform/Monergy.Platform/Monergy.Platform.csproj", "shared/platform/Monergy.Platform/"]
 COPY ["shared/platform/Monergy.Platform/packages.lock.json", "shared/platform/Monergy.Platform/"]
+COPY ["shared/tenant-persistence/Monergy.TenantPersistence.csproj", "shared/tenant-persistence/"]
+COPY ["shared/tenant-persistence/packages.lock.json", "shared/tenant-persistence/"]
 COPY ["services/application-case/Monergy.Services.ApplicationCase.csproj", "services/application-case/"]
 COPY ["services/application-case/packages.lock.json", "services/application-case/"]
 RUN dotnet restore "services/application-case/Monergy.Services.ApplicationCase.csproj" --locked-mode
 COPY ["shared/platform/Monergy.Platform/", "shared/platform/Monergy.Platform/"]
+COPY ["shared/tenant-persistence/", "shared/tenant-persistence/"]
 COPY ["services/application-case/", "services/application-case/"]
 RUN dotnet publish "services/application-case/Monergy.Services.ApplicationCase.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 

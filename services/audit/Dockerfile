@@ -8,12 +8,15 @@ COPY ["contracts/Monergy.Contracts/Monergy.Contracts.csproj", "contracts/Monergy
 COPY ["contracts/Monergy.Contracts/packages.lock.json", "contracts/Monergy.Contracts/"]
 COPY ["shared/platform/Monergy.Platform/Monergy.Platform.csproj", "shared/platform/Monergy.Platform/"]
 COPY ["shared/platform/Monergy.Platform/packages.lock.json", "shared/platform/Monergy.Platform/"]
+COPY ["shared/tenant-persistence/Monergy.TenantPersistence.csproj", "shared/tenant-persistence/"]
+COPY ["shared/tenant-persistence/packages.lock.json", "shared/tenant-persistence/"]
 COPY ["services/audit/Monergy.Services.Audit.csproj", "services/audit/"]
 COPY ["services/audit/packages.lock.json", "services/audit/"]
 RUN dotnet restore "services/audit/Monergy.Services.Audit.csproj" --locked-mode
 
 COPY ["contracts/Monergy.Contracts/", "contracts/Monergy.Contracts/"]
 COPY ["shared/platform/Monergy.Platform/", "shared/platform/Monergy.Platform/"]
+COPY ["shared/tenant-persistence/", "shared/tenant-persistence/"]
 COPY ["services/audit/", "services/audit/"]
 RUN dotnet publish "services/audit/Monergy.Services.Audit.csproj" \
     --configuration Release \

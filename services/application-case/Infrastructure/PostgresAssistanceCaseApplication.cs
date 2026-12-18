@@ -146,8 +146,15 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             UPDATE application_case.assistance_cases
             SET state='Accepted',version=@Version,accepted_at=@AcceptedAt,accepted_by=@AcceptedBy
             WHERE case_id=@CaseId AND tenant_id=@TenantId AND state='Submitted' AND version=@ExpectedVersion;
-            """, new { accepted.Version, accepted.AcceptedAt, accepted.AcceptedBy, accepted.CaseId,
-                accepted.TenantId, ExpectedVersion = row.Version }, transaction, ct)).ConfigureAwait(false);
+            """, new
+        {
+            accepted.Version,
+            accepted.AcceptedAt,
+            accepted.AcceptedBy,
+            accepted.CaseId,
+            accepted.TenantId,
+            ExpectedVersion = row.Version
+        }, transaction, ct)).ConfigureAwait(false);
         if (changed != 1) throw new ApplicationCaseException("CASE_VERSION_CHANGED", 409);
         await InsertOperationAsync(connection, transaction, before, request.OperationId, caseId, "ACCEPT", ct)
             .ConfigureAwait(false);
@@ -172,6 +179,29 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             """, new { Tenant = context.TenantId, Case = caseId }, null, ct)).ConfigureAwait(false);
         return new(caseId, events.Select(value =>
             new AssistanceCaseEventView(value.EventId, value.Action, value.Version, value.OccurredAt)).ToArray(), Durability);
+    }
+
+    public Task<DsaDocumentCaseContext> CustomerDocumentContextAsync(
+        string caseId, CaseActorContext context, CancellationToken ct) =>
+        DocumentContextAsync(caseId, context, true, ct);
+
+    public Task<DsaDocumentCaseContext> DsaDocumentContextAsync(
+        string caseId, CaseActorContext context, CancellationToken ct) =>
+        DocumentContextAsync(caseId, context, false, ct);
+
+    private async Task<DsaDocumentCaseContext> DocumentContextAsync(
+        string caseId, CaseActorContext context, bool customer, CancellationToken ct)
+    {
+        if (customer) RequireCustomer(context); else RequireDsa(context);
+        Identifier(caseId, 64, "CASE_ID_INVALID");
+        await using var connection = await OpenAsync(context.TenantId, ct).ConfigureAwait(false);
+        var row = await RequireCaseAsync(connection, null, context.TenantId, caseId, false, ct).ConfigureAwait(false);
+        if (row.State != "Accepted" || row.AcceptedBy is null ||
+            customer && (row.CustomerId != context.CustomerId || row.CustomerActorId != context.ActorId) ||
+            !customer && row.AcceptedBy != context.ActorId)
+            throw new ApplicationCaseException("DSA_DOCUMENT_CASE_REQUIRED", 403);
+        return new(row.TenantId, row.CaseId, row.CustomerId, row.CustomerActorId,
+            row.AcceptedBy, row.Version, context.PolicyVersion, context.SubjectVersion);
     }
 
     public async Task<HealthCheckResult> CheckHealthAsync(
@@ -206,7 +236,7 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(
                     SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=6)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
                   AND has_table_privilege(current_user,'application_case.assistance_cases','SELECT,INSERT')
                   AND has_column_privilege(current_user,'application_case.assistance_cases','state','UPDATE')
                   AND has_column_privilege(current_user,'application_case.assistance_cases','version','UPDATE')
@@ -278,8 +308,14 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             INSERT INTO application_case.assistance_case_operations(
                 tenant_id,actor_id,operation_id,case_id,action)
             VALUES(@Tenant,@Actor,@Operation,@Case,@Action);
-            """, new { Tenant = context.TenantId, Actor = context.ActorId, Operation = operation,
-                Case = caseId, Action = action }, transaction, ct));
+            """, new
+        {
+            Tenant = context.TenantId,
+            Actor = context.ActorId,
+            Operation = operation,
+            Case = caseId,
+            Action = action
+        }, transaction, ct));
 
     private static Task<int> InsertEventAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         CaseRow row, string action, DateTimeOffset occurredAt, CancellationToken ct) =>
@@ -287,12 +323,21 @@ public sealed class PostgresAssistanceCaseApplication : IAssistanceCaseApplicati
             INSERT INTO application_case.assistance_case_events(
                 event_id,case_id,tenant_id,action,version,occurred_at)
             VALUES(@EventId,@CaseId,@TenantId,@Action,@Version,@OccurredAt);
-            """, new { EventId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)), row.CaseId,
-                row.TenantId, Action = action, row.Version, OccurredAt = occurredAt }, transaction, ct));
+            """, new
+        {
+            EventId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)),
+            row.CaseId,
+            row.TenantId,
+            Action = action,
+            row.Version,
+            OccurredAt = occurredAt
+        }, transaction, ct));
 
     private static AssistanceCaseView View(CaseRow value, string actor) =>
         new(value.CaseId, value.RequestType, value.State, value.Version, value.CreatedAt,
-            value.AcceptedAt, value.AcceptedBy == actor, Durability);
+            value.AcceptedAt, value.AcceptedBy == actor, Durability,
+            value.CustomerActorId == actor || value.AcceptedBy == actor ? value.CustomerId : null,
+            value.CustomerActorId == actor || value.AcceptedBy == actor ? value.AcceptedBy : null);
 
     private static void RequireCustomer(CaseActorContext context)
     {

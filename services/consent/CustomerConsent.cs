@@ -7,6 +7,7 @@ public sealed record ConsentGrantWrite(string RequestId, long ExpectedVersion, s
 public sealed record ConsentRevocation(string RequestId, long ExpectedVersion);
 public sealed record ConsentReceipt(string Id, string CustomerId, string ActorId, string Operation, long Version, string EvidenceReference);
 public sealed record ConsentEvaluation(string TenantId, string ActorId, string CustomerId, string CapabilityId, string Purpose);
+public sealed record DelegatedConsentEvaluation(string CapabilityId, string Purpose);
 public sealed record ConsentDecision(string TenantId, string ActorId, string CustomerId, string CapabilityId, string Purpose,
     bool Allowed, string Reason, long Version, DateTimeOffset EvaluatedAt, DateTimeOffset? ExpiresAt);
 public sealed record ConsentGrant(string Id, string CustomerId, string ActorId, string Purpose, string[] CapabilityIds,
@@ -16,6 +17,8 @@ public sealed record ConsentOverview(long Version, IReadOnlyList<ConsentGrant> I
 public static class CustomerConsentPolicy
 {
     public const string Purpose = "customer-advice";
+    public const string DsaDocumentPurposePrefix = "dsa-document-submission:";
+    public const string DocumentUploadCapability = "evidence.document.upload";
     public static readonly IReadOnlySet<string> Capabilities = new HashSet<string>(StringComparer.Ordinal)
     {
         "financial-profile.profile.read", "financial-profile.profile.update", "consent.consent.read",
@@ -27,13 +30,28 @@ public static class CustomerConsentPolicy
     {
         ValidateRevision(request.RequestId, request.ExpectedVersion);
         if (!TenantAccessClient.Identifier(request.CustomerId, 128) || !TenantAccessClient.Identifier(request.ActorId, 128) ||
-            request.Purpose != Purpose || request.CapabilityIds is not { Length: > 0 and <= 32 } ||
-            request.CapabilityIds.Any(value => !Capabilities.Contains(value)) ||
+            !Supported(request.Purpose, request.CapabilityIds) || request.CapabilityIds is not { Length: > 0 and <= 32 } ||
             request.CapabilityIds.Distinct(StringComparer.Ordinal).Count() != request.CapabilityIds.Length ||
             now is { } instant && (request.ExpiresAt <= instant || request.ExpiresAt > instant.AddDays(90)))
             throw new TenantBoundaryException("INVALID_CONSENT", 400);
         return request with { CapabilityIds = request.CapabilityIds.Order(StringComparer.Ordinal).ToArray(), ExpiresAt = request.ExpiresAt.ToUniversalTime() };
     }
+
+    public static string DsaDocumentPurpose(string caseId)
+    {
+        if (!TenantAccessClient.Identifier(caseId, 64))
+            throw new TenantBoundaryException("INVALID_CONSENT", 400);
+        return DsaDocumentPurposePrefix + caseId;
+    }
+
+    public static bool Supported(string purpose, IReadOnlyCollection<string> capabilities) =>
+        purpose == Purpose && capabilities.All(Capabilities.Contains) ||
+        purpose.StartsWith(DsaDocumentPurposePrefix, StringComparison.Ordinal) &&
+        TenantAccessClient.Identifier(purpose[DsaDocumentPurposePrefix.Length..], 64) &&
+        capabilities.Count == 1 && capabilities.Contains(DocumentUploadCapability, StringComparer.Ordinal);
+
+    public static bool SupportedEvaluation(string purpose, string capability) =>
+        Supported(purpose, new[] { capability });
 
     public static void ValidateRevision(string requestId, long expectedVersion)
     {

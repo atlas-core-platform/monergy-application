@@ -3,7 +3,7 @@ import { URL as FileUrl } from 'node:url';
 import { financialXlsxType } from '../src/product/productApi';
 import { FoundationProvider } from '@monergy/ui-foundation';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AccessApi, AccessApiError } from '../src/access/accessApi';
 import { Context } from '../src/access/workspaceSession';
@@ -2616,7 +2616,7 @@ it.each(['text', 'csv', 'xlsx'].flatMap((format) => ['PROPERTY', 'VEHICLE'].map(
   });
   vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce('cccccccc-cccc-cccc-cccc-cccccccccccc').mockReturnValueOnce('dddddddd-dddd-dddd-dddd-dddddddddddd');
   mount(api, ['evidence.document.read', 'document-intelligence.document.process', 'financial-profile.profile.update']);
-  const user = userEvent.setup(); await screen.findByText(item.originalFileName);
+  const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.EachTarget }); await screen.findByText(item.originalFileName);
   await user.click(screen.getByRole('button', { name: `View document details for ${item.originalFileName}` }));
   await user.click(within(screen.getByRole('dialog', { name: 'Document details' })).getByRole('button', { name: 'Extract details' }));
   const review = await screen.findByRole('dialog', { name: 'Extract and review details' });
@@ -2749,7 +2749,7 @@ it.each(['PROPERTY', 'VEHICLE'])('requires %s classification when resuming a gen
     'financial-profile.profile.read',
     'financial-profile.profile.update',
   ]);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.EachTarget });
 
   await openCompletedProcessingResult(user);
   const drawer = await screen.findByRole('dialog', { name: 'Processing result' });

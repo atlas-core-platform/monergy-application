@@ -5,9 +5,16 @@ packages:
 catalogMode: strict
 
 overrides:
+  cross-spawn: 7.1.1
+  minimatch: 11.0.10
+  zod: 4.6.6
+  ws: 8.23.0
   brace-expansion: 5.0.12
   source-map-js: 1.2.2
-  vite>rolldown: 1.2.11
+  'semver@6': 6.3.2
+  'semver@7': 7.8.6
+  vite>rolldown: 1.2.18
+  vite>postcss: 8.5.32
 
 onlyBuiltDependencies:
   - esbuild

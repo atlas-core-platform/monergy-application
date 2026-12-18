@@ -112,8 +112,15 @@ public sealed class PostgresAdvisorEngagementApplication : IAdvisorEngagementApp
                 INSERT INTO application_case.advisor_engagements(
                     tenant_id,advisor_actor_id,customer_id,version,application_stage,created_at,updated_at)
                 VALUES(@Tenant,@Actor,@Customer,@Version,@Stage,@Now,@Now);
-                """, new { Tenant = before.TenantId, Actor = before.ActorId, Customer = before.CustomerId,
-                    Version = version, Stage = stage, Now = now }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Tenant = before.TenantId,
+                Actor = before.ActorId,
+                Customer = before.CustomerId,
+                Version = version,
+                Stage = stage,
+                Now = now
+            }, transaction, ct)).ConfigureAwait(false);
         }
         else
         {
@@ -122,8 +129,16 @@ public sealed class PostgresAdvisorEngagementApplication : IAdvisorEngagementApp
                 SET version=@Version,application_stage=@Stage,updated_at=@Now
                 WHERE tenant_id=@Tenant AND advisor_actor_id=@Actor AND customer_id=@Customer
                   AND version=@ExpectedVersion;
-                """, new { Tenant = before.TenantId, Actor = before.ActorId, Customer = before.CustomerId,
-                    Version = version, Stage = stage, Now = now, ExpectedVersion = expectedVersion }, transaction, ct))
+                """, new
+            {
+                Tenant = before.TenantId,
+                Actor = before.ActorId,
+                Customer = before.CustomerId,
+                Version = version,
+                Stage = stage,
+                Now = now,
+                ExpectedVersion = expectedVersion
+            }, transaction, ct))
                 .ConfigureAwait(false);
             if (changed != 1)
                 throw new ApplicationCaseException("ADVISOR_ENGAGEMENT_VERSION_CHANGED", 409);
@@ -151,8 +166,14 @@ public sealed class PostgresAdvisorEngagementApplication : IAdvisorEngagementApp
             INSERT INTO application_case.advisor_engagement_operations(
                 tenant_id,advisor_actor_id,operation_id,customer_id,action)
             VALUES(@Tenant,@Actor,@Operation,@Customer,@Action);
-            """, new { Tenant = before.TenantId, Actor = before.ActorId, Operation = operationId,
-                Customer = before.CustomerId, Action = action }, transaction, ct)).ConfigureAwait(false);
+            """, new
+        {
+            Tenant = before.TenantId,
+            Actor = before.ActorId,
+            Operation = operationId,
+            Customer = before.CustomerId,
+            Action = action
+        }, transaction, ct)).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return await ReadAsync(before, ct).ConfigureAwait(false);
     }
@@ -200,7 +221,7 @@ public sealed class PostgresAdvisorEngagementApplication : IAdvisorEngagementApp
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(
                     SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=6)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
                   AND has_table_privilege(current_user,'application_case.advisor_engagements','SELECT,INSERT')
                   AND has_column_privilege(current_user,'application_case.advisor_engagements','version','UPDATE')
                   AND has_column_privilege(current_user,'application_case.advisor_engagements','application_stage','UPDATE')

@@ -39,8 +39,11 @@ public static class CustomerConsentEndpoints
                     await limit.WaitAsync(http.RequestAborted).ConfigureAwait(false);
                     try
                     {
-                        try { return await owners.RecipientLabelAsync(session.TenantId, grant.ActorId,
-                            http.RequestAborted).ConfigureAwait(false); }
+                        try
+                        {
+                            return await owners.RecipientLabelAsync(session.TenantId, grant.ActorId,
+                            http.RequestAborted).ConfigureAwait(false);
+                        }
                         catch (TenantBoundaryException) { return null; } // truthful unavailable label
                     }
                     finally { limit.Release(); }
@@ -62,6 +65,17 @@ public static class CustomerConsentEndpoints
                 var (session, customer) = await RequireOwnerAsync(customerId, http, owners).ConfigureAwait(false);
                 await owners.RequireActiveMemberAsync(session.TenantId, request.ActorId, http.RequestAborted).ConfigureAwait(false);
                 return await store.GrantAsync(session.TenantId, customer, session.ActorId, request, http.RequestAborted).ConfigureAwait(false);
+            }));
+        app.MapPost("/local/v1/consents/customers/{customerId}/delegated-evaluation", (string customerId,
+            DelegatedConsentEvaluation request, HttpContext http, PostgresCustomerConsent store,
+            CustomerOwnerClient owners) => InvokeAsync(async () =>
+            {
+                var session = await owners.SessionAsync(http).ConfigureAwait(false);
+                var customer = await owners.CustomerAsync(
+                    session.TenantId, customerId, http.RequestAborted).ConfigureAwait(false);
+                return await store.EvaluateAsync(session.TenantId, customer,
+                    new(session.TenantId, session.ActorId, customerId, request.CapabilityId, request.Purpose),
+                    http.RequestAborted).ConfigureAwait(false);
             }));
         app.MapCustomerSharing();
         app.MapDelete("/local/v1/consents/customers/{customerId}/grants/{grantId}", (string customerId, string grantId,

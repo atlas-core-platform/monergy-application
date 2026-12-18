@@ -1,3 +1,4 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 
@@ -39,6 +40,7 @@ test('Midnight entry, compact directory and mobile portals retain accessible con
             },
     });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration']);
   await page.goto('/access/users');
   await page.getByLabel('Local access key').waitFor();
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });

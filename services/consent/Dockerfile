@@ -6,11 +6,14 @@ COPY ["Directory.Packages.props", "."]
 COPY ["NuGet.Config", "."]
 COPY ["shared/platform/Monergy.Platform/Monergy.Platform.csproj", "shared/platform/Monergy.Platform/"]
 COPY ["shared/platform/Monergy.Platform/packages.lock.json", "shared/platform/Monergy.Platform/"]
+COPY ["shared/tenant-persistence/Monergy.TenantPersistence.csproj", "shared/tenant-persistence/"]
+COPY ["shared/tenant-persistence/packages.lock.json", "shared/tenant-persistence/"]
 COPY ["services/consent/Monergy.Services.Consent.csproj", "services/consent/"]
 COPY ["services/consent/packages.lock.json", "services/consent/"]
 RUN dotnet restore "services/consent/Monergy.Services.Consent.csproj" --locked-mode
 
 COPY ["shared/platform/Monergy.Platform/", "shared/platform/Monergy.Platform/"]
+COPY ["shared/tenant-persistence/", "shared/tenant-persistence/"]
 COPY ["services/consent/", "services/consent/"]
 RUN dotnet publish "services/consent/Monergy.Services.Consent.csproj" \
     --configuration Release \

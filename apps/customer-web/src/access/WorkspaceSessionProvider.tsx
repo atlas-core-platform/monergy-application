@@ -4,6 +4,7 @@ import { AccessApi, AccessApiError, establishSession, sessionClientHeaders } fro
 import type { TenantSession } from './accessApi';
 import { registrationRequest } from './registrationApi';
 import { confirmCustomerEmailCode } from './customerEmailApi';
+import { workspaceAreaForPath } from '../workspaceAreaForPath';
 import { Context, productContextMemory, sessionMemory } from './workspaceSession';
 import type {
   AuthorizedWorkspace,
@@ -42,7 +43,9 @@ const workspaceCatalog: readonly Omit<AuthorizedWorkspace, 'authorization'>[] = 
 
 function navigateToWorkspace(area: WorkspaceArea) {
   const target = workspaceCatalog.find(item => item.area === area);
-  if (!target || window.location.pathname === target.href) return;
+  // Keep an authorized deep link (including its query parameters) within the
+  // selected workspace. Redirect only when changing workspace authority.
+  if (!target || workspaceAreaForPath(window.location.pathname) === area) return;
   window.history.replaceState(null, '', target.href);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }

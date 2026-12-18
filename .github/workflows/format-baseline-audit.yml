@@ -1,0 +1,92 @@
+name: CSharp formatting baseline debt audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    name: Audit full clean-main CSharp formatting debt (non-gating)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the clean main baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up exact .NET SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: 10.0.401
+
+      - name: Restore formatter prerequisites and record lock drift
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Path .artifacts/format-baseline -Force | Out-Null
+          & dotnet restore Monergy.Application.slnx --locked-mode
+          $lockedRestoreExitCode = $LASTEXITCODE
+          $usedForceEvaluate = $lockedRestoreExitCode -ne 0
+          if ($usedForceEvaluate) {
+            & dotnet restore Monergy.Application.slnx --force-evaluate
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline formatter prerequisite restore failed.' }
+          }
+          $changedPaths = @(git diff --name-only -- packages.lock.json '**/packages.lock.json')
+          $unexpectedPaths = @($changedPaths | Where-Object { $_ -cnotmatch '(^|/)packages\.lock\.json$' })
+          if ($unexpectedPaths.Count -gt 0) {
+            throw "Baseline restore changed an unexpected path: $($unexpectedPaths -join ', ')"
+          }
+          [ordered]@{
+            source = 'clean-main'
+            mainSha = (git rev-parse HEAD).Trim()
+            lockedRestoreExitCode = $lockedRestoreExitCode
+            usedForceEvaluate = $usedForceEvaluate
+            changedLockPaths = $changedPaths
+          } | ConvertTo-Json -Depth 5 |
+            Set-Content -LiteralPath .artifacts/format-baseline/restore.json -Encoding utf8
+
+      - name: Capture full formatter diagnostic baseline (not a Candidate gate)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path .artifacts/format-baseline -Force | Out-Null
+          $commit = (git rev-parse HEAD).Trim()
+          $sdk = (& dotnet --version).Trim()
+          if ($sdk -cne '10.0.401') { throw 'Baseline formatter must use pinned SDK 10.0.401.' }
+          & dotnet format whitespace Monergy.Application.slnx --verify-no-changes --no-restore --report .artifacts/format-baseline/diagnostics.json
+          $formatterExitCode = $LASTEXITCODE
+          if ($formatterExitCode -notin @(0, 2)) {
+            throw "Unexpected formatter failure code $formatterExitCode; audit cannot be trusted."
+          }
+          if (-not (Test-Path -LiteralPath .artifacts/format-baseline/diagnostics.json)) {
+            throw 'Formatter diagnostic report is missing.'
+          }
+          $reportText = Get-Content -LiteralPath .artifacts/format-baseline/diagnostics.json -Raw
+          if ([string]::IsNullOrWhiteSpace($reportText)) { throw 'Formatter report is empty.' }
+          $diagnostics = ConvertFrom-Json -InputObject $reportText -NoEnumerate -ErrorAction Stop
+          if ($null -eq $diagnostics) { throw 'Formatter report could not be parsed.' }
+          $result = [ordered]@{
+            source = 'clean-main'
+            mainSha = $commit
+            sdk = $sdk
+            formatterExitCode = $formatterExitCode
+            reportEntryCount = @($diagnostics).Count
+            status = if ($formatterExitCode -eq 0) { 'CLEAN' } else { 'BASELINE_DEBT_REQUIRES_REMEDIATION' }
+          }
+          $result | ConvertTo-Json -Depth 5 |
+            Set-Content -LiteralPath .artifacts/format-baseline/summary.json -Encoding utf8
+          Get-Content .artifacts/format-baseline/summary.json -Raw |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload independently visible baseline audit evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: csharp-format-baseline-${{ github.run_id }}
+          path: .artifacts/format-baseline/*.json
+          if-no-files-found: error
+          retention-days: 30

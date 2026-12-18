@@ -84,7 +84,13 @@ $sourceFiles = @(Get-ChildItem (Join-Path $RepositoryRoot 'services/financial-ru
 $boundarySource = @($sourceFiles | Where-Object Name -cne 'PostgresCalculationRepository.cs' |
     ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 $postgresSource = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'services/financial-rules/Infrastructure/PostgresCalculationRepository.cs') -Raw
-$checks['Rules has no foreign persistence access'] = (Test-Boundary $boundarySource) -and
+$reviewedAdapters = @('PostgresAssetAllocationCalculations.cs', 'PostgresCalculationRepository.cs', 'PostgresDebtServiceRatioCalculations.cs', 'PostgresDebtToIncomeCalculations.cs', 'PostgresLiquidityRatioCalculations.cs', 'PostgresMonthlyCashflowCalculations.cs', 'PostgresMonthlyDebtServiceCoverageCalculations.cs', 'PostgresMonthlyEmiShareCalculations.cs', 'PostgresMonthlyNetCashflowRateCalculations.cs', 'PostgresNetWorthCalculations.cs')
+if ($D09ForwardRegression) {
+    $boundarySource = @($sourceFiles | Where-Object { $_.Name -cnotin $reviewedAdapters -or $_.DirectoryName -cne (Join-Path $RepositoryRoot 'services/financial-rules/Infrastructure') } | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+}
+$ownedAdapterText = @($sourceFiles | Where-Object { $_.Name -cin $reviewedAdapters -and $_.DirectoryName -ceq (Join-Path $RepositoryRoot 'services/financial-rules/Infrastructure') } | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+$ownedSqlValid = $ownedAdapterText -notmatch 'IFinancialProfileRepository|InMemoryFinancialProfileRepository|IAuditEvidenceRepository|EntityFrameworkCore|OwnerConnection' -and $ownedAdapterText -notmatch '(?i)\b(?:FROM|JOIN|UPDATE|INTO|DELETE\s+FROM)\s+(?!financial_rules\.)[a-z_][a-z0-9_]*\.'
+$checks['Rules has no foreign persistence access'] = (Test-Boundary $boundarySource) -and $ownedSqlValid -and
     ($(if ($D09ForwardRegression) {
         $postgresSource.Contains('financial_rules.') -and
         $postgresSource -notmatch '(evidence|financial_profile|reporting|audit)\.'

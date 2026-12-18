@@ -340,7 +340,10 @@ export default function AdvisorWorkspace() {
         extra={<Button type="link" disabled={loading} onClick={() => { setRefresh(value => value + 1); }}>Refresh</Button>}>
         {loading && <Spin aria-label="Checking customer access" />}
         {notice && <Alert type="warning" showIcon title={notice} />}
-        {!loading && clients.length === 0 && <Empty description="No customers are currently assigned to you with permission to share financial information." />}
+        {!loading && access?.hasAccess && clients.length === 0 &&
+          <Empty description="No customers are currently assigned to you with permission to share financial information.">
+            <Text type="secondary">Ask your Organization Administrator to review your Customer assignment and resource access. The Customer must separately authorize sharing. These requirements cannot be completed by the Advisor alone.</Text>
+          </Empty>}
         <div role="list" aria-label="Customers you advise">
           {clients.map(customer => (
             <div key={customer.customerId} role="listitem"

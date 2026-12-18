@@ -21,7 +21,7 @@ function Test-GovernedRootLayout {
     param([object[]]$Roots, [object[]]$PlatformChildren)
     # CP-01 adds one governed platform boundary; it is not a business service or
     # an unrestricted exception for arbitrary new root/platform directories.
-    (Test-ExactSet $Roots @('apps', 'services', 'contracts', 'shared', 'tests', 'build', 'platform')) -and
+    (Test-ExactSet $Roots @('apps', 'services', 'contracts', 'shared', 'tests', 'build', 'docs', 'platform')) -and
         (Test-ExactSet $PlatformChildren @('control-plane'))
 }
 
@@ -39,10 +39,10 @@ if ($SelfTest) {
         'exact set accepted' = (Test-ExactSet @('a', 'b') @('b', 'a'))
         'duplicate rejected' = (-not (Test-ExactSet @('a', 'a') @('a', 'b')))
         'missing item rejected' = (-not (Test-ExactSet @('a') @('a', 'b')))
-        'CP-01 root layout accepted' = (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','platform') @('control-plane'))
-        'missing platform root rejected' = (-not (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build') @('control-plane')))
-        'unrelated root rejected' = (-not (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','platform','unowned') @('control-plane')))
-        'unrelated platform boundary rejected' = (-not (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','platform') @('control-plane','unowned')))
+        'CP-01 root layout accepted' = (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','docs','platform') @('control-plane'))
+        'missing platform root rejected' = (-not (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','docs') @('control-plane')))
+        'unrelated root rejected' = (-not (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','docs','platform','unowned') @('control-plane')))
+        'unrelated platform boundary rejected' = (-not (Test-GovernedRootLayout @('apps','services','contracts','shared','tests','build','docs','platform') @('control-plane','unowned')))
         'literal credential rejected' = (Test-SecretText $unsafeCredentialFixture)
         'empty secret references accepted' = (-not (Test-SecretText '"secretReferences": []'))
         'private key rejected' = (Test-SecretText ('-----BEGIN PRIVATE ' + 'KEY-----'))
@@ -210,8 +210,12 @@ Add-Check 'Service-owned migration scaffolds' $migrationFoldersValid 'All 13 ser
 
 $sqlFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations })
 if ($D10ForwardRegression) {
-    $authorized = @($sqlFiles | Where-Object { $_.FullName -match '[/\\](evidence|financial-profile|financial-rules|reporting|audit|job-management)[/\\]migrations[/\\]' })
-    Add-Check 'D10-authorized service migrations only' ($sqlFiles.Count -eq 12 -and $authorized.Count -eq 12) 'Exact D09 cohort plus D10 Audit inbox and Job Management authority/lease migrations'
+    $authorized = @($sqlFiles | Where-Object { $_.FullName -match '[/\\](ai-intelligence|application-case|audit|consent|customer-identity|document-intelligence|evidence|financial-profile|financial-rules|job-management|reporting)[/\\]migrations[/\\]' })
+    # Exact reviewed forward inventory: main 79d31d2 plus the three P3-11A/B migrations.
+    # Independently hash-validated overlays remain excluded above.
+    $expectedMigrationPaths = @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1'))
+    $actualMigrationPaths = @($sqlFiles | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') })
+    Add-Check 'D10-authorized service migrations only' ($authorized.Count -eq $expectedMigrationPaths.Count -and (Test-ExactSet $actualMigrationPaths $expectedMigrationPaths)) 'Exact reviewed forward migration paths; independently governed overlays remain hash-validated'
 } elseif ($D09ForwardRegression) {
     $authorized = @($sqlFiles | Where-Object { $_.FullName -match '[\\/](evidence|financial-profile|financial-rules|reporting|audit)[\\/]migrations[\\/]' })
     Add-Check 'D09-authorized service migrations only' ($sqlFiles.Count -eq 9 -and $authorized.Count -eq 9) 'Exact five-service D09 cohort; historical default remains zero migrations'
