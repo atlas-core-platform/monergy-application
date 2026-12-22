@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr=5
 COPY build/uat/prepare-ocr.sh /prepare-ocr.sh
 RUN sh /prepare-ocr.sh
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.13-noble-chiseled@sha256:84def277556c2843a44fdeefbd3145d0a2e32d8f736d0c1a7b0a96b2880b0187
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
 # Npgsql's PostgreSQL authentication path loads GSSAPI even when the LOCAL
 # connection itself uses a password. Keep the shell-free chiseled runtime and
 # copy only its pinned Noble runtime dependencies from the existing SDK stage.
