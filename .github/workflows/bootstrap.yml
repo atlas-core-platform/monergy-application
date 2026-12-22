@@ -145,6 +145,16 @@ jobs:
         shell: pwsh
         run: ./build/Invoke-Toolchain.ps1 -Task Restore
 
+      - name: Generate repository CycloneDX SBOM
+        if: needs.classify.outputs.run_dependency_security == 'true'
+        shell: pwsh
+        run: ./build/Invoke-Toolchain.ps1 -Task Sbom
+
+      - name: Run dependency and composition vulnerability checks
+        if: needs.classify.outputs.run_dependency_security == 'true'
+        shell: pwsh
+        run: ./build/Invoke-Toolchain.ps1 -Task VulnerabilityScan
+
       - name: Verify changed-file formatting and governance negative tests
         shell: pwsh
         run: |
@@ -189,16 +199,6 @@ jobs:
       - name: Run impacted service contract and historical verification
         shell: pwsh
         run: ./build/ci/Invoke-ImpactedVerification.ps1 -ClassificationPath .artifacts/ci/impact.json
-
-      - name: Generate repository CycloneDX SBOM
-        if: needs.classify.outputs.run_dependency_security == 'true'
-        shell: pwsh
-        run: ./build/Invoke-Toolchain.ps1 -Task Sbom
-
-      - name: Run dependency and composition vulnerability checks
-        if: needs.classify.outputs.run_dependency_security == 'true'
-        shell: pwsh
-        run: ./build/Invoke-Toolchain.ps1 -Task VulnerabilityScan
 
       - name: Verify whitespace
         if: always()

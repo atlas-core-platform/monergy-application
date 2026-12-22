@@ -1,5 +1,13 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
+## 2026-12-22 P3-11A/B — parse5 advisory and security-first qualification
+
+GitHub Candidate readiness #208 (run 51066583051) at Application `4e8a7aafc3705e8ed6a5410f016cb2c87b153f2a` passed classification, restore, formatting, compile, architecture checks, secret scanning, selected test projects and historical verifiers, and repository SBOM. The dependency advisory gate failed on High-severity GHSA-wp8c-jm64-5g84 (`parse5 7.3.0` through development dependency `jsdom 26.1.0`); downstream gates were not run. This is not evidence of a P3-11 business failure, nor a completed release qualification.
+
+The bounded correction pins `jsdom 27.4.0` with `parse5 8.1.1` in the Customer Web manifest and workspace lock. In a reconstructed exact-manifest workspace, verified pnpm 12.4.1 resolved the lock, the live full advisory audit reported zero vulnerabilities, frozen installation passed and two synthetic Vitest/React/jsdom compatibility tests passed. All 69 reachable declared production dependency snapshots were unchanged. Cloud Node was 24.24.0; actual Monergy tests on governed Node 24.21.0 remain required. The universal workflow executes its identical repository SBOM and vulnerability scan steps after locked restore and before expensive tests. No test, security threshold, SQL/data boundary or required release check is removed. All prior acceptance receipts remain tied to their original sources.
+
+**Gate states:** historical A/B LOCAL GO retained; exact-source final LOCAL and System Expert synchronization remain pending; MERGE GO and DELIVERY GO withheld until required qualification and normal merged-application verification. P3-11C remains PLANNED_NOT_STARTED; acceptedThrough=T1-06 and Business accepted = 0. The correction is consolidated into the existing Application PR #285; no additional branch or worktree is required.
+
 ## 2026-12-22 P3-11A/B — bounded LOCAL release recovery qualification
 
 The prior published candidate `9c216d63981e85738f21a04a5f01c4ecb6d3863a` is superseded for local recovery purposes by tested Application `e95fc92aa221a4ee1bd3d945925944f198920cda`, tree `90bd760bbd2a830edb1e0876b42c7bcc63f98b54`. The recovery retains pinned secure dependencies and replaces the vulnerable .NET runtime images with the reviewed 10.0.16 digest pins, reconciles inherited Prettier differences without relaxing the formatter, and fixes the AI Intelligence independent OCI build by copying its existing locked Contracts project and source before restore and publish. No product increment or security boundary was changed by the AI Dockerfile correction.
