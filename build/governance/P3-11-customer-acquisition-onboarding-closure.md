@@ -22,7 +22,7 @@ P3-10 technical persona UI acceptance must not be represented as complete busine
 - No new password, implicit terms/consent acceptance, customer sharing, DSA assignment, Advisor assignment, role change or financial access is created.
 - An unexpected/suspended/foreign/memberless identity is rejected rather than redirected to a new email or modified directly in SQL.
 - Retained tenant DBs are migrated additively; permissions remain owner-scoped; no data reset.
-- Customer still completes configured self-service setup/agreements when required. Email-ownership verification is *not* claimed merely because an administrator links an identity.
+- Customer still completes configured self-service setup/agreements when required. Email-ownership verification is _not_ claimed merely because an administrator links an identity.
 
 ### P0-A acceptance (required before closing)
 
@@ -37,6 +37,7 @@ P3-10 technical persona UI acceptance must not be represented as complete busine
 ## Next dependent journeys (not implemented by P0-A)
 
 ### P0-B — DSA-led acquisition
+
 - DSA creates an unclaimed, tenant-bound **prospect/invitation**, with consent-aware contact handling.
 - C&I confirms the invitation with the target person and owns identity/account activation and Customer ownership.
 - A DSA never claims a customer's existing identity or email solely from prospect data.
@@ -44,6 +45,7 @@ P3-10 technical persona UI acceptance must not be represented as complete busine
 - Decide allowed invitation delivery for LOCAL acceptance without portraying tester verification as email ownership.
 
 ### P1-C — DSA servicing and Advisor handoff
+
 - DSA can track only authorized customer onboarding and cases; no automatic financial read authority.
 - Governed assignment of Customer to Advisor; Access Management role/resource grants and live customer Consent remain separate mandatory checks.
 - Advisor's assigned-customer list, financial review, notes and preparation stages must be proven in one real browser journey.

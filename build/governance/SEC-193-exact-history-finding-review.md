@@ -2,13 +2,13 @@
 
 Issue #283 reviewed the five redacted findings from Candidate readiness run #193. No secret values were copied into this record or the machine-readable baseline.
 
-| Commit | Path | Rule | Line | Classification | Rotation |
-| --- | --- | --- | ---: | --- | --- |
-| `0ce33a13` | `tests/persistence/Monergy.AccessIntegration.Tests/ProductAuditCaptureTests.cs` | `generic-api-key` | 50 | Synthetic non-authenticating test value | Not applicable |
-| `da2f3f6e` | `build/governance/MONERGY-ASSISTANT-01B-CANDIDATE-DEPENDENCIES.json` | `generic-api-key` | 7 | Immutable source identity | Not applicable |
-| `da2f3f6e` | `build/uat/dependencies/source/src/Monergy.AccessManagement/PlatformAuthorization/PostgresPlatformAuthorizationStore.cs` | `generic-api-key` | 63 | SQL identifier | Not applicable |
-| `94b033bc` | `build/demo/persona-videos/record-persona-demos.mjs` | `generic-api-key` | 16 | Immutable source identity | Not applicable |
-| `92eeba9c` | `build/governance/t1-66-reviewed-loan-records.md` | `generic-api-key` | 67 | Governance prose | Not applicable |
+| Commit     | Path                                                                                                                     | Rule              | Line | Classification                          | Rotation       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------- | ---: | --------------------------------------- | -------------- |
+| `0ce33a13` | `tests/persistence/Monergy.AccessIntegration.Tests/ProductAuditCaptureTests.cs`                                          | `generic-api-key` |   50 | Synthetic non-authenticating test value | Not applicable |
+| `da2f3f6e` | `build/governance/MONERGY-ASSISTANT-01B-CANDIDATE-DEPENDENCIES.json`                                                     | `generic-api-key` |    7 | Immutable source identity               | Not applicable |
+| `da2f3f6e` | `build/uat/dependencies/source/src/Monergy.AccessManagement/PlatformAuthorization/PostgresPlatformAuthorizationStore.cs` | `generic-api-key` |   63 | SQL identifier                          | Not applicable |
+| `94b033bc` | `build/demo/persona-videos/record-persona-demos.mjs`                                                                     | `generic-api-key` |   16 | Immutable source identity               | Not applicable |
+| `92eeba9c` | `build/governance/t1-66-reviewed-loan-records.md`                                                                        | `generic-api-key` |   67 | Governance prose                        | Not applicable |
 
 All four commits are ancestors of the governed `main` history. No finding authenticates to a retained, external, or production-like system, so revocation or rotation would not improve security and is not claimed.
 

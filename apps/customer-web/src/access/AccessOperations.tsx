@@ -1,17 +1,6 @@
 import { containDialogTab } from '@monergy/ui-foundation';
 import { WorkspaceIcon } from '@monergy/ui-foundation';
-import {
-  Alert,
-  Button,
-  Collapse,
-  Drawer,
-  Empty,
-  Modal,
-  Spin,
-  Table,
-  Tag,
-  Timeline,
-} from 'antd';
+import { Alert, Button, Collapse, Drawer, Empty, Modal, Spin, Table, Tag, Timeline } from 'antd';
 import { useEffect, useState } from 'react';
 import { displayError } from './accessApi';
 import type { AccessApi } from './accessApi';
@@ -89,10 +78,7 @@ export function AccessOperations({
               setView(key);
             }}
           >
-            <WorkspaceIcon
-              name={key === 'sessions' ? 'shield' : 'evidence'}
-              size={22}
-            />
+            <WorkspaceIcon name={key === 'sessions' ? 'shield' : 'evidence'} size={22} />
             <span>
               <strong>{headings[key]}</strong>
               <small>

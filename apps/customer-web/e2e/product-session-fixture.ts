@@ -82,7 +82,15 @@ export async function connectProductWorkspace(
     await route.fulfill({ json: { items: [], dataDurability: 'Temporary data' } });
   });
   await page.route('**/product-api/v1/financial-profile', (route) =>
-    route.fulfill({ json: { financialProfileId: 'fixture-profile', revision: 1, updatedAt: null, facts: [], dataDurability: 'Temporary data' } }),
+    route.fulfill({
+      json: {
+        financialProfileId: 'fixture-profile',
+        revision: 1,
+        updatedAt: null,
+        facts: [],
+        dataDurability: 'Temporary data',
+      },
+    }),
   );
   await fixtureWorkspaceDiscovery(page, ['product']);
   await page.goto(path);

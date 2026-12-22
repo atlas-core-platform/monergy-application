@@ -7,11 +7,13 @@ Customer can search the exact current Financial Profile ASSET source fact via th
 Scope: add ASSET to supported Income/Expense/Loan source projection; preserve unsupported Investment exclusion, failed owner/tenancy proof handling, current customer boundary, source reference exactness, no new permission, contract, table or provider.
 
 Required focused checks (not executed here):
+
 ```powershell
 dotnet test tests/search-retrieval/Monergy.SearchRetrieval.Tests --configuration Release --filter FullyQualifiedName~ProductSearchProjectionSourceTests
 pnpm --dir apps/customer-web exec vitest run tests/ProductSearchExperience.test.tsx
 pnpm --dir apps/customer-web exec tsc --noEmit -p tsconfig.json
 ```
+
 LOCAL owner-backed UAT must verify one reviewed Asset fact from Documents → Financial information → Search → exact source history, including cross-customer denial. No GitHub Actions.
 
 Paired System Expert sync: `work/t1-28-asset-search-sync`, preserving current Search→Financial Profile, source-only status, and no-valuation boundary.

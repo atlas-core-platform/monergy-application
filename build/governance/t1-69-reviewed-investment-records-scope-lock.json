@@ -5,13 +5,6 @@
   "status": "IMPLEMENTATION_CANDIDATE_LOCAL_CI",
   "stageGateAdvancement": false,
   "productionDeployment": false,
-  "requirements": [
-    "MON-FIN-007",
-    "COV-020",
-    "M2-WS04-E02-F01",
-    "Master section13"
-  ],
-  "migrations": [
-    "services/financial-profile/migrations/0005_reviewed_investment_records.sql"
-  ]
+  "requirements": ["MON-FIN-007", "COV-020", "M2-WS04-E02-F01", "Master section13"],
+  "migrations": ["services/financial-profile/migrations/0005_reviewed_investment_records.sql"]
 }

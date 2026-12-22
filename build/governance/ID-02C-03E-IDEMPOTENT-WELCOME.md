@@ -15,6 +15,7 @@ This means a browser/network retry can reproduce the same welcome ticket without
 `QueueTesterAsync` returns the stored expiry when the exact derived challenge hash is still the current live issued invitation.
 
 Such a retry:
+
 - does not increment the one-minute/five-per-hour renewal counters;
 - does not append another `ISSUED` event;
 - does not cancel or expire the active invitation;

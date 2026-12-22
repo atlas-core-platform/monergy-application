@@ -27,7 +27,9 @@ const mount = (path = '/access/users') => {
   vi.stubGlobal('fetch', (url: RequestInfo | URL, options?: RequestInit) => {
     const value = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
     if (value.endsWith('/entry-api/local/v1/context'))
-      return Promise.resolve(json({ kind: 'tenant', tenantId: 'T001', displayName: 'Reference organization' }));
+      return Promise.resolve(
+        json({ kind: 'tenant', tenantId: 'T001', displayName: 'Reference organization' }),
+      );
     if (value.includes('context') && !value.endsWith('/administration/context'))
       return Promise.resolve(json({ error: 'DENIED' }, 403));
     return owner(url, options);
@@ -72,15 +74,20 @@ describe('tenant administration trust boundaries', () => {
     let ownerCalls = 0;
     const ownerFetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(() => {
       ownerCalls += 1;
-      return Promise.resolve(ownerCalls === 1 ? json(session) : json({ error: 'ADMIN_REQUIRED' }, 403));
+      return Promise.resolve(
+        ownerCalls === 1 ? json(session) : json({ error: 'ADMIN_REQUIRED' }, 403),
+      );
     });
     vi.stubGlobal('fetch', (url: string, options?: RequestInit) =>
       url.endsWith('/persona-credentials')
         ? Promise.resolve(json({ enabled: false }))
-        : ownerFetch(url, options));
+        : ownerFetch(url, options),
+    );
     mount();
     await connect();
-    expect(await screen.findByText('This identity has no workspace available for this organization.')).toBeVisible();
+    expect(
+      await screen.findByText('This identity has no workspace available for this organization.'),
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Import people' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Local access key')).toHaveValue('');
   });
@@ -393,15 +400,20 @@ describe('tenant administration trust boundaries', () => {
     expect(onFailure).not.toHaveBeenCalled();
   });
 
-  it.each([401, 403])('ends the administration view when current authority returns %s', async status => {
-    const onFailure = vi.fn();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ error: 'AUTHORITY_ENDED' }, status)));
-    const api = new AccessApi(session, {
-      signal: new AbortController().signal,
-      onFailure,
-      onOperation: vi.fn(),
-    });
-    await expect(api.owner('audit', 'local/v1/administration/audit-log')).rejects.toMatchObject({ status });
-    expect(onFailure).toHaveBeenCalledOnce();
-  });
+  it.each([401, 403])(
+    'ends the administration view when current authority returns %s',
+    async (status) => {
+      const onFailure = vi.fn();
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ error: 'AUTHORITY_ENDED' }, status)));
+      const api = new AccessApi(session, {
+        signal: new AbortController().signal,
+        onFailure,
+        onOperation: vi.fn(),
+      });
+      await expect(api.owner('audit', 'local/v1/administration/audit-log')).rejects.toMatchObject({
+        status,
+      });
+      expect(onFailure).toHaveBeenCalledOnce();
+    },
+  );
 });

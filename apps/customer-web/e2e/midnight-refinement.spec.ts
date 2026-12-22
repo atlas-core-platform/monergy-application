@@ -208,10 +208,14 @@ for (const status of [409, 500]) {
     failRead = false;
     await drawer.getByRole('button', { name: 'Reload current records' }).click();
     await expect(
-      page.getByText('Current information refreshed. Check the saved values before making another change.'),
+      page.getByText(
+        'Current information refreshed. Check the saved values before making another change.',
+      ),
     ).toBeVisible();
     await expect(drawer).toHaveCount(0);
-    await expect(page.getByRole('button', { name: `Open ${member.normalizedEmail}` })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: `Open ${member.normalizedEmail}` }),
+    ).toBeVisible();
     expect(pageTwo).toBe(true);
     expect(writes).toBe(1);
   });

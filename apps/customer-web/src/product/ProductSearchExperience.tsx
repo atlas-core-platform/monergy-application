@@ -5,10 +5,7 @@ import { AccessApiError } from '../access/accessApi';
 import { RequestAccessAction } from '../access/RequestAccess';
 import { useWorkspaceSession } from '../access/workspaceSession';
 import type { SearchHit, SearchResults } from '../search/types';
-import {
-  searchProductInformation,
-  type ProductSearchScope,
-} from './productApi';
+import { searchProductInformation, type ProductSearchScope } from './productApi';
 import './product.css';
 
 const resultLabel = (result: SearchHit) =>
@@ -43,21 +40,42 @@ function ProductSearchPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const active = useRef<AbortController | null>(null);
-  useEffect(() => () => { active.current?.abort(); }, []);
-  const canAsk = ['ai-intelligence.analysis.execute', 'search.query.execute', 'financial-profile.profile.read', 'evidence.document.read'].every(capability => capabilities.has(capability));
+  useEffect(
+    () => () => {
+      active.current?.abort();
+    },
+    [],
+  );
+  const canAsk = [
+    'ai-intelligence.analysis.execute',
+    'search.query.execute',
+    'financial-profile.profile.read',
+    'evidence.document.read',
+  ].every((capability) => capabilities.has(capability));
 
   const trimmed = query.trim();
-  const selectedScopeAvailable = scope === 'all' ? canAll : scope === 'documents' ? canDocuments : canFinancial;
+  const selectedScopeAvailable =
+    scope === 'all' ? canAll : scope === 'documents' ? canDocuments : canFinancial;
   const effectiveScope: ProductSearchScope = selectedScopeAvailable
     ? scope
-    : canAll ? 'all' : canDocuments ? 'documents' : canFinancial ? 'financial' : 'all';
-  const scopeAvailable = effectiveScope === 'all' ? canAll : effectiveScope === 'documents' ? canDocuments : canFinancial;
+    : canAll
+      ? 'all'
+      : canDocuments
+        ? 'documents'
+        : canFinancial
+          ? 'financial'
+          : 'all';
+  const scopeAvailable =
+    effectiveScope === 'all'
+      ? canAll
+      : effectiveScope === 'documents'
+        ? canDocuments
+        : canFinancial;
   const canSubmit = canSearch && scopeAvailable && !busy && trimmed.length > 0;
 
   const message = (failure: unknown) => {
     if (failure instanceof AccessApiError) {
-      if (failure.status === 403)
-        return "Search isn't included in your current access.";
+      if (failure.status === 403) return "Search isn't included in your current access.";
       if (failure.status === 422)
         return 'This search mode is not available in the current customer experience.';
       if (failure.status === 503)
@@ -69,7 +87,8 @@ function ProductSearchPanel() {
   const submit = async () => {
     if (!api || !canSubmit) return;
     active.current?.abort();
-    const controller = new AbortController(); active.current = controller;
+    const controller = new AbortController();
+    active.current = controller;
     setBusy(true);
     setError('');
     setResult(null);
@@ -102,9 +121,17 @@ function ProductSearchPanel() {
           <p className="workspace-eyebrow">SEARCH</p>
           <h1>Find information already in your Monergy workspace.</h1>
           <p>
-            Search your current Documents, trusted financial source facts, customer-reviewed tax records and Customer-defined financial goals. Results are
-            rebuilt from the current authorized sources and link back to the exact document or
-            financial item. Loan source amounts are not verified outstanding balances, EMI or eligibility; Asset source figures are not certified valuations or net worth; Investment source figures are not live holdings, NAV or market values; Insurance source figures are not verified policy coverage, claim benefits, premiums or cash value. Tax source figures and reviewed tax records are not assessed tax owed, accepted filings, payment confirmation, refunds or tax advice. Financial goals are Customer reported and are not advice, required-contribution plans, savings allocation or verified achievement. This search uses lexical matching only.
+            Search your current Documents, trusted financial source facts, customer-reviewed tax
+            records and Customer-defined financial goals. Results are rebuilt from the current
+            authorized sources and link back to the exact document or financial item. Loan source
+            amounts are not verified outstanding balances, EMI or eligibility; Asset source figures
+            are not certified valuations or net worth; Investment source figures are not live
+            holdings, NAV or market values; Insurance source figures are not verified policy
+            coverage, claim benefits, premiums or cash value. Tax source figures and reviewed tax
+            records are not assessed tax owed, accepted filings, payment confirmation, refunds or
+            tax advice. Financial goals are Customer reported and are not advice,
+            required-contribution plans, savings allocation or verified achievement. This search
+            uses lexical matching only.
           </p>
         </div>
         <Tag className="product-environment">
@@ -113,11 +140,17 @@ function ProductSearchPanel() {
         </Tag>
       </header>
 
-      {canAsk && <section className="product-panel" aria-label="Natural-language financial search">
-        <h2>Search with a question</h2>
-        <p>Ask about your recorded financial information in your own words. Review the configured provider notice and give permission before a question is sent. Results include source references; missing information is stated explicitly.</p>
-        <Button href="/financial-qa">Ask a financial question</Button>
-      </section>}
+      {canAsk && (
+        <section className="product-panel" aria-label="Natural-language financial search">
+          <h2>Search with a question</h2>
+          <p>
+            Ask about your recorded financial information in your own words. Review the configured
+            provider notice and give permission before a question is sent. Results include source
+            references; missing information is stated explicitly.
+          </p>
+          <Button href="/financial-qa">Ask a financial question</Button>
+        </section>
+      )}
 
       {!canSearch && (
         <Alert
@@ -127,21 +160,28 @@ function ProductSearchPanel() {
           description="Your organization can review the recommended Customer access update before enabling this journey."
         />
       )}
-      {canSearch && !canDocuments && <RequestAccessAction
-        target="customer.documents"
-        requiredCapabilities={['evidence.document.read']}
-        title="Document search access required"
-        description="Request access to search your current Documents. Financial-information search remains available when permitted."
-      />}
-      {canSearch && !canFinancial && <RequestAccessAction
-        target="customer.financial-information"
-        requiredCapabilities={['financial-profile.profile.read']}
-        title="Financial search access required"
-        description="Request access to search trusted financial information. Document search remains available when permitted."
-      />}
+      {canSearch && !canDocuments && (
+        <RequestAccessAction
+          target="customer.documents"
+          requiredCapabilities={['evidence.document.read']}
+          title="Document search access required"
+          description="Request access to search your current Documents. Financial-information search remains available when permitted."
+        />
+      )}
+      {canSearch && !canFinancial && (
+        <RequestAccessAction
+          target="customer.financial-information"
+          requiredCapabilities={['financial-profile.profile.read']}
+          title="Financial search access required"
+          description="Request access to search trusted financial information. Document search remains available when permitted."
+        />
+      )}
       {error && <Alert showIcon type="error" title={error} />}
 
-      <section className="product-panel product-search-controls" aria-label="Search your information">
+      <section
+        className="product-panel product-search-controls"
+        aria-label="Search your information"
+      >
         <div>
           <label htmlFor="product-search-query">Search query</label>
           <Input.Search
@@ -152,8 +192,10 @@ function ProductSearchPanel() {
             placeholder="Try salary, rent, statement, or a filename"
             enterButton="Search"
             loading={busy}
-            disabled={!canSearch || !canDocuments && !canFinancial}
-            onChange={(event) => { setQuery(event.target.value); }}
+            disabled={!canSearch || (!canDocuments && !canFinancial)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
             onSearch={() => {
               void submit();
             }}
@@ -163,20 +205,28 @@ function ProductSearchPanel() {
           <span className="product-search-label">Where to search</span>
           <Radio.Group
             value={effectiveScope}
-            disabled={!canSearch || !canDocuments && !canFinancial || busy}
-            onChange={(event) => { setScope(event.target.value as ProductSearchScope); }}
+            disabled={!canSearch || (!canDocuments && !canFinancial) || busy}
+            onChange={(event) => {
+              setScope(event.target.value as ProductSearchScope);
+            }}
             optionType="button"
             buttonStyle="solid"
           >
-            <Radio.Button value="all" disabled={!canAll}>All</Radio.Button>
-            <Radio.Button value="documents" disabled={!canDocuments}>Documents</Radio.Button>
-            <Radio.Button value="financial" disabled={!canFinancial}>Financial information</Radio.Button>
+            <Radio.Button value="all" disabled={!canAll}>
+              All
+            </Radio.Button>
+            <Radio.Button value="documents" disabled={!canDocuments}>
+              Documents
+            </Radio.Button>
+            <Radio.Button value="financial" disabled={!canFinancial}>
+              Financial information
+            </Radio.Button>
           </Radio.Group>
         </div>
         <p className="product-search-note">
           <WorkspaceIcon name="shield" size={14} />
-          Search does not broaden your access. Only currently permitted sources can be selected,
-          and every query is rechecked before and after the owner reads.
+          Search does not broaden your access. Only currently permitted sources can be selected, and
+          every query is rechecked before and after the owner reads.
         </p>
       </section>
 
@@ -200,7 +250,10 @@ function ProductSearchPanel() {
             {result.items.length > 0 ? (
               <div className="product-search-results">
                 {result.items.map((item) => (
-                  <article className="product-panel product-search-result" key={item.searchRecordId}>
+                  <article
+                    className="product-panel product-search-result"
+                    key={item.searchRecordId}
+                  >
                     <div className="product-search-result-main">
                       <span className="product-search-result-icon">
                         <WorkspaceIcon
@@ -216,9 +269,7 @@ function ProductSearchPanel() {
                     </div>
                     <div className="product-search-result-action">
                       <Button type="primary" href={resultHref(item)}>
-                        {item.resultType === 'Document'
-                          ? 'Open document'
-                          : 'View source & history'}
+                        {item.resultType === 'Document' ? 'Open document' : 'View source & history'}
                       </Button>
                     </div>
                     <Collapse

@@ -23,9 +23,16 @@ export interface ConsentRevocationReceipt {
 export function validRevocationReceipt(value: unknown): value is ConsentRevocationReceipt {
   if (!value || typeof value !== 'object') return false;
   const v = value as Partial<ConsentRevocationReceipt>;
-  return typeof v.id === 'string' && typeof v.customerId === 'string' && typeof v.actorId === 'string' &&
-    v.operation === 'Revoked' && Number.isSafeInteger(v.version) && (v.version ?? 0) >= 1 &&
-    typeof v.evidenceReference === 'string' && v.evidenceReference.trim().length > 0;
+  return (
+    typeof v.id === 'string' &&
+    typeof v.customerId === 'string' &&
+    typeof v.actorId === 'string' &&
+    v.operation === 'Revoked' &&
+    Number.isSafeInteger(v.version) &&
+    (v.version ?? 0) >= 1 &&
+    typeof v.evidenceReference === 'string' &&
+    v.evidenceReference.trim().length > 0
+  );
 }
 export function validOverview(value: unknown, customerId: string): value is ConsentOverview {
   if (!value || typeof value !== 'object') return false;
@@ -45,9 +52,11 @@ export function validOverview(value: unknown, customerId: string): value is Cons
         typeof item.actorId === 'string' &&
         item.actorId.length > 0 &&
         item.purpose === 'customer-advice' &&
-        (item.recipientLabel === undefined || item.recipientLabel === null ||
-         (typeof item.recipientLabel === 'string' &&
-          item.recipientLabel.trim().length > 0 && item.recipientLabel.length <= 320)) &&
+        (item.recipientLabel === undefined ||
+          item.recipientLabel === null ||
+          (typeof item.recipientLabel === 'string' &&
+            item.recipientLabel.trim().length > 0 &&
+            item.recipientLabel.length <= 320)) &&
         Array.isArray(item.capabilityIds) &&
         item.capabilityIds.every((capability) => typeof capability === 'string') &&
         typeof item.expiresAt === 'string' &&
@@ -55,6 +64,7 @@ export function validOverview(value: unknown, customerId: string): value is Cons
         (item.revokedAt === null ||
           (typeof item.revokedAt === 'string' && Number.isFinite(Date.parse(item.revokedAt))))
       );
-    }) && new Set(data.items.map(item => (item as DelegatedConsent).id)).size === data.items.length
+    }) &&
+    new Set(data.items.map((item) => (item as DelegatedConsent).id)).size === data.items.length
   );
 }

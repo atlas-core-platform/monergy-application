@@ -22,7 +22,9 @@ async function fixtures(page: Page, override?: (route: Route) => Promise<boolean
   await page.route('**/*-api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/entry-api/local/v1/context') {
-      await route.fulfill({ json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' } });
+      await route.fulfill({
+        json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' },
+      });
       return;
     }
     if (/\/(persona-credentials|customer-registration|customer-email-access)$/.test(path)) {
@@ -66,7 +68,11 @@ test('every Access direct route and operations stays public before credentials a
 }) => {
   let reads = 0;
   await fixtures(page, async (route) => {
-    if (route.request().url().includes('/administration/') || route.request().url().includes('/platform-api/')) reads += 1;
+    if (
+      route.request().url().includes('/administration/') ||
+      route.request().url().includes('/platform-api/')
+    )
+      reads += 1;
     return false;
   });
   for (const path of [
@@ -102,32 +108,48 @@ test('every Access direct route and operations stays public before credentials a
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 });
 
-test('a multi-workspace identity sees only verified choices and preserves an authorized deep link', async ({ page }) => {
+test('a multi-workspace identity sees only verified choices and preserves an authorized deep link', async ({
+  page,
+}) => {
   let adminChecks = 0;
-  await page.route('**/identity-api/local/v1/tenant-sessions', route => route.fulfill({ json: session }));
-  await page.route('**/access-api/v1/administration/context', route => {
+  await page.route('**/identity-api/local/v1/tenant-sessions', (route) =>
+    route.fulfill({ json: session }),
+  );
+  await page.route('**/access-api/v1/administration/context', (route) => {
     adminChecks += 1;
     return route.fulfill({ json: context });
   });
-  await page.route('**/access-api/v1/administration/members*', route =>
+  await page.route('**/access-api/v1/administration/members*', (route) =>
     route.fulfill({ json: { ...list, items: [member] } }),
   );
-  await page.route('**/access-api/v1/administration/roles*', route => route.fulfill({ json: list }));
-  await page.route('**/product-api/v1/context', route => route.fulfill({
-    json: {
-      tenantId: session.tenantId, actorId: session.actorId,
-      customerId: 'reference-customer', customerName: 'Fixture Customer',
-      capabilities: [], environment: 'Test environment',
-      dataDurability: 'Temporary data', productionAccepted: false,
-    },
-  }));
+  await page.route('**/access-api/v1/administration/roles*', (route) =>
+    route.fulfill({ json: list }),
+  );
+  await page.route('**/product-api/v1/context', (route) =>
+    route.fulfill({
+      json: {
+        tenantId: session.tenantId,
+        actorId: session.actorId,
+        customerId: 'reference-customer',
+        customerName: 'Fixture Customer',
+        capabilities: [],
+        environment: 'Test environment',
+        dataDurability: 'Temporary data',
+        productionAccepted: false,
+      },
+    }),
+  );
   await fixtureWorkspaceDiscovery(page, ['administration', 'product']);
   await page.goto('/access/users?source=fixture');
   await connect(page);
   await expect(page.getByRole('heading', { name: 'Choose workspace' })).toBeVisible();
   await publicOnly(page);
-  await expect(page.getByRole('button', { name: 'Customer Financial Workspace', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'DSA / Case Manager', exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Customer Financial Workspace', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'DSA / Case Manager', exact: true })).toHaveCount(
+    0,
+  );
   expect(adminChecks).toBe(1);
   await page.getByRole('button', { name: 'Organization Settings', exact: true }).click();
   await expect(page.getByText(member.normalizedEmail, { exact: true })).toBeVisible();
@@ -367,9 +389,14 @@ test('an uncertain onboarding commit is recovered by its original ID after recon
   // It must not be submitted again. Force an independent offline/reconnect event
   // to prove the original operation ID survives the session revalidation.
   await expect(
-    page.getByRole('dialog').getByRole('alert').filter({ hasText: 'A required service is unavailable' }),
+    page
+      .getByRole('dialog')
+      .getByRole('alert')
+      .filter({ hasText: 'A required service is unavailable' }),
   ).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Check status' })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Check status' }),
+  ).toBeVisible();
   expect(commits).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await publicOnly(page);

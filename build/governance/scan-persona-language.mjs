@@ -8,33 +8,106 @@ const auditPath = resolve(root, 'build/governance/UX-DEMO-01-PERSONA-LANGUAGE-AU
 
 const surfaces = [
   ['Shared entry and navigation', 'all persona routes', 'apps/customer-web/src/App.tsx'],
-  ['Shared entry and navigation', 'all organization and product routes', 'apps/customer-web/src/workspace/accessNavigation.tsx'],
-  ['Shared entry and navigation', 'all persona routes', 'apps/customer-web/src/access/WorkspaceEntry.tsx'],
+  [
+    'Shared entry and navigation',
+    'all organization and product routes',
+    'apps/customer-web/src/workspace/accessNavigation.tsx',
+  ],
+  [
+    'Shared entry and navigation',
+    'all persona routes',
+    'apps/customer-web/src/access/WorkspaceEntry.tsx',
+  ],
   ['Customer', '/', 'apps/customer-web/src/workspace/WorkspaceHome.tsx'],
   ['Organization Administrator', '/access', 'apps/customer-web/src/access/AccessExperience.tsx'],
   ['Organization Administrator', '/access', 'apps/customer-web/src/access/AccessEditor.tsx'],
-  ['Organization Administrator / Operations Support', '/access/processing and /operations-support', 'apps/customer-web/src/access/ProcessingStatus.tsx'],
-  ['Financial Advisor / Relationship Manager', '/advisor', 'apps/customer-web/src/advisor/AdvisorWorkspace.tsx'],
+  [
+    'Organization Administrator / Operations Support',
+    '/access/processing and /operations-support',
+    'apps/customer-web/src/access/ProcessingStatus.tsx',
+  ],
+  [
+    'Financial Advisor / Relationship Manager',
+    '/advisor',
+    'apps/customer-web/src/advisor/AdvisorWorkspace.tsx',
+  ],
   ['DSA / Case Manager', '/dsa', 'apps/customer-web/src/cases/DsaCaseWorkspace.tsx'],
   ['Lender Professional', '/lender', 'apps/customer-web/src/lender/LenderWorkspace.tsx'],
-  ['Financial Professional / Chartered Accountant', '/financial-professional', 'apps/customer-web/src/financial-professional/FinancialProfessionalWorkspace.tsx'],
-  ['Property Valuer', '/property-valuer', 'apps/customer-web/src/property-valuer/PropertyValuerWorkspace.tsx'],
-  ['Legal Advisor / Advocate', '/legal-advisor', 'apps/customer-web/src/legal-advisor/LegalAdvisorWorkspace.tsx'],
-  ['Operations Support', '/operations-support', 'apps/customer-web/src/operations-support/OperationsSupportWorkspace.tsx'],
-  ['Platform Administrator', '/platform', 'apps/customer-web/src/platform-administration/PlatformAdministratorPortal.tsx'],
+  [
+    'Financial Professional / Chartered Accountant',
+    '/financial-professional',
+    'apps/customer-web/src/financial-professional/FinancialProfessionalWorkspace.tsx',
+  ],
+  [
+    'Property Valuer',
+    '/property-valuer',
+    'apps/customer-web/src/property-valuer/PropertyValuerWorkspace.tsx',
+  ],
+  [
+    'Legal Advisor / Advocate',
+    '/legal-advisor',
+    'apps/customer-web/src/legal-advisor/LegalAdvisorWorkspace.tsx',
+  ],
+  [
+    'Operations Support',
+    '/operations-support',
+    'apps/customer-web/src/operations-support/OperationsSupportWorkspace.tsx',
+  ],
+  [
+    'Platform Administrator',
+    '/platform',
+    'apps/customer-web/src/platform-administration/PlatformAdministratorPortal.tsx',
+  ],
   ['Shared copy and formatting', 'all persona routes', 'apps/customer-web/src/ux/personaCopy.ts'],
 ];
 
 const technicalTerms = [
-  'tenant', 'actor', 'subject', 'capability', 'resource grant', 'policy version',
-  'subject version', 'customer version', 'consent version', 'authorization decision',
-  'access evaluation', 'owner service', 'service owner', 'service boundary', 'runtime',
-  'reference adapter', 'reference actor', 'persistence', 'postgresql', 'seaweedfs',
-  'database', 'schema', 'migration', 'endpoint', 'http', 'payload', 'json',
-  'correlation id', 'topology', 'dependency', 'container', 'docker', 'clamav',
-  'ocr pipeline', 'revision conflict', 'idempotent', 'operation receipt', 'source lock',
-  'source version', 'source identity', 'resource id', 'platform control plane',
-  'technical acceptance', 'data durability', 'failure code', 'job reference',
+  'tenant',
+  'actor',
+  'subject',
+  'capability',
+  'resource grant',
+  'policy version',
+  'subject version',
+  'customer version',
+  'consent version',
+  'authorization decision',
+  'access evaluation',
+  'owner service',
+  'service owner',
+  'service boundary',
+  'runtime',
+  'reference adapter',
+  'reference actor',
+  'persistence',
+  'postgresql',
+  'seaweedfs',
+  'database',
+  'schema',
+  'migration',
+  'endpoint',
+  'http',
+  'payload',
+  'json',
+  'correlation id',
+  'topology',
+  'dependency',
+  'container',
+  'docker',
+  'clamav',
+  'ocr pipeline',
+  'revision conflict',
+  'idempotent',
+  'operation receipt',
+  'source lock',
+  'source version',
+  'source identity',
+  'resource id',
+  'platform control plane',
+  'technical acceptance',
+  'data durability',
+  'failure code',
+  'job reference',
 ];
 
 const diagnosticAllowlist = [
@@ -42,11 +115,16 @@ const diagnosticAllowlist = [
     file: 'apps/customer-web/src/App.tsx',
     functionName: 'ToolchainFoundation',
     route: '/foundation',
-    reason: 'Dedicated implementation/toolchain evidence surface; it is not linked from normal persona navigation.',
+    reason:
+      'Dedicated implementation/toolchain evidence surface; it is not linked from normal persona navigation.',
   },
 ];
 
-const wordPattern = (value) => new RegExp(`\\b${value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\\ ', '\\s+')}\\b`, 'i');
+const wordPattern = (value) =>
+  new RegExp(
+    `\\b${value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\\ ', '\\s+')}\\b`,
+    'i',
+  );
 
 function sourceAt(file, base) {
   if (!base) return readFileSync(resolve(root, file), 'utf8');
@@ -86,9 +164,14 @@ function visibleSegments(line) {
     const text = (match[1] === '`' ? match[2].replaceAll(/\$\{[^}]*\}/gu, ' ') : match[2]).trim();
     if (!text || text.startsWith('/') || /^[-a-z0-9.]+$/u.test(text)) continue;
     const prefix = line.slice(0, match.index ?? 0);
-    const directUiProperty = /(?:title|description|label|message|emptyText|guide|headline|introduction|assurance|workspaceName|action)\s*[:=]\s*$/iu.test(prefix);
+    const directUiProperty =
+      /(?:title|description|label|message|emptyText|guide|headline|introduction|assurance|workspaceName|action)\s*[:=]\s*$/iu.test(
+        prefix,
+      );
     const feedbackCall = /set(?:Notice|Failure|Error)\s*\([^)]*$/iu.test(prefix);
-    const renderedTemplate = /(?:title|description|label|message|emptyText)\s*=\s*\{?[^}]*$/iu.test(prefix);
+    const renderedTemplate = /(?:title|description|label|message|emptyText)\s*=\s*\{?[^}]*$/iu.test(
+      prefix,
+    );
     if (directUiProperty || feedbackCall || renderedTemplate)
       segments.push({ text, column: (match.index ?? 0) + 1 });
   }
@@ -121,11 +204,13 @@ function uniqueStrings(rows) {
   return new Set(rows.map((row) => row.text.replaceAll(/\s+/gu, ' ')));
 }
 
-const renderedSourceFiles = execFileSync(
-  'git',
-  ['ls-files', 'apps/customer-web/src/**/*.tsx'],
-  { cwd: root, encoding: 'utf8' },
-).trim().split(/\r?\n/u).filter(Boolean);
+const renderedSourceFiles = execFileSync('git', ['ls-files', 'apps/customer-web/src/**/*.tsx'], {
+  cwd: root,
+  encoding: 'utf8',
+})
+  .trim()
+  .split(/\r?\n/u)
+  .filter(Boolean);
 const files = [...new Set([...renderedSourceFiles, ...surfaces.map(([, , file]) => file)])];
 const before = new Map();
 const after = new Map();

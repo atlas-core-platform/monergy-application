@@ -32,45 +32,63 @@ async function activatePersona(page: Page, tenant: string, email: string, path: 
     data: { tenantId: tenant, email, password },
   });
   if (existing.status() === 200) return;
-  const issued = await page.request.post('/identity-api/local/v1/persona-credentials/tester/welcome-link', {
-    headers: { 'X-Monergy-Tester-Activation': personaTester },
-    data: { tenantId: tenant, email, returnPath: path, requestId: randomUUID().replaceAll('-', '') },
-  });
+  const issued = await page.request.post(
+    '/identity-api/local/v1/persona-credentials/tester/welcome-link',
+    {
+      headers: { 'X-Monergy-Tester-Activation': personaTester },
+      data: {
+        tenantId: tenant,
+        email,
+        returnPath: path,
+        requestId: randomUUID().replaceAll('-', ''),
+      },
+    },
+  );
   let link = issued;
   if (issued.status() === 409) {
     const requestId = randomUUID().replaceAll('-', '');
     for (let retry = 0; retry < 65; retry += 1) {
-      link = await page.request.post('/identity-api/local/v1/persona-credentials/tester/recovery-link', {
-        headers: { 'X-Monergy-Tester-Activation': personaTester },
-        data: { tenantId: tenant, email, returnPath: path, requestId },
-      });
+      link = await page.request.post(
+        '/identity-api/local/v1/persona-credentials/tester/recovery-link',
+        {
+          headers: { 'X-Monergy-Tester-Activation': personaTester },
+          data: { tenantId: tenant, email, returnPath: path, requestId },
+        },
+      );
       if (link.status() === 200) break;
       expect(link.status()).toBe(409);
       await page.waitForTimeout(1000);
     }
   }
   expect(link.status()).toBe(200);
-  const value = await link.json() as { welcomePath: string };
+  const value = (await link.json()) as { welcomePath: string };
   await page.goto(value.welcomePath);
   await page.getByLabel('Password (15–128 characters)').fill(password);
   await page.getByLabel('Confirm password').fill(password);
-  const response = page.waitForResponse(item => item.url().endsWith('/tester/activation/confirm') ||
-    item.url().endsWith('/tester/recovery/confirm'));
+  const response = page.waitForResponse(
+    (item) =>
+      item.url().endsWith('/tester/activation/confirm') ||
+      item.url().endsWith('/tester/recovery/confirm'),
+  );
   await page.getByRole('button', { name: 'Set password' }).click();
   expect((await response).status()).toBe(200);
   await expect(page.getByText('Your password is set.')).toBeVisible();
 }
 
-async function signInPersona(page: Page, person: typeof people[number]) {
+async function signInPersona(page: Page, person: (typeof people)[number]) {
   await page.goto(person.path);
   await page.getByLabel('Organization').fill(tenantId);
   await page.getByLabel('Email address').fill(person.email);
   await page.getByLabel('Password').fill(password);
-  const response = page.waitForResponse(item => item.url().endsWith('/persona-credentials/sign-in'));
+  const response = page.waitForResponse((item) =>
+    item.url().endsWith('/persona-credentials/sign-in'),
+  );
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   expect((await response).status(), `${person.actor} password sign-in`).toBe(200);
   if (person.actor === 'A900') {
-    const setup = page.getByRole('heading', { name: 'Welcome to Monergy — Set up your organization' });
+    const setup = page.getByRole('heading', {
+      name: 'Welcome to Monergy — Set up your organization',
+    });
     const workspace = page.locator('.mw-shell');
     await expect(setup.or(workspace)).toBeVisible();
     if (await workspace.isVisible()) expect(new URL(page.url()).pathname).toBe(person.path);
@@ -85,35 +103,50 @@ async function personaSession(request: APIRequestContext, tenant: string, email:
     data: { tenantId: tenant, email, password },
   });
   expect(response.status()).toBe(200);
-  return await response.json() as { tenantId: string; actorId: string; authenticationContextId: string };
+  return (await response.json()) as {
+    tenantId: string;
+    actorId: string;
+    authenticationContextId: string;
+  };
 }
 
-test('protected LOCAL activation creates credentials for all nine tenant personas', async ({ page }) => {
+test('protected LOCAL activation creates credentials for all nine tenant personas', async ({
+  page,
+}) => {
   for (const person of people) await activatePersona(page, tenantId, person.email, person.path);
   await activatePersona(page, 'T002', 'a900@example.test', '/access');
 });
 
-test('separate A950 credential owner activates once without creating a tenant identity', async ({ page }) => {
-  const denied = await page.request.post('/platform-api/local/v1/credentials/tester/welcome-link', { data: { email: platformEmail } });
+test('separate A950 credential owner activates once without creating a tenant identity', async ({
+  page,
+}) => {
+  const denied = await page.request.post('/platform-api/local/v1/credentials/tester/welcome-link', {
+    data: { email: platformEmail },
+  });
   expect(denied.status()).toBe(403);
   const issued = await page.request.post('/platform-api/local/v1/credentials/tester/welcome-link', {
-    headers: { 'X-Monergy-Platform-Tester': platformTester }, data: { email: platformEmail },
+    headers: { 'X-Monergy-Platform-Tester': platformTester },
+    data: { email: platformEmail },
   });
   expect(issued.status()).toBe(200);
-  const value = await issued.json() as { welcomePath: string };
+  const value = (await issued.json()) as { welcomePath: string };
   await page.goto(value.welcomePath);
   await page.getByLabel('Password (15–128 characters)').fill(password);
   await page.getByLabel('Confirm password').fill(password);
-  const confirmation = page.waitForResponse(item => item.url().endsWith('/activation/confirm'));
+  const confirmation = page.waitForResponse((item) => item.url().endsWith('/activation/confirm'));
   await page.getByRole('button', { name: 'Create password' }).click();
   expect((await confirmation).status()).toBe(204);
   const ticket = new URL(value.welcomePath, 'http://local.test').searchParams.get('ticket');
-  const replay = await page.request.post('/platform-api/local/v1/credentials/activation/confirm', { data: { ticket, password } });
+  const replay = await page.request.post('/platform-api/local/v1/credentials/activation/confirm', {
+    data: { ticket, password },
+  });
   expect(replay.status()).toBe(401);
 });
 
-test('compact tenant persona smoke keeps administrator, customer and advisor routing separate', async ({ page }) => {
-  const smokePeople = people.filter(person => ['A900', 'A100', 'A300'].includes(person.actor));
+test('compact tenant persona smoke keeps administrator, customer and advisor routing separate', async ({
+  page,
+}) => {
+  const smokePeople = people.filter((person) => ['A900', 'A100', 'A300'].includes(person.actor));
   for (const person of smokePeople) {
     await activatePersona(page, tenantId, person.email, person.path);
     await signInPersona(page, person);
@@ -135,30 +168,52 @@ test('all ten personas use email and password and reach only their workspace', a
   await expect(page.getByText(/cannot open organization or customer information/)).toBeVisible();
 });
 
-test('A850 Operations Support signs out and signs in again with human credentials', async ({ page }) => {
-  const operationsSupport = people.find(person => person.actor === 'A850')!;
+test('A850 Operations Support signs out and signs in again with human credentials', async ({
+  page,
+}) => {
+  const operationsSupport = people.find((person) => person.actor === 'A850')!;
   await activatePersona(page, tenantId, operationsSupport.email, operationsSupport.path);
   await signInPersona(page, operationsSupport);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signInPersona(page, operationsSupport);
 });
 
-test('wrong password, wrong tenant and cross-authority credentials fail closed', async ({ request }) => {
-  expect((await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
-    data: { tenantId, email: 'a300@example.test', password: 'Wrong!Password12345' },
-  })).status()).toBe(401);
-  expect((await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
-    data: { tenantId: 'T002', email: 'a300@example.test', password },
-  })).status()).toBe(401);
-  expect((await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
-    data: { tenantId, email: platformEmail, password },
-  })).status()).toBe(401);
-  expect((await request.post('/platform-api/local/v1/sessions', {
-    data: { email: 'a900@example.test', password },
-  })).status()).toBe(401);
+test('wrong password, wrong tenant and cross-authority credentials fail closed', async ({
+  request,
+}) => {
+  expect(
+    (
+      await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
+        data: { tenantId, email: 'a300@example.test', password: 'Wrong!Password12345' },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(
+    (
+      await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
+        data: { tenantId: 'T002', email: 'a300@example.test', password },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(
+    (
+      await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
+        data: { tenantId, email: platformEmail, password },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(
+    (
+      await request.post('/platform-api/local/v1/sessions', {
+        data: { email: 'a900@example.test', password },
+      })
+    ).status(),
+  ).toBe(401);
 });
 
-test('five failed password attempts lock the credential until protected recovery', async ({ page }) => {
+test('five failed password attempts lock the credential until protected recovery', async ({
+  page,
+}) => {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const denied = await page.request.post('/identity-api/local/v1/persona-credentials/sign-in', {
       data: { tenantId, email: 'a850@example.test', password: 'Wrong!Password12345' },
@@ -171,95 +226,179 @@ test('five failed password attempts lock the credential until protected recovery
   expect(locked.status()).toBe(401);
 
   await activatePersona(page, tenantId, 'a850@example.test', '/operations-support');
-  expect((await page.request.post('/identity-api/local/v1/persona-credentials/sign-in', {
-    data: { tenantId, email: 'a850@example.test', password },
-  })).status()).toBe(200);
+  expect(
+    (
+      await page.request.post('/identity-api/local/v1/persona-credentials/sign-in', {
+        data: { tenantId, email: 'a850@example.test', password },
+      })
+    ).status(),
+  ).toBe(200);
 });
 
-test('platform lockout and credential-version recovery revoke old sessions and allow normal relogin', async ({ request }) => {
-  const signedIn = await request.post('/platform-api/local/v1/sessions', { data: { email: platformEmail, password } });
-  expect(signedIn.status()).toBe(200);
-  const old = await signedIn.json() as { session: string };
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    expect((await request.post('/platform-api/local/v1/sessions', {
-      data: { email: platformEmail, password: 'incorrect platform password' },
-    })).status()).toBe(401);
-  }
-  expect((await request.post('/platform-api/local/v1/sessions', {
+test('platform lockout and credential-version recovery revoke old sessions and allow normal relogin', async ({
+  request,
+}) => {
+  const signedIn = await request.post('/platform-api/local/v1/sessions', {
     data: { email: platformEmail, password },
-  })).status()).toBe(423);
+  });
+  expect(signedIn.status()).toBe(200);
+  const old = (await signedIn.json()) as { session: string };
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    expect(
+      (
+        await request.post('/platform-api/local/v1/sessions', {
+          data: { email: platformEmail, password: 'incorrect platform password' },
+        })
+      ).status(),
+    ).toBe(401);
+  }
+  expect(
+    (
+      await request.post('/platform-api/local/v1/sessions', {
+        data: { email: platformEmail, password },
+      })
+    ).status(),
+  ).toBe(423);
   const issued = await request.post('/platform-api/local/v1/credentials/tester/welcome-link', {
-    headers: { 'X-Monergy-Platform-Tester': platformTester }, data: { email: platformEmail },
+    headers: { 'X-Monergy-Platform-Tester': platformTester },
+    data: { email: platformEmail },
   });
   expect(issued.status()).toBe(200);
-  const welcomePath = (await issued.json() as { welcomePath: string }).welcomePath;
+  const welcomePath = ((await issued.json()) as { welcomePath: string }).welcomePath;
   const ticket = new URL(welcomePath, 'http://local.test').searchParams.get('ticket');
-  expect((await request.post('/platform-api/local/v1/credentials/activation/confirm', {
-    data: { ticket, password },
-  })).status()).toBe(204);
-  expect((await request.get('/platform-api/local/v1/context', {
-    headers: { 'X-Monergy-Platform-Session': old.session },
-  })).status()).toBe(401);
-  const recovered = await request.post('/platform-api/local/v1/sessions', { data: { email: platformEmail, password } });
+  expect(
+    (
+      await request.post('/platform-api/local/v1/credentials/activation/confirm', {
+        data: { ticket, password },
+      })
+    ).status(),
+  ).toBe(204);
+  expect(
+    (
+      await request.get('/platform-api/local/v1/context', {
+        headers: { 'X-Monergy-Platform-Session': old.session },
+      })
+    ).status(),
+  ).toBe(401);
+  const recovered = await request.post('/platform-api/local/v1/sessions', {
+    data: { email: platformEmail, password },
+  });
   expect(recovered.status()).toBe(200);
-  const current = await recovered.json() as { session: string };
-  expect((await request.delete('/platform-api/local/v1/sessions/current', {
-    headers: { 'X-Monergy-Platform-Session': current.session },
-  })).status()).toBe(204);
-  expect((await request.post('/platform-api/local/v1/sessions', { data: { email: platformEmail, password } })).status()).toBe(200);
+  const current = (await recovered.json()) as { session: string };
+  expect(
+    (
+      await request.delete('/platform-api/local/v1/sessions/current', {
+        headers: { 'X-Monergy-Platform-Session': current.session },
+      })
+    ).status(),
+  ).toBe(204);
+  expect(
+    (
+      await request.post('/platform-api/local/v1/sessions', {
+        data: { email: platformEmail, password },
+      })
+    ).status(),
+  ).toBe(200);
 });
 
-test('governed provider secrets are one-way and all four runtime owners report truthful readiness', async ({ page }) => {
+test('governed provider secrets are one-way and all four runtime owners report truthful readiness', async ({
+  page,
+}) => {
   await page.goto('/platform');
   await page.getByLabel('Email').fill(platformEmail);
   await page.getByLabel('Password').fill(password);
-  const response = page.waitForResponse(item => item.url().endsWith('/platform-api/local/v1/sessions'));
+  const response = page.waitForResponse((item) =>
+    item.url().endsWith('/platform-api/local/v1/sessions'),
+  );
   await page.getByRole('button', { name: 'Sign in' }).click();
-  const platform = await (await response).json() as { session: string };
+  const platform = (await (await response).json()) as { session: string };
   const headers = { 'X-Monergy-Platform-Session': platform.session };
-  const before = await (await page.request.get('/platform-api/local/v1/integrations', { headers })).json() as { revision: number };
+  const before = (await (
+    await page.request.get('/platform-api/local/v1/integrations', { headers })
+  ).json()) as { revision: number };
   let revision = before.revision;
   const secrets = {
-    email: 'smtp-secret-not-for-responses', google: 'google-secret-not-for-responses',
-    onedrive: 'onedrive-secret-not-for-responses', ai: 'ai-secret-not-for-responses',
+    email: 'smtp-secret-not-for-responses',
+    google: 'google-secret-not-for-responses',
+    onedrive: 'onedrive-secret-not-for-responses',
+    ai: 'ai-secret-not-for-responses',
   };
   const providerData: Record<string, Record<string, unknown>> = {
-    email: { endpoint: 'smtp://mail.local.test:2525', clientId: 'local-mail-user',
-      callbackUri: 'sender@example.test', model: null, options: { tenantId } },
-    'google-drive': { endpoint: null, clientId: 'local-google-client',
-      callbackUri: 'http://127.0.0.1:4322/connections-api/local/v1/google-drive/callback', model: null,
-      options: { tenantId } },
-    onedrive: { endpoint: null, clientId: 'local-onedrive-client',
-      callbackUri: 'http://127.0.0.1:4322/connections-api/local/v1/onedrive/callback', model: null,
-      options: { tenantId } },
-    ai: { endpoint: 'https://model.local.example.test/v1/chat/completions', clientId: null,
-      callbackUri: null, model: 'local-deterministic', options: { tenantId,
+    email: {
+      endpoint: 'smtp://mail.local.test:2525',
+      clientId: 'local-mail-user',
+      callbackUri: 'sender@example.test',
+      model: null,
+      options: { tenantId },
+    },
+    'google-drive': {
+      endpoint: null,
+      clientId: 'local-google-client',
+      callbackUri: 'http://127.0.0.1:4322/connections-api/local/v1/google-drive/callback',
+      model: null,
+      options: { tenantId },
+    },
+    onedrive: {
+      endpoint: null,
+      clientId: 'local-onedrive-client',
+      callbackUri: 'http://127.0.0.1:4322/connections-api/local/v1/onedrive/callback',
+      model: null,
+      options: { tenantId },
+    },
+    ai: {
+      endpoint: 'https://model.local.example.test/v1/chat/completions',
+      clientId: null,
+      callbackUri: null,
+      model: 'local-deterministic',
+      options: {
+        tenantId,
         providerLabel: 'LOCAL deterministic fixture',
-        notice: 'LOCAL deterministic contract; not a Production provider approval.' } },
+        notice: 'LOCAL deterministic contract; not a Production provider approval.',
+      },
+    },
   };
   const acceptedOperationIds: string[] = [];
   const configure = async (code: string, data: Record<string, unknown>) => {
     const operationId = randomUUID().replaceAll('-', '');
-    const result = await page.request.put('/platform-api/local/v1/integrations/' + code, { headers, data: {
-      operationId, expectedRevision: revision, enabled: true,
-      scope: 'Organization', subscriptionStatus: 'Configured', secretValue: null, clearSecret: false, ...data,
-    } });
+    const result = await page.request.put('/platform-api/local/v1/integrations/' + code, {
+      headers,
+      data: {
+        operationId,
+        expectedRevision: revision,
+        enabled: true,
+        scope: 'Organization',
+        subscriptionStatus: 'Configured',
+        secretValue: null,
+        clearSecret: false,
+        ...data,
+      },
+    });
     const responseBody = await result.text();
     let safeError = '';
     try {
       const problem = JSON.parse(responseBody) as { error?: string; title?: string };
       safeError = problem.error ?? problem.title ?? '';
-    } catch { /* Never print an unstructured response that could contain diagnostics. */ }
+    } catch {
+      /* Never print an unstructured response that could contain diagnostics. */
+    }
     expect(result.status(), safeError ? `${code}: ${safeError}` : code).toBe(200);
-    const snapshot = JSON.parse(responseBody) as { revision: number; providers: {
-      code: string; readiness: string; secretConfigured: boolean;
-    }[] };
+    const snapshot = JSON.parse(responseBody) as {
+      revision: number;
+      providers: {
+        code: string;
+        readiness: string;
+        secretConfigured: boolean;
+      }[];
+    };
     revision = snapshot.revision;
     acceptedOperationIds.push(operationId);
-    return snapshot.providers.find(provider => provider.code === code)!;
+    return snapshot.providers.find((provider) => provider.code === code)!;
   };
   await configure('email', { ...providerData.email, secretValue: secrets.email });
-  await configure('email', { ...providerData.email, secretValue: 'smtp-replacement-not-for-responses' });
+  await configure('email', {
+    ...providerData.email,
+    secretValue: 'smtp-replacement-not-for-responses',
+  });
   await configure('google-drive', { ...providerData['google-drive'], secretValue: secrets.google });
   await configure('onedrive', { ...providerData.onedrive, secretValue: secrets.onedrive });
   await configure('ai', { ...providerData.ai, secretValue: secrets.ai });
@@ -279,18 +418,37 @@ test('governed provider secrets are one-way and all four runtime owners report t
     expect(repaired.readiness, code + ' repaired').toBe('Ready');
   }
   const staleOperationId = randomUUID().replaceAll('-', '');
-  expect((await page.request.put('/platform-api/local/v1/integrations/ai', {
-    headers, data: { operationId: staleOperationId, expectedRevision: before.revision, enabled: true,
-      scope: 'Organization', endpoint: 'https://model.local.example.test/v1/chat/completions', clientId: null,
-      callbackUri: null, model: 'local-deterministic', options: { tenantId, providerLabel: 'LOCAL fixture', notice: 'LOCAL only' },
-      secretValue: 'stale-secret-must-not-persist', clearSecret: false, subscriptionStatus: 'Configured' },
-  })).status()).toBe(409);
+  expect(
+    (
+      await page.request.put('/platform-api/local/v1/integrations/ai', {
+        headers,
+        data: {
+          operationId: staleOperationId,
+          expectedRevision: before.revision,
+          enabled: true,
+          scope: 'Organization',
+          endpoint: 'https://model.local.example.test/v1/chat/completions',
+          clientId: null,
+          callbackUri: null,
+          model: 'local-deterministic',
+          options: { tenantId, providerLabel: 'LOCAL fixture', notice: 'LOCAL only' },
+          secretValue: 'stale-secret-must-not-persist',
+          clearSecret: false,
+          subscriptionStatus: 'Configured',
+        },
+      })
+    ).status(),
+  ).toBe(409);
   const configuration = await page.request.get('/platform-api/local/v1/integrations', { headers });
   const body = await configuration.text();
   expect(body).toContain('secretConfigured');
   expect(body.match(/"readiness":"Ready"/g)).toHaveLength(4);
-  for (const secret of [...Object.values(secrets), ...repairedSecrets,
-    'smtp-replacement-not-for-responses', 'stale-secret-must-not-persist'])
+  for (const secret of [
+    ...Object.values(secrets),
+    ...repairedSecrets,
+    'smtp-replacement-not-for-responses',
+    'stale-secret-must-not-persist',
+  ])
     expect(body).not.toContain(secret);
   expect(body).not.toMatch(/secretReferences|password|authorization/i);
   const audit = await (await page.request.get('/platform-api/local/v1/audit', { headers })).text();
@@ -299,14 +457,22 @@ test('governed provider secrets are one-way and all four runtime owners report t
   expect(audit).toContain('ConfigurationChangeRejected');
   expect(audit).toContain('Conflict');
   expect(audit).toContain('Organization');
-  for (const secret of [...Object.values(secrets), ...repairedSecrets,
-    'smtp-replacement-not-for-responses', 'stale-secret-must-not-persist'])
+  for (const secret of [
+    ...Object.values(secrets),
+    ...repairedSecrets,
+    'smtp-replacement-not-for-responses',
+    'stale-secret-must-not-persist',
+  ])
     expect(audit).not.toContain(secret);
-  expect(audit).not.toMatch(/passwordHash|provider-secret-value|authorizationHeader|activationTicket|testerCredential/i);
-  const browserStorage = await page.evaluate(() => JSON.stringify({
-    local: Object.fromEntries(Object.entries(localStorage)),
-    session: Object.fromEntries(Object.entries(sessionStorage)),
-  }));
+  expect(audit).not.toMatch(
+    /passwordHash|provider-secret-value|authorizationHeader|activationTicket|testerCredential/i,
+  );
+  const browserStorage = await page.evaluate(() =>
+    JSON.stringify({
+      local: Object.fromEntries(Object.entries(localStorage)),
+      session: Object.fromEntries(Object.entries(sessionStorage)),
+    }),
+  );
   expect(browserStorage).not.toContain(password);
   expect(browserStorage).not.toContain(platformTester);
   await page.getByRole('button', { name: 'Refresh' }).click();
@@ -314,76 +480,115 @@ test('governed provider secrets are one-way and all four runtime owners report t
   expect(await page.getByText('Ready').count()).toBeGreaterThanOrEqual(4);
 });
 
-test('Organization Administrator sees only its connected-service projection', async ({ page, request }) => {
+test('Organization Administrator sees only its connected-service projection', async ({
+  page,
+  request,
+}) => {
   const t001 = await personaSession(request, 'T001', 'a900@example.test');
-  const own = await request.get('/uat-api/v1/connected-services', { headers: {
-    'X-Monergy-Tenant': 'T001', 'X-Monergy-Session': t001.authenticationContextId,
-  } });
+  const own = await request.get('/uat-api/v1/connected-services', {
+    headers: {
+      'X-Monergy-Tenant': 'T001',
+      'X-Monergy-Session': t001.authenticationContextId,
+    },
+  });
   expect(own.status()).toBe(200);
   expect(await own.text()).toContain('Email delivery');
   const t002 = await personaSession(request, 'T002', 'a900@example.test');
-  const foreign = await request.get('/uat-api/v1/connected-services', { headers: {
-    'X-Monergy-Tenant': 'T002', 'X-Monergy-Session': t002.authenticationContextId,
-  } });
+  const foreign = await request.get('/uat-api/v1/connected-services', {
+    headers: {
+      'X-Monergy-Tenant': 'T002',
+      'X-Monergy-Session': t002.authenticationContextId,
+    },
+  });
   expect(foreign.status()).toBe(200);
-  expect((await foreign.json() as { providers: unknown[] }).providers).toHaveLength(0);
+  expect(((await foreign.json()) as { providers: unknown[] }).providers).toHaveLength(0);
   await page.goto('/access/connected-services');
   await page.getByLabel('Organization').fill('T001');
   await page.getByLabel('Email address').fill('a900@example.test');
   await page.getByLabel('Password').fill(password);
-  const administratorSignIn = page.waitForResponse(item => item.url().endsWith('/persona-credentials/sign-in'));
+  const administratorSignIn = page.waitForResponse((item) =>
+    item.url().endsWith('/persona-credentials/sign-in'),
+  );
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   expect((await administratorSignIn).status()).toBe(200);
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-  const setup = page.getByRole('heading', { name: 'Welcome to Monergy — Set up your organization' });
+  const setup = page.getByRole('heading', {
+    name: 'Welcome to Monergy — Set up your organization',
+  });
   const connected = page.getByRole('region', { name: 'Connected Services' });
   await expect(setup.or(connected)).toBeVisible();
   if (await setup.isVisible()) {
-    const reviewed = page.getByRole('checkbox', { name: 'I have reviewed the organization details' });
+    const reviewed = page.getByRole('checkbox', {
+      name: 'I have reviewed the organization details',
+    });
     await expect(reviewed.or(connected)).toBeVisible();
     if (await reviewed.isVisible()) {
       await reviewed.check();
-      await page.getByRole('checkbox', { name: 'I understand how roles and customer access work' }).check();
+      await page
+        .getByRole('checkbox', { name: 'I understand how roles and customer access work' })
+        .check();
       await page.getByRole('button', { name: 'Complete setup' }).click();
       const resume = page.getByRole('button', { name: 'Resume activation' });
       await expect(resume.or(connected)).toBeVisible();
       if (await resume.isVisible()) {
         await resume.click();
-        await expect(page.getByRole('heading', { name: 'A Monergy access update is available.' })).toBeVisible();
+        await expect(
+          page.getByRole('heading', { name: 'A Monergy access update is available.' }),
+        ).toBeVisible();
         await page.goto('/access/connected-services');
       }
     }
   }
   await expect(connected).toBeVisible();
   await expect(page.getByText('Email delivery')).toBeVisible();
-  await expect(page.getByText(/Provider secrets, platform-wide settings and other organizations are never shown/)).toBeVisible();
+  await expect(
+    page.getByText(
+      /Provider secrets, platform-wide settings and other organizations are never shown/,
+    ),
+  ).toBeVisible();
 });
 
 test('revoked tenant session cannot read Connected Services', async ({ request }) => {
   const session = await personaSession(request, tenantId, 'a900@example.test');
-  expect((await request.post('/identity-api/local/v1/tenant-sessions/revoke', {
-    data: { tenantId, authenticationContextId: session.authenticationContextId },
-  })).status()).toBe(200);
-  const denied = await request.get('/uat-api/v1/connected-services', { headers: {
-    'X-Monergy-Tenant': tenantId, 'X-Monergy-Session': session.authenticationContextId,
-  } });
+  expect(
+    (
+      await request.post('/identity-api/local/v1/tenant-sessions/revoke', {
+        data: { tenantId, authenticationContextId: session.authenticationContextId },
+      })
+    ).status(),
+  ).toBe(200);
+  const denied = await request.get('/uat-api/v1/connected-services', {
+    headers: {
+      'X-Monergy-Tenant': tenantId,
+      'X-Monergy-Session': session.authenticationContextId,
+    },
+  });
   expect(denied.status()).toBe(401);
 });
 
-test('disabled membership and removed role deny current credentials, then restoration recovers authority', async ({ request }) => {
+test('disabled membership and removed role deny current credentials, then restoration recovers authority', async ({
+  request,
+}) => {
   const administrator = await personaSession(request, tenantId, 'a900@example.test');
   const headers = {
     'X-Monergy-Tenant': tenantId,
     'X-Monergy-Session': administrator.authenticationContextId,
   };
   const readMember = async () => {
-    const response = await request.get('/access-api/v1/administration/members?limit=100', { headers });
+    const response = await request.get('/access-api/v1/administration/members?limit=100', {
+      headers,
+    });
     expect(response.status()).toBe(200);
-    const body = await response.json() as {
+    const body = (await response.json()) as {
       policyVersion: number;
-      items: { actorId: string; businessRoleId: string | null; active: boolean; tenantAdmin: boolean }[];
+      items: {
+        actorId: string;
+        businessRoleId: string | null;
+        active: boolean;
+        tenantAdmin: boolean;
+      }[];
     };
-    const member = body.items.find(value => value.actorId === 'A300');
+    const member = body.items.find((value) => value.actorId === 'A300');
     expect(member).toBeTruthy();
     return { body, member: member! };
   };
@@ -414,7 +619,7 @@ test('disabled membership and removed role deny current credentials, then restor
       data: { tenantId, email: 'a300@example.test', password },
     });
     if (roleless.status() === 200) {
-      const session = await roleless.json() as { authenticationContextId: string };
+      const session = (await roleless.json()) as { authenticationContextId: string };
       const advisor = await request.get('/access-api/v1/advisor/context', {
         headers: {
           'X-Monergy-Tenant': tenantId,

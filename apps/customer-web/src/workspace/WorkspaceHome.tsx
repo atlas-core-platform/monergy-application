@@ -7,7 +7,11 @@ import type { WorkspaceIconName } from '@monergy/ui-foundation';
 import { Alert, Skeleton, Tag } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useWorkspaceSession } from '../access/workspaceSession';
-import { getFinancialProfile, listEvidence, type ProductFinancialProfile } from '../product/productApi';
+import {
+  getFinancialProfile,
+  listEvidence,
+  type ProductFinancialProfile,
+} from '../product/productApi';
 import { RequestAccessOverview, type RequestTarget } from '../access/RequestAccess';
 
 const journeys: {
@@ -30,17 +34,27 @@ const journeys: {
   },
   {
     title: 'Review current attention',
-    description: 'See documents, financial information and recent tasks that may need your attention.',
+    description:
+      'See documents, financial information and recent tasks that may need your attention.',
     href: '/actions',
     icon: 'changes',
     capability: 'financial-profile.profile.read',
     target: 'customer.financial-information',
     action: 'Open Action Centre',
   },
-  { title: 'Review monthly income and expenses', description: 'Review household totals and the information used for a completed month.', href: '/monthly-cashflow', icon: 'reports', capability: 'financial-rules.calculation.execute', target: 'customer.calculations', action: 'Review income and expenses' },
+  {
+    title: 'Review monthly income and expenses',
+    description: 'Review household totals and the information used for a completed month.',
+    href: '/monthly-cashflow',
+    icon: 'reports',
+    capability: 'financial-rules.calculation.execute',
+    target: 'customer.calculations',
+    action: 'Review income and expenses',
+  },
   {
     title: 'Review net worth',
-    description: 'Review a complete dated inventory, calculate assets minus liabilities and see where each figure came from.',
+    description:
+      'Review a complete dated inventory, calculate assets minus liabilities and see where each figure came from.',
     href: '/net-worth',
     icon: 'reports',
     capability: 'financial-rules.calculation.execute',
@@ -49,7 +63,8 @@ const journeys: {
   },
   {
     title: 'Review financial information',
-    description: 'See the Income, Expense, Loan, Asset, Investment, Insurance and Tax information you reviewed, linked to its document.',
+    description:
+      'See the Income, Expense, Loan, Asset, Investment, Insurance and Tax information you reviewed, linked to its document.',
     href: '/finances',
     icon: 'reports',
     capability: 'financial-profile.profile.read',
@@ -67,7 +82,8 @@ const journeys: {
   },
   {
     title: 'Create a basic financial summary',
-    description: 'Summarize selected monthly and net-worth results with links to the supporting calculations.',
+    description:
+      'Summarize selected monthly and net-worth results with links to the supporting calculations.',
     href: '/financial-qa?mode=summary',
     icon: 'reports',
     capability: 'ai-intelligence.analysis.execute',
@@ -77,9 +93,14 @@ const journeys: {
 ];
 
 const customerRequestTargets: RequestTarget[] = [
-  'customer.financial-information', 'customer.documents', 'customer.processing-status',
-  'customer.calculations', 'customer.search', 'customer.financial-qa',
-  'customer.reports', 'customer.data-connections',
+  'customer.financial-information',
+  'customer.documents',
+  'customer.processing-status',
+  'customer.calculations',
+  'customer.search',
+  'customer.financial-qa',
+  'customer.reports',
+  'customer.data-connections',
 ];
 
 const formatPassportDate = (value: string | null) =>
@@ -108,7 +129,10 @@ export default function WorkspaceHome() {
     if (!api || (!canReadFinancial && !canReadDocuments)) return;
     const controller = new AbortController();
     void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) { setSnapshotBusy(true); setSnapshotError(''); }
+      if (!controller.signal.aborted) {
+        setSnapshotBusy(true);
+        setSnapshotError('');
+      }
     });
     void Promise.all([
       canReadFinancial ? getFinancialProfile(api, controller.signal) : Promise.resolve(null),
@@ -121,12 +145,16 @@ export default function WorkspaceHome() {
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setSnapshotError("We couldn't refresh your financial snapshot. Your detailed pages are still available.");
+          setSnapshotError(
+            "We couldn't refresh your financial snapshot. Your detailed pages are still available.",
+          );
       })
       .finally(() => {
         if (!controller.signal.aborted) setSnapshotBusy(false);
       });
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [api, canReadDocuments, canReadFinancial]);
 
   const snapshot = useMemo(() => {
@@ -243,7 +271,25 @@ export default function WorkspaceHome() {
         </div>
       </section>
 
-      {api && context && canReadFinancial && capabilities.has('financial-rules.calculation.execute') && <><MonthlyCashflowDashboard api={api} customerId={context.customerId} /><NetWorthSummary api={api} customerId={context.customerId} /><AssetDashboard api={api} customerId={context.customerId} canReadDocuments={canReadDocuments} /><LiabilitiesDashboard api={api} customerId={context.customerId} canReadDocuments={canReadDocuments} /></>}
+      {api &&
+        context &&
+        canReadFinancial &&
+        capabilities.has('financial-rules.calculation.execute') && (
+          <>
+            <MonthlyCashflowDashboard api={api} customerId={context.customerId} />
+            <NetWorthSummary api={api} customerId={context.customerId} />
+            <AssetDashboard
+              api={api}
+              customerId={context.customerId}
+              canReadDocuments={canReadDocuments}
+            />
+            <LiabilitiesDashboard
+              api={api}
+              customerId={context.customerId}
+              canReadDocuments={canReadDocuments}
+            />
+          </>
+        )}
 
       {(canReadFinancial || canReadDocuments) && (
         <section className="workspace-passport" aria-labelledby="workspace-passport-title">
@@ -265,7 +311,11 @@ export default function WorkspaceHome() {
                 <article className="workspace-passport-card">
                   <span>Trusted information</span>
                   <strong>{canReadFinancial ? snapshot.facts : '—'}</strong>
-                  <small>{canReadFinancial ? 'Reviewed items in your financial profile' : 'Not included in your access'}</small>
+                  <small>
+                    {canReadFinancial
+                      ? 'Reviewed items in your financial profile'
+                      : 'Not included in your access'}
+                  </small>
                 </article>
                 <article className="workspace-passport-card">
                   <span>Income items</span>
@@ -285,7 +335,11 @@ export default function WorkspaceHome() {
                 <article className="workspace-passport-card">
                   <span>Documents</span>
                   <strong>{documentCount ?? '—'}</strong>
-                  <small>{canReadDocuments ? 'Documents available to you' : 'Not included in your access'}</small>
+                  <small>
+                    {canReadDocuments
+                      ? 'Documents available to you'
+                      : 'Not included in your access'}
+                  </small>
                 </article>
               </div>
               {canReadFinancial && (
@@ -294,8 +348,8 @@ export default function WorkspaceHome() {
                     <div>
                       <p className="workspace-eyebrow">CURRENT COVERAGE &amp; FRESHNESS</p>
                       <h3>
-                        {snapshot.coveredCategories} of {snapshot.coverage.length} currently supported
-                        categories represented
+                        {snapshot.coveredCategories} of {snapshot.coverage.length} currently
+                        supported categories represented
                       </h3>
                     </div>
                     <span>
@@ -304,7 +358,10 @@ export default function WorkspaceHome() {
                         : 'No trusted information yet'}
                     </span>
                   </div>
-                  <div className="workspace-passport-coverage" aria-label="Financial Passport current coverage">
+                  <div
+                    className="workspace-passport-coverage"
+                    aria-label="Financial Passport current coverage"
+                  >
                     {snapshot.coverage.map((item) => (
                       <a
                         key={item.label}
@@ -328,8 +385,11 @@ export default function WorkspaceHome() {
                     ))}
                   </div>
                   <p className="workspace-passport-scope-note">
-                    Coverage is limited to Income, Expense, Loan, Asset, Investment, Insurance and Tax source facts. Asset, Investment and Insurance figures are document-stated amounts, not independently verified asset values, market prices, policy benefits, claim eligibility or net-worth totals.
-                    It is not a financial health score or a statement that your finances are complete.
+                    Coverage is limited to Income, Expense, Loan, Asset, Investment, Insurance and
+                    Tax source facts. Asset, Investment and Insurance figures are document-stated
+                    amounts, not independently verified asset values, market prices, policy
+                    benefits, claim eligibility or net-worth totals. It is not a financial health
+                    score or a statement that your finances are complete.
                   </p>
                   {snapshot.coveredCategories < snapshot.coverage.length &&
                     capabilities.has('evidence.document.upload') && (
@@ -346,7 +406,9 @@ export default function WorkspaceHome() {
                       <p className="workspace-eyebrow">RECENT TRUSTED INFORMATION</p>
                       <h3>Follow each item back to its source</h3>
                     </div>
-                    <span>{snapshot.sources} source {snapshot.sources === 1 ? 'document' : 'documents'}</span>
+                    <span>
+                      {snapshot.sources} source {snapshot.sources === 1 ? 'document' : 'documents'}
+                    </span>
                   </div>
                   <div className="workspace-passport-list">
                     {snapshot.latest.map((fact) => (
@@ -356,7 +418,23 @@ export default function WorkspaceHome() {
                       >
                         <span>
                           <strong>{fact.label}</strong>
-                          <small>{fact.factType === 'INCOME' ? 'Income' : fact.factType === 'EXPENSE' ? 'Expense' : fact.factType === 'LOAN' ? 'Loan information' : fact.factType === 'ASSET' ? 'Asset source figure' : fact.factType === 'INVESTMENT' ? 'Investment source figure' : fact.factType === 'INSURANCE' ? 'Insurance source figure' : fact.factType === 'TAX' ? 'Tax source figure' : fact.factType}</small>
+                          <small>
+                            {fact.factType === 'INCOME'
+                              ? 'Income'
+                              : fact.factType === 'EXPENSE'
+                                ? 'Expense'
+                                : fact.factType === 'LOAN'
+                                  ? 'Loan information'
+                                  : fact.factType === 'ASSET'
+                                    ? 'Asset source figure'
+                                    : fact.factType === 'INVESTMENT'
+                                      ? 'Investment source figure'
+                                      : fact.factType === 'INSURANCE'
+                                        ? 'Insurance source figure'
+                                        : fact.factType === 'TAX'
+                                          ? 'Tax source figure'
+                                          : fact.factType}
+                          </small>
                         </span>
                         <span>
                           <small>Source</small>
@@ -372,9 +450,14 @@ export default function WorkspaceHome() {
                   <WorkspaceIcon name="reports" size={22} />
                   <div>
                     <strong>Your Financial Passport is ready for trusted information.</strong>
-                    <p>Review supported Income, Expense, Loan, Asset, Investment, Insurance or Tax source details from Documents and choose what to add.</p>
+                    <p>
+                      Review supported Income, Expense, Loan, Asset, Investment, Insurance or Tax
+                      source details from Documents and choose what to add.
+                    </p>
                   </div>
-                  {capabilities.has('evidence.document.upload') && <a href="/evidence">Review documents</a>}
+                  {capabilities.has('evidence.document.upload') && (
+                    <a href="/evidence">Review documents</a>
+                  )}
                 </div>
               ) : null}
             </>
@@ -434,7 +517,8 @@ export default function WorkspaceHome() {
             You are viewing {context?.customerName ?? 'your own financial workspace'}.
           </h2>
           <p>
-            This workspace is linked to your signed-in account. Other customers' information is not available here.
+            This workspace is linked to your signed-in account. Other customers' information is not
+            available here.
           </p>
         </div>
         <div className="workspace-boundary-facts">
@@ -442,7 +526,9 @@ export default function WorkspaceHome() {
             <small>Environment</small>
             {context?.environment ?? 'Preview'}
           </span>
-          <span><small>Workspace</small>Private</span>
+          <span>
+            <small>Workspace</small>Private
+          </span>
         </div>
       </section>
     </main>

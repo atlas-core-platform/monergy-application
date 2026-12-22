@@ -608,7 +608,6 @@
   }
 }
 
-
 /* T1-06 Financial Passport foundation: source-connected overview only; no scoring/advice. */
 .workspace-passport {
   margin-top: 30px;
@@ -760,7 +759,6 @@
   }
 }
 
-
 /* T1-08 Financial Passport: truthful coverage and freshness for currently supported fact types. */
 .workspace-passport-status {
   display: grid;
@@ -782,7 +780,9 @@
 }
 .workspace-passport-coverage > a {
   color: var(--mw-ink);
-  transition: border-color 160ms var(--mw-ease), background 160ms var(--mw-ease);
+  transition:
+    border-color 160ms var(--mw-ease),
+    background 160ms var(--mw-ease);
 }
 .workspace-passport-coverage > a:hover {
   border-color: var(--monergy-midnight-control-border);

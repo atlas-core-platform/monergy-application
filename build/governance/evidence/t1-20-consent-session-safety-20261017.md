@@ -17,15 +17,15 @@ No backend endpoint, contract, schema, migration, permission, consent mutation o
 
 Environment: Linux, pinned Node `24.21.0`, pnpm `12.4.1`, .NET SDK `10.0.401`.
 
-| Check | Result | Boundary |
-| --- | --- | --- |
-| `pnpm --dir apps/customer-web exec vitest run tests/ConsentExperience.test.tsx` | PASS, 8 tests | Mocked owner API; includes late success/failure, API-session replacement and unmount |
-| New regression tests against the original Consent component | 4 FAIL / 4 PASS, as expected | Confirms missing manual-request cancellation; patched component then passes all 8 |
-| `pnpm --dir apps/customer-web exec tsc --noEmit -p tsconfig.json` | PASS | Complete customer-web project type check |
-| `pnpm --dir apps/customer-web exec eslint src/product/ConsentExperience.tsx tests/ConsentExperience.test.tsx` | PASS | Changed consent source/tests only; not repository-wide lint |
-| Focused .NET tests below | PASS, 32 tests, zero skipped | Consent policy, response materialization and tenant/relationship boundary tests; not live PostgreSQL integration |
-| Expert source-lock/product-reconciliation tests | PASS, 4 tests | Pure Node tests using fixtures/temp Git repos; not the complete compiled model |
-| `git diff --check` | PASS | Source whitespace |
+| Check                                                                                                         | Result                       | Boundary                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `pnpm --dir apps/customer-web exec vitest run tests/ConsentExperience.test.tsx`                               | PASS, 8 tests                | Mocked owner API; includes late success/failure, API-session replacement and unmount                             |
+| New regression tests against the original Consent component                                                   | 4 FAIL / 4 PASS, as expected | Confirms missing manual-request cancellation; patched component then passes all 8                                |
+| `pnpm --dir apps/customer-web exec tsc --noEmit -p tsconfig.json`                                             | PASS                         | Complete customer-web project type check                                                                         |
+| `pnpm --dir apps/customer-web exec eslint src/product/ConsentExperience.tsx tests/ConsentExperience.test.tsx` | PASS                         | Changed consent source/tests only; not repository-wide lint                                                      |
+| Focused .NET tests below                                                                                      | PASS, 32 tests, zero skipped | Consent policy, response materialization and tenant/relationship boundary tests; not live PostgreSQL integration |
+| Expert source-lock/product-reconciliation tests                                                               | PASS, 4 tests                | Pure Node tests using fixtures/temp Git repos; not the complete compiled model                                   |
+| `git diff --check`                                                                                            | PASS                         | Source whitespace                                                                                                |
 
 Backend command:
 
@@ -77,12 +77,12 @@ pnpm --dir apps/customer-web exec tsc --noEmit -p tsconfig.json
 
 If the four recovered-review timeouts persist, inspect the DOM and request-call state at the failing View result wait before changing product behavior or test timeouts. Keep the existing no-mutation and exact source-fact/document-version assertions. The full live owner UAT and compiled Expert checks remain separate required gates.
 
-
 ## Focused recovered-result test stabilization — 17 October 2026
 
 Source-only test revision: `2484abd609d76f14f1ff8a33dfb1fa435cd8d63a`, **NOT RERUN**.
 
 The eight recovered-result tests now share a bounded helper which:
+
 1. targets the `Recent document processing` region;
 2. waits for the owner-backed `Completed` job state;
 3. invokes that region's `View result` action; and

@@ -9,12 +9,12 @@ external handoff, not self-referential commit metadata.
 
 ## Source authority
 
-| Accepted baseline | Commit |
-| --- | --- |
-| Application | `995d0a30991ad2a14a464ade62e0ed948f3e6914` |
+| Accepted baseline | Commit                                     |
+| ----------------- | ------------------------------------------ |
+| Application       | `995d0a30991ad2a14a464ade62e0ed948f3e6914` |
 | Access Management | `85cb70159a1a8f700c2e15d191fb8097651c4b78` |
-| Architecture | `80cb94953c2d67c9eee568d333ae3435532af0d8` |
-| System Expert | `0bd252a317b1be3e3754b7ab8cdb855aa3561362` |
+| Architecture      | `80cb94953c2d67c9eee568d333ae3435532af0d8` |
+| System Expert     | `0bd252a317b1be3e3754b7ab8cdb855aa3561362` |
 
 Forward Architecture amendment candidate: `90ea223fc37d47582010d603589506e1660dd659`,
 tree `2b1d5225aaf765df1fffe787daa8f1d55694030d`, draft Architecture PR #27,
@@ -56,11 +56,11 @@ denied in product scope without a partial Organization Administrator fallback.
 
 ## Data owners and migrations
 
-| Module | Application/companion source | Separate PostgreSQL namespace |
-| --- | --- | --- |
-| Feedback | `services/ai-intelligence/AssistantFeedback/` and `services/ai-intelligence/migrations/assistant-feedback/` | `ai_feedback` |
-| Reviewer authority | AM `src/Monergy.AccessManagement/PlatformAuthorization/` and `tools/Monergy.AccessManagement.Migrations/platform-migrations/` | `am_platform` |
-| Platform evidence | `services/audit/PlatformAudit/` and `services/audit/migrations/platform/` | `audit_platform` |
+| Module             | Application/companion source                                                                                                  | Separate PostgreSQL namespace |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Feedback           | `services/ai-intelligence/AssistantFeedback/` and `services/ai-intelligence/migrations/assistant-feedback/`                   | `ai_feedback`                 |
+| Reviewer authority | AM `src/Monergy.AccessManagement/PlatformAuthorization/` and `tools/Monergy.AccessManagement.Migrations/platform-migrations/` | `am_platform`                 |
+| Platform evidence  | `services/audit/PlatformAudit/` and `services/audit/migrations/platform/`                                                     | `audit_platform`              |
 
 Profile-qualified databases share the existing PostgreSQL engine but have separate
 owner/runtime credentials and migration journals. AM platform migration selection
@@ -99,17 +99,17 @@ impersonates a human. There is no browser grant UI. The command has not been inv
 
 ## Workload purposes
 
-| Purpose | Producer → recipient | Protected LOCAL material |
-| --- | --- | --- |
-| Product answers | Gateway → Runtime product route | `knowledgeProduct` |
-| Platform answers | Gateway → Runtime platform route | `knowledgePlatform` |
-| Intake/counters | Gateway → AI feedback ingest family | `feedbackIngest` |
-| Review | Gateway → AI feedback review family | `feedbackReview` |
-| Identity validation | AM → platform identity issuer | `identityValidation` |
-| Reviewer evaluation | AI feedback → AM platform evaluator | `platformEvaluation` |
-| Grant/revoke | Protected operator → AM command family | separate `assistant-operator-control` file |
-| Feedback audit | AI feedback → Audit platform inbox | `feedbackAudit` |
-| Authorization audit | AM → Audit platform inbox | `amAudit` |
+| Purpose             | Producer → recipient                   | Protected LOCAL material                   |
+| ------------------- | -------------------------------------- | ------------------------------------------ |
+| Product answers     | Gateway → Runtime product route        | `knowledgeProduct`                         |
+| Platform answers    | Gateway → Runtime platform route       | `knowledgePlatform`                        |
+| Intake/counters     | Gateway → AI feedback ingest family    | `feedbackIngest`                           |
+| Review              | Gateway → AI feedback review family    | `feedbackReview`                           |
+| Identity validation | AM → platform identity issuer          | `identityValidation`                       |
+| Reviewer evaluation | AI feedback → AM platform evaluator    | `platformEvaluation`                       |
+| Grant/revoke        | Protected operator → AM command family | separate `assistant-operator-control` file |
+| Feedback audit      | AI feedback → Audit platform inbox     | `feedbackAudit`                            |
+| Authorization audit | AM → Audit platform inbox              | `amAudit`                                  |
 
 Future preparation generates independent cryptographically random 32-byte values.
 The operator credential is excluded from profile.json, Gateway and ordinary feedback

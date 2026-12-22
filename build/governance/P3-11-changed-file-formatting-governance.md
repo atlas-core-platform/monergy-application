@@ -14,7 +14,7 @@ Existing frozen restore, Prettier, `git diff --check`, ESLint, analyzer/build, a
 
 The clean `main` formatting debt reported by exact local evidence is 73,149 whitespace diagnostics in 315 unchanged files. **This reported count must be remeasured with an auditable exact-SHA baseline artifact; it is not a passed full formatter gate.**
 
-`.github/workflows/format-baseline-audit.yml` provides an independent manual full-clean-`main` audit. It uses the pinned SDK, locked restore, full `dotnet format whitespace --report`, an explicit debt-vs-clean status and durable artifacts. A nonzero formatting result in this *independent diagnostic audit* is reported as debt; any unexpected tool or missing-report failure breaks the audit. Run it after policy integration and at periodic governance review. The separate repository-wide cleanup issue **#276 remains OPEN**.
+`.github/workflows/format-baseline-audit.yml` provides an independent manual full-clean-`main` audit. It uses the pinned SDK, locked restore, full `dotnet format whitespace --report`, an explicit debt-vs-clean status and durable artifacts. A nonzero formatting result in this _independent diagnostic audit_ is reported as debt; any unexpected tool or missing-report failure breaks the audit. Run it after policy integration and at periodic governance review. The separate repository-wide cleanup issue **#276 remains OPEN**.
 
 Exit criterion for restoring the original strict universal format gate: clean `main` baseline has no violations, the full-repository formatter executes cleanly, and a reviewed policy PR removes the temporary changed-file exception.
 

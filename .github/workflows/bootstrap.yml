@@ -153,7 +153,9 @@ jobs:
             -BaseSha '${{ needs.classify.outputs.base_sha }}' `
             -HeadSha '${{ needs.classify.outputs.head_sha }}'
           pnpm run format:check
+          if ($LASTEXITCODE -ne 0) { throw 'Prettier formatting check failed.' }
           git diff --check
+          if ($LASTEXITCODE -ne 0) { throw 'Git whitespace verification failed.' }
 
       - name: Lint and source security analysis
         shell: pwsh

@@ -13,8 +13,6 @@
     "Original P1-15 Assets / P1-22 asset-position foundation"
   ],
   "scope": "Version-checked vehicle corrections,exact saved-version reads and paged immutable history. Correct name,type,optional nullable registration reference,separate purchase/current values and value date while preserving original exact VEHICLE source,currency and evidence/provenance. Replay-safe creation/correction receipts,current Self/document/update authority,fresh exact saved readback,source-bound history and stale-response guards. No registration/ownership/valuation verification,liability links,asset snapshot,totals/net worth or arithmetic.",
-  "migrations": [
-    "services/financial-profile/migrations/0016_reviewed_vehicle_corrections.sql"
-  ],
+  "migrations": ["services/financial-profile/migrations/0016_reviewed_vehicle_corrections.sql"],
   "remaining": "Vehicle registration/ownership/valuation verification,lifecycle,broader assets,liability links,complete asset position,reconciliation,Financial Rules totals/net worth,Search/Reports record integration,central audit and physical/full UAT."
 }

@@ -8,14 +8,7 @@ const profile = JSON.parse(readFileSync('.artifacts/uat/ci/profile.json', 'utf8'
 test('local UAT direct routes and invalid credentials never expose the protected shell', async ({
   page,
 }) => {
-  for (const route of [
-    '/',
-    '/search',
-    '/reports',
-    '/foundation',
-    '/vs02',
-    '/access/users',
-  ]) {
+  for (const route of ['/', '/search', '/reports', '/foundation', '/vs02', '/access/users']) {
     await page.goto(route);
     await expect(page.getByLabel('Local access key')).toBeVisible();
     await expect(page.locator('.mw-shell')).toHaveCount(0);
@@ -162,9 +155,7 @@ test('real tenant administration, sessions, canonical audit and service readines
   await navigation.getByRole('link', { name: 'Access Activity', exact: true }).click();
   await expect(page.getByText('All user sessions revoked', { exact: true }).first()).toBeVisible();
   await page.goto('/platform');
-  await page
-    .getByLabel('Platform Administrator key')
-    .fill(profile.platformAuthority.token);
+  await page.getByLabel('Platform Administrator key').fill(profile.platformAuthority.token);
   await page.getByRole('button', { name: 'Connect platform workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Platform health' })).toBeVisible();
   await expect(page.getByText('Running', { exact: true })).toHaveCount(14);

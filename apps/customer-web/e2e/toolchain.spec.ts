@@ -102,14 +102,19 @@ test('D07 authorized search exposes owner-selected derived provenance without fr
   await connectProductWorkspace(page, '/search', {
     capabilities: ['search.query.execute', 'evidence.document.read'],
   });
-  await expect(page.getByRole('heading', { name: 'Find information already in your Monergy workspace.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Find information already in your Monergy workspace.' }),
+  ).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Financial information' })).toBeDisabled();
   await page.getByLabel('Search query').fill('salary');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('heading', { name: '1 result for “salary”' })).toBeVisible();
   await expect(page.getByText('Lexical · current authorized sources')).toBeVisible();
   await expect(page.getByText('Owner-selected evidence')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open document' })).toHaveAttribute('href', '/evidence?version=version-e2e-1');
+  await expect(page.getByRole('link', { name: 'Open document' })).toHaveAttribute(
+    'href',
+    '/evidence?version=version-e2e-1',
+  );
   await page.getByRole('button', { name: 'Technical details' }).click();
   await expect(page.getByText('Evidence Service')).toBeVisible();
   await expect(page.getByText('provenance-e2e-1')).toBeVisible();
@@ -204,10 +209,17 @@ test('D08 trusted report supports source drill-down and deterministic export', a
   await connectProductWorkspace(page, '/reports', {
     capabilities: ['reporting.report.generate', 'reporting.report.read'],
   });
-  await expect(page.getByRole('heading', { name: 'Bring your trusted financial information into one exportable view.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Bring your trusted financial information into one exportable view.',
+    }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Generate basic summary' }).click();
   await expect(page.getByRole('heading', { name: 'Included in this summary' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'View source & history' })).toHaveAttribute('href', '/finances?fact=fact-e2e-1');
+  await expect(page.getByRole('link', { name: 'View source & history' })).toHaveAttribute(
+    'href',
+    '/finances?fact=fact-e2e-1',
+  );
   const calculation = page.locator('article').filter({ hasText: 'Savings ratio' });
   await calculation.getByRole('button', { name: 'Technical details' }).click();
   await expect(calculation.getByText('calculation-e2e-1').first()).toBeVisible();

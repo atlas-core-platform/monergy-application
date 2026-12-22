@@ -22,7 +22,14 @@ services:
       default:
         aliases: ['${ASSISTANT_QA_ALIAS:?Profile-bound fixture DNS required}']
     entrypoint: [dotnet]
-    command: [/fixture/CohortOProviderFixture.dll, '8443', /run/assistant-qa/server.pfx, /run/assistant-qa/authorization.json, /receipts/provider-calls.ndjson]
+    command:
+      [
+        /fixture/CohortOProviderFixture.dll,
+        '8443',
+        /run/assistant-qa/server.pfx,
+        /run/assistant-qa/authorization.json,
+        /receipts/provider-calls.ndjson,
+      ]
     volumes:
       - type: bind
         source: '${ASSISTANT_QA_PRIVATE_ROOT}/binary'

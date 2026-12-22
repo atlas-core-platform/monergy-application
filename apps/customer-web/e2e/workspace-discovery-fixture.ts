@@ -25,7 +25,11 @@ export async function fixtureWorkspaceDiscovery(
   await page.route('**/entry-api/local/v1/context', (route) =>
     route.fulfill({ json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' } }),
   );
-  for (const endpoint of ['persona-credentials', 'customer-registration', 'customer-email-access']) {
+  for (const endpoint of [
+    'persona-credentials',
+    'customer-registration',
+    'customer-email-access',
+  ]) {
     await page.route('**/identity-api/local/v1/' + endpoint, (route) =>
       route.fulfill({ json: { enabled: false } }),
     );

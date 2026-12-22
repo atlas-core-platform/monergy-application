@@ -110,7 +110,11 @@ const insurance = {
   financialFactId: 'ff-insurance',
   factType: 'INSURANCE',
   label: 'Insurance source figure',
-  source: { ...loan.source, sourceName: 'insurance.txt', technicalSourceFactId: 'source-insurance' },
+  source: {
+    ...loan.source,
+    sourceName: 'insurance.txt',
+    technicalSourceFactId: 'source-insurance',
+  },
 };
 
 const tax = { ...loan, financialFactId: 'ff-tax', factType: 'TAX', label: 'Tax source figure' };
@@ -120,7 +124,11 @@ const investment = {
   financialFactId: 'ff-investment',
   factType: 'INVESTMENT',
   label: 'Investment source figure',
-  source: { ...loan.source, sourceName: 'investment.txt', technicalSourceFactId: 'source-investment' },
+  source: {
+    ...loan.source,
+    sourceName: 'investment.txt',
+    technicalSourceFactId: 'source-investment',
+  },
 };
 
 const expense = {
@@ -148,16 +156,29 @@ afterEach(() => {
 it('shows only a bounded Documents follow-up when the Tax source category is missing', async () => {
   const api = new AccessApi(session);
   vi.spyOn(api, 'product').mockImplementation((path) => {
-    if (path === 'v1/evidence') return Promise.resolve({ items: [{ documentVersionId: 'document-001' }], dataDurability: 'Temporary data' });
-    if (path === 'v1/financial-profile') return Promise.resolve(profile([income, expense, loan, asset, investment, insurance]));
-    if (path === 'v1/processing-activity') return Promise.resolve({ items: [], dataDurability: 'Temporary data' });
+    if (path === 'v1/evidence')
+      return Promise.resolve({
+        items: [{ documentVersionId: 'document-001' }],
+        dataDurability: 'Temporary data',
+      });
+    if (path === 'v1/financial-profile')
+      return Promise.resolve(profile([income, expense, loan, asset, investment, insurance]));
+    if (path === 'v1/processing-activity')
+      return Promise.resolve({ items: [], dataDurability: 'Temporary data' });
     throw new Error('unexpected endpoint');
   });
   mount(api);
-  expect(await screen.findByText('No trusted Tax source figure is currently represented.')).toBeVisible();
+  expect(
+    await screen.findByText('No trusted Tax source figure is currently represented.'),
+  ).toBeVisible();
   expect(screen.getByText('6 of 7')).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Review Documents' })).toHaveAttribute('href', '/evidence');
-  expect(screen.getByText(/does not establish tax owed, a refund, filing status or a filing deadline/i)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Review Documents' })).toHaveAttribute(
+    'href',
+    '/evidence',
+  );
+  expect(
+    screen.getByText(/does not establish tax owed, a refund, filing status or a filing deadline/i),
+  ).toBeVisible();
 });
 
 it('shows a bounded add-document attention item when the customer has no Documents', async () => {
@@ -198,8 +219,13 @@ it('shows review-documents attention without claiming extracted information is t
   expect(
     await screen.findByText('Your Documents do not contain any trusted financial information yet.'),
   ).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Review Documents' })).toHaveAttribute('href', '/evidence');
-  expect(screen.getByText(/Extracted information remains separate until you confirm it/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Review Documents' })).toHaveAttribute(
+    'href',
+    '/evidence',
+  );
+  expect(
+    screen.getByText(/Extracted information remains separate until you confirm it/),
+  ).toBeVisible();
 });
 
 it('shows only the missing supported category after trusted information exists', async () => {
@@ -221,11 +247,21 @@ it('shows only the missing supported category after trusted information exists',
   expect(
     await screen.findByText('No trusted Expense information is currently represented.'),
   ).toBeVisible();
-  expect(screen.queryByText('No trusted Income information is currently represented.')).not.toBeInTheDocument();
-  expect(screen.getByText('No trusted Loan source information is currently represented.')).toBeVisible();
-  expect(screen.getByText('No trusted Asset source figure is currently represented.')).toBeVisible();
-  expect(screen.getByText('No trusted Investment source figure is currently represented.')).toBeVisible();
-  expect(screen.getByText('No trusted Insurance source figure is currently represented.')).toBeVisible();
+  expect(
+    screen.queryByText('No trusted Income information is currently represented.'),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText('No trusted Loan source information is currently represented.'),
+  ).toBeVisible();
+  expect(
+    screen.getByText('No trusted Asset source figure is currently represented.'),
+  ).toBeVisible();
+  expect(
+    screen.getByText('No trusted Investment source figure is currently represented.'),
+  ).toBeVisible();
+  expect(
+    screen.getByText('No trusted Insurance source figure is currently represented.'),
+  ).toBeVisible();
   expect(screen.getByText('1 of 7')).toBeVisible();
 });
 
@@ -240,7 +276,8 @@ it('shows a truthful clear state when all seven currently supported source categ
           { documentVersionId: 'document-version-002' },
         ],
       });
-    if (path === 'v1/financial-profile') return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
+    if (path === 'v1/financial-profile')
+      return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
     if (path === 'v1/processing-activity')
       return Promise.resolve({ dataDurability: 'Temporary data', items: [] });
     throw new Error('unexpected endpoint');
@@ -249,11 +286,11 @@ it('shows a truthful clear state when all seven currently supported source categ
   mount(api);
 
   expect(
-    await screen.findByText('No attention items are visible in the currently loaded supported state'),
+    await screen.findByText(
+      'No attention items are visible in the currently loaded supported state',
+    ),
   ).toBeVisible();
-  expect(
-    screen.getByText(/This does not mean your overall finances are complete/),
-  ).toBeVisible();
+  expect(screen.getByText(/This does not mean your overall finances are complete/)).toBeVisible();
   expect(screen.getByText(/not a lifetime processing-history claim/)).toBeVisible();
   expect(screen.getByText('7 of 7')).toBeVisible();
   expect(screen.getByText('Recent processing attention').parentElement).toHaveTextContent('0');
@@ -262,7 +299,8 @@ it('shows a truthful clear state when all seven currently supported source categ
 it('does not present a clear state when only one bounded input is authorized', async () => {
   const api = new AccessApi(session);
   vi.spyOn(api, 'product').mockImplementation((path) => {
-    if (path === 'v1/financial-profile') return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
+    if (path === 'v1/financial-profile')
+      return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
     if (path === 'v1/processing-activity')
       return Promise.resolve({ dataDurability: 'Temporary data', items: [] });
     throw new Error('unexpected endpoint');
@@ -270,9 +308,7 @@ it('does not present a clear state when only one bounded input is authorized', a
 
   mount(api, ['financial-profile.profile.read']);
 
-  expect(
-    await screen.findByText('Current attention could not be fully determined'),
-  ).toBeVisible();
+  expect(await screen.findByText('Current attention could not be fully determined')).toBeVisible();
   expect(
     screen.queryByText('No attention items are visible in the currently loaded supported state'),
   ).not.toBeInTheDocument();
@@ -308,7 +344,6 @@ it('never turns an unavailable Financial Profile into a false zero-information a
   expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
 });
 
-
 it('aggregates durable processing attention without turning jobs into tasks', async () => {
   const api = new AccessApi(session);
   vi.spyOn(api, 'product').mockImplementation((path) => {
@@ -320,7 +355,8 @@ it('aggregates durable processing attention without turning jobs into tasks', as
           { documentVersionId: 'document-version-002' },
         ],
       });
-    if (path === 'v1/financial-profile') return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
+    if (path === 'v1/financial-profile')
+      return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
     if (path === 'v1/processing-activity')
       return Promise.resolve({
         dataDurability: 'Temporary data',
@@ -397,8 +433,10 @@ it('never turns unavailable processing activity into an all-clear Action Centre'
           { documentVersionId: 'document-version-002' },
         ],
       });
-    if (path === 'v1/financial-profile') return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
-    if (path === 'v1/processing-activity') return Promise.reject(new Error('job owner unavailable'));
+    if (path === 'v1/financial-profile')
+      return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
+    if (path === 'v1/processing-activity')
+      return Promise.reject(new Error('job owner unavailable'));
     throw new Error('unexpected endpoint');
   });
 
@@ -425,7 +463,8 @@ it('does not infer processing all-clear when job read is outside the current acc
           { documentVersionId: 'document-version-002' },
         ],
       });
-    if (path === 'v1/financial-profile') return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
+    if (path === 'v1/financial-profile')
+      return Promise.resolve(profile([income, expense, loan, asset, investment, insurance, tax]));
     throw new Error('unexpected endpoint');
   });
 
@@ -439,7 +478,5 @@ it('does not infer processing all-clear when job read is outside the current acc
     await screen.findByText("Processing attention isn't included in your current access"),
   ).toBeVisible();
   expect(screen.getByText('Current attention could not be fully determined')).toBeVisible();
-  expect(
-    request.mock.calls.some(([path]) => path === 'v1/processing-activity'),
-  ).toBe(false);
+  expect(request.mock.calls.some(([path]) => path === 'v1/processing-activity')).toBe(false);
 });

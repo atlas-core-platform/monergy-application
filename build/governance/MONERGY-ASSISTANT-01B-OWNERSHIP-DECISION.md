@@ -20,11 +20,11 @@ The revised implementation-only brief replaces the previous physical-acceptance 
 
 ## Inspected accepted sources
 
-| Repository | HEAD | Tree |
-| --- | --- | --- |
-| Application | `995d0a30991ad2a14a464ade62e0ed948f3e6914` | `5e40ffa758c008609de02c7ecb621223b6e7c9ab` |
-| System Expert | `0bd252a317b1be3e3754b7ab8cdb855aa3561362` | `c7deb6f91fc038323009c3a92b9d5589afc05bde` |
-| Architecture | `80cb94953c2d67c9eee568d333ae3435532af0d8` | `77c271846eeb3044170b5d97075560919f748305` |
+| Repository        | HEAD                                       | Tree                                       |
+| ----------------- | ------------------------------------------ | ------------------------------------------ |
+| Application       | `995d0a30991ad2a14a464ade62e0ed948f3e6914` | `5e40ffa758c008609de02c7ecb621223b6e7c9ab` |
+| System Expert     | `0bd252a317b1be3e3754b7ab8cdb855aa3561362` | `c7deb6f91fc038323009c3a92b9d5589afc05bde` |
+| Architecture      | `80cb94953c2d67c9eee568d333ae3435532af0d8` | `77c271846eeb3044170b5d97075560919f748305` |
 | Access Management | `85cb70159a1a8f700c2e15d191fb8097651c4b78` | `ab5482549fbc8a27a5b6eaa583687906e80cbe4b` |
 
 Remote main identities matched these inputs during the initial assessment. No newer
@@ -39,16 +39,16 @@ for the new product/platform knowledge-gap backlog. Selecting an existing store 
 convenience, reusing generic platform authentication, or creating a new permission
 without approval would exceed the brief.
 
-| Inspected boundary | Evidence at the accepted source | Why it does not supply the required authority |
-| --- | --- | --- |
-| Application & Case | Application `services/application-case/README.md:3`; `migrations/0001_durable_assistance_cases.sql:11`; `ApplicationCaseRegistration.cs:40` | Owns financial-assistance and assigned professional cases. Existing records require tenant/customer identities and Financial assistance request type. This is not the required non-customer product/platform feedback store. |
-| AI Intelligence | Architecture `docs/04-Service-Architecture/R3/Service-Catalog.md:73`; `docs/05-Data-Evidence-Knowledge/R4/Data-Ownership.md:32`; Application `services/ai-intelligence/Qa/QaStore.cs:9` | Owns governed financial RAG/AI Response Records and traces. Current storage is tenant/customer/actor-bound financial Q&A; general knowledge-gap intake and review ownership is not established. |
-| Platform Control Plane | Architecture `docs/15-Architecture-Revisions/AR-001/Monergy-Architecture-Baseline-v1.1.md:37`; Application `platform/control-plane/PlatformOperations.cs:12` | Owns registry/placement/control metadata and service posture. That does not automatically authorize a help-topic backlog. |
-| Platform authentication | Application `build/uat/Monergy.UatGateway/PlatformAdministrationEndpoints.cs:25`, `:39`, `:136`; `platform/control-plane/PlatformIdentityAndIntegrations.cs:125` | Establishes the current generic PlatformAdministrator session/credential version. No independent feedback-review entitlement is supplied. |
-| AM capability catalogue | AM `src/Monergy.AccessManagement/ModelsAndEvaluator.cs:54`, `:131` | No help-topic/knowledge-gap review capability is defined; unknown capabilities fail closed. Existing professional-review and job-recovery capabilities have different purposes. |
-| Operations Support | AM `docs/governance/P3-08-operations-support-workspace.md:3` | Job recovery does not confer knowledge-gap review or publication authority. |
-| Knowledge Runtime | Architecture `docs/15-Architecture-Revisions/MONERGY-ASSISTANT-01A/MONERGY-ASSISTANT-01-Architecture.md:44` | Read-only, optional knowledge runtime; must not receive feedback persistence. |
-| Audit | Architecture `docs/07-Security-Governance/R6/Audit-Architecture.md:3` | Audit evidence is not an authoritative domain-content store. Feedback text cannot be stored there. |
+| Inspected boundary      | Evidence at the accepted source                                                                                                                                                         | Why it does not supply the required authority                                                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application & Case      | Application `services/application-case/README.md:3`; `migrations/0001_durable_assistance_cases.sql:11`; `ApplicationCaseRegistration.cs:40`                                             | Owns financial-assistance and assigned professional cases. Existing records require tenant/customer identities and Financial assistance request type. This is not the required non-customer product/platform feedback store. |
+| AI Intelligence         | Architecture `docs/04-Service-Architecture/R3/Service-Catalog.md:73`; `docs/05-Data-Evidence-Knowledge/R4/Data-Ownership.md:32`; Application `services/ai-intelligence/Qa/QaStore.cs:9` | Owns governed financial RAG/AI Response Records and traces. Current storage is tenant/customer/actor-bound financial Q&A; general knowledge-gap intake and review ownership is not established.                              |
+| Platform Control Plane  | Architecture `docs/15-Architecture-Revisions/AR-001/Monergy-Architecture-Baseline-v1.1.md:37`; Application `platform/control-plane/PlatformOperations.cs:12`                            | Owns registry/placement/control metadata and service posture. That does not automatically authorize a help-topic backlog.                                                                                                    |
+| Platform authentication | Application `build/uat/Monergy.UatGateway/PlatformAdministrationEndpoints.cs:25`, `:39`, `:136`; `platform/control-plane/PlatformIdentityAndIntegrations.cs:125`                        | Establishes the current generic PlatformAdministrator session/credential version. No independent feedback-review entitlement is supplied.                                                                                    |
+| AM capability catalogue | AM `src/Monergy.AccessManagement/ModelsAndEvaluator.cs:54`, `:131`                                                                                                                      | No help-topic/knowledge-gap review capability is defined; unknown capabilities fail closed. Existing professional-review and job-recovery capabilities have different purposes.                                              |
+| Operations Support      | AM `docs/governance/P3-08-operations-support-workspace.md:3`                                                                                                                            | Job recovery does not confer knowledge-gap review or publication authority.                                                                                                                                                  |
+| Knowledge Runtime       | Architecture `docs/15-Architecture-Revisions/MONERGY-ASSISTANT-01A/MONERGY-ASSISTANT-01-Architecture.md:44`                                                                             | Read-only, optional knowledge runtime; must not receive feedback persistence.                                                                                                                                                |
+| Audit                   | Architecture `docs/07-Security-Governance/R6/Audit-Architecture.md:3`                                                                                                                   | Audit evidence is not an authoritative domain-content store. Feedback text cannot be stored there.                                                                                                                           |
 
 The older persistence matrix lists twelve service boundaries at its historical
 baseline; it is cited for ownership semantics only, not as a replacement for the

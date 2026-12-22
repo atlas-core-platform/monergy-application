@@ -55,6 +55,7 @@ This must fail on mismatched or dirty inputs. The compiler now stamps extracted 
 ## 4. Completion decision
 
 Only after the application tests, LOCAL consent owner integration, Expert source-match and focused knowledge tests pass:
+
 - record exact application+Expert candidate heads, test commands, result counts, local environment and any failure remediation;
 - update Product tracker and accepted Expert state **only after** acceptance;
 - merge both approved units to `main` in governed order; reverify source references to the resulting merge commits;

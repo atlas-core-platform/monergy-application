@@ -13,8 +13,6 @@
     "Original P1-15 Assets / P1-22 asset-position foundation"
   ],
   "scope": "Create,list and read immutable customer-reviewed vehicle records with explicit name,type,optional nullable registration reference (40 trimmed characters),separate purchase/current values and value date. Exact owned canonical VEHICLE source;product ASSET/VEHICLE classification required. No inferred source values,registration/ownership/valuation verification,corrections/history,loan/liability links,asset snapshot,totals/net worth or calculations.",
-  "migrations": [
-    "services/financial-profile/migrations/0015_reviewed_vehicle_records.sql"
-  ],
+  "migrations": ["services/financial-profile/migrations/0015_reviewed_vehicle_records.sql"],
   "remaining": "Vehicle corrections/history,lifecycle,registration/ownership/valuation verification,broader assets,liability links,complete asset position,reconciliation,Financial Rules totals/net worth,Search/Reports record integration,central audit and physical/full UAT."
 }

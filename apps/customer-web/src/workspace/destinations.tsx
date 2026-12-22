@@ -29,8 +29,9 @@ export const productModule = {
     <>
       <h2>Turn documents into clear financial information.</h2>
       <p>
-        Start in Documents to add a financial record. Review extracted details before adding them
-        to Financial information. Search and Reports only return information your current customer access allows.
+        Start in Documents to add a financial record. Review extracted details before adding them to
+        Financial information. Search and Reports only return information your current customer
+        access allows.
       </p>
       <h3>Add documents</h3>
       <p>
@@ -40,9 +41,9 @@ export const productModule = {
       <h3>Follow the source</h3>
       <p>
         Open Document details to see when a document was uploaded, review its Evidence-owned version
-        history, and open an exact historical version when needed. Technical details retain immutable
-        identifiers and integrity hashes. A confirmed upload does not change Financial information
-        until you explicitly review and add supported details.
+        history, and open an exact historical version when needed. Technical details retain
+        immutable identifiers and integrity hashes. A confirmed upload does not change Financial
+        information until you explicitly review and add supported details.
       </p>
       <h3>Track processing</h3>
       <p>

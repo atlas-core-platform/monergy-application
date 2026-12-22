@@ -25,8 +25,12 @@ const OneDriveExperience = lazy(() => import('./product/OneDriveExperience'));
 const GoogleDriveExperience = lazy(() => import('./product/GoogleDriveExperience'));
 const ConnectionsOverviewExperience = lazy(() => import('./product/ConnectionsOverviewExperience'));
 const ConsentExperience = lazy(() => import('./product/ConsentExperience'));
-const CustomerWorkspaceSetupExperience = lazy(() => import('./product/CustomerWorkspaceSetupExperience'));
-const CustomerAccountAgreementsExperience = lazy(() => import('./product/CustomerAccountAgreementsExperience'));
+const CustomerWorkspaceSetupExperience = lazy(
+  () => import('./product/CustomerWorkspaceSetupExperience'),
+);
+const CustomerAccountAgreementsExperience = lazy(
+  () => import('./product/CustomerAccountAgreementsExperience'),
+);
 const BasicKycExperience = lazy(() => import('./product/BasicKycExperience'));
 const CustomerProfileExperience = lazy(() => import('./product/CustomerProfileExperience'));
 const SelfSessionsExperience = lazy(() => import('./product/SelfSessionsExperience'));
@@ -41,11 +45,17 @@ const AdvisorWorkspace = lazy(() => import('./advisor/AdvisorWorkspace'));
 const CustomerAssistanceCases = lazy(() => import('./cases/CustomerAssistanceCases'));
 const DsaCaseWorkspace = lazy(() => import('./cases/DsaCaseWorkspace'));
 const LenderWorkspace = lazy(() => import('./lender/LenderWorkspace'));
-const FinancialProfessionalWorkspace = lazy(() => import('./financial-professional/FinancialProfessionalWorkspace'));
+const FinancialProfessionalWorkspace = lazy(
+  () => import('./financial-professional/FinancialProfessionalWorkspace'),
+);
 const PropertyValuerWorkspace = lazy(() => import('./property-valuer/PropertyValuerWorkspace'));
 const LegalAdvisorWorkspace = lazy(() => import('./legal-advisor/LegalAdvisorWorkspace'));
-const OperationsSupportWorkspace = lazy(() => import('./operations-support/OperationsSupportWorkspace'));
-const PlatformAdministratorPortal = lazy(() => import('./platform-administration/PlatformAdministratorPortal'));
+const OperationsSupportWorkspace = lazy(
+  () => import('./operations-support/OperationsSupportWorkspace'),
+);
+const PlatformAdministratorPortal = lazy(
+  () => import('./platform-administration/PlatformAdministratorPortal'),
+);
 const { Paragraph, Text, Title } = Typography;
 
 function ToolchainFoundation() {
@@ -135,17 +145,76 @@ function ToolchainFoundation() {
 }
 
 function RouteContent() {
-  if (window.location.pathname === '/advisor') return <Suspense fallback={<main aria-busy="true">Loading Advisor workspace…</main>}><AdvisorWorkspace /></Suspense>;
-  if (window.location.pathname === '/dsa') return <Suspense fallback={<main aria-busy="true">Loading case workspace…</main>}><DsaCaseWorkspace /></Suspense>;
-  if (window.location.pathname === '/lender') return <Suspense fallback={<main aria-busy="true">Loading lender workspace…</main>}><LenderWorkspace /></Suspense>;
-  if (window.location.pathname === '/financial-professional') return <Suspense fallback={<main aria-busy="true">Loading Financial Professional workspace…</main>}><FinancialProfessionalWorkspace /></Suspense>;
-  if (window.location.pathname === '/property-valuer') return <Suspense fallback={<main aria-busy="true">Loading Property Valuer workspace…</main>}><PropertyValuerWorkspace /></Suspense>;
-  if (window.location.pathname === '/legal-advisor') return <Suspense fallback={<main aria-busy="true">Loading Legal Advisor workspace…</main>}><LegalAdvisorWorkspace /></Suspense>;
-  if (window.location.pathname === '/operations-support') return <Suspense fallback={<main aria-busy="true">Loading Operations Support workspace…</main>}><OperationsSupportWorkspace /></Suspense>;
-  if (window.location.pathname === '/cases') return <Suspense fallback={<main aria-busy="true">Loading assistance cases…</main>}><CustomerAssistanceCases /></Suspense>;
-  if (window.location.pathname === '/financial-qa') return <RequestAccessGate target="customer.financial-qa" requiredCapabilities={['ai-intelligence.analysis.execute', 'search.query.execute', 'financial-profile.profile.read', 'evidence.document.read']}><Suspense fallback={<main aria-busy="true">Loading Q&A…</main>}><FinancialQaExperience /></Suspense></RequestAccessGate>;
+  if (window.location.pathname === '/advisor')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Advisor workspace…</main>}>
+        <AdvisorWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/dsa')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading case workspace…</main>}>
+        <DsaCaseWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/lender')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading lender workspace…</main>}>
+        <LenderWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/financial-professional')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Financial Professional workspace…</main>}>
+        <FinancialProfessionalWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/property-valuer')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Property Valuer workspace…</main>}>
+        <PropertyValuerWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/legal-advisor')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Legal Advisor workspace…</main>}>
+        <LegalAdvisorWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/operations-support')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Operations Support workspace…</main>}>
+        <OperationsSupportWorkspace />
+      </Suspense>
+    );
+  if (window.location.pathname === '/cases')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading assistance cases…</main>}>
+        <CustomerAssistanceCases />
+      </Suspense>
+    );
+  if (window.location.pathname === '/financial-qa')
+    return (
+      <RequestAccessGate
+        target="customer.financial-qa"
+        requiredCapabilities={[
+          'ai-intelligence.analysis.execute',
+          'search.query.execute',
+          'financial-profile.profile.read',
+          'evidence.document.read',
+        ]}
+      >
+        <Suspense fallback={<main aria-busy="true">Loading Q&A…</main>}>
+          <FinancialQaExperience />
+        </Suspense>
+      </RequestAccessGate>
+    );
   if (window.location.pathname === '/settings/sessions')
-    return <Suspense fallback={<main aria-busy="true">Loading sessions…</main>}><SelfSessionsExperience /></Suspense>;
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading sessions…</main>}>
+        <SelfSessionsExperience />
+      </Suspense>
+    );
   if (window.location.pathname === '/') return <WorkspaceHome />;
   if (window.location.pathname === '/evidence')
     return (
@@ -156,13 +225,54 @@ function RouteContent() {
           </main>
         }
       >
-        <RequestAccessGate target="customer.documents" requiredCapabilities={['evidence.document.read']}>
+        <RequestAccessGate
+          target="customer.documents"
+          requiredCapabilities={['evidence.document.read']}
+        >
           <EvidenceExperience />
         </RequestAccessGate>
       </Suspense>
     );
-  if (window.location.pathname === '/monthly-cashflow') return <RequestAccessGate target="customer.calculations" requiredCapabilities={['financial-rules.calculation.execute', 'financial-profile.profile.read']}><Suspense fallback={<main className="access-loading" aria-busy="true">Loading income and expenses…</main>}><MonthlyCashflowExperience /></Suspense></RequestAccessGate>;
-  if (window.location.pathname === '/net-worth') return <RequestAccessGate target="customer.calculations" requiredCapabilities={['financial-rules.calculation.execute', 'financial-profile.profile.read']}><Suspense fallback={<main className="access-loading" aria-busy="true">Loading net worth…</main>}><NetWorthExperience /></Suspense></RequestAccessGate>;
+  if (window.location.pathname === '/monthly-cashflow')
+    return (
+      <RequestAccessGate
+        target="customer.calculations"
+        requiredCapabilities={[
+          'financial-rules.calculation.execute',
+          'financial-profile.profile.read',
+        ]}
+      >
+        <Suspense
+          fallback={
+            <main className="access-loading" aria-busy="true">
+              Loading income and expenses…
+            </main>
+          }
+        >
+          <MonthlyCashflowExperience />
+        </Suspense>
+      </RequestAccessGate>
+    );
+  if (window.location.pathname === '/net-worth')
+    return (
+      <RequestAccessGate
+        target="customer.calculations"
+        requiredCapabilities={[
+          'financial-rules.calculation.execute',
+          'financial-profile.profile.read',
+        ]}
+      >
+        <Suspense
+          fallback={
+            <main className="access-loading" aria-busy="true">
+              Loading net worth…
+            </main>
+          }
+        >
+          <NetWorthExperience />
+        </Suspense>
+      </RequestAccessGate>
+    );
   if (window.location.pathname === '/finances')
     return (
       <Suspense
@@ -172,14 +282,20 @@ function RouteContent() {
           </main>
         }
       >
-        <RequestAccessGate target="customer.financial-information" requiredCapabilities={['financial-profile.profile.read']}>
+        <RequestAccessGate
+          target="customer.financial-information"
+          requiredCapabilities={['financial-profile.profile.read']}
+        >
           <FinancialProfileExperience />
         </RequestAccessGate>
       </Suspense>
     );
   if (window.location.pathname === '/actions')
     return (
-      <RequestAccessGate target="customer.processing-status" requiredCapabilities={['job-management.job.read']}>
+      <RequestAccessGate
+        target="customer.processing-status"
+        requiredCapabilities={['job-management.job.read']}
+      >
         <Suspense
           fallback={
             <main className="access-loading" aria-busy="true">
@@ -210,31 +326,95 @@ function RouteContent() {
           </main>
         }
       >
-        <RequestAccessGate target="customer.reports" requiredCapabilities={['reporting.report.read']}>
+        <RequestAccessGate
+          target="customer.reports"
+          requiredCapabilities={['reporting.report.read']}
+        >
           <ProductReportsExperience />
         </RequestAccessGate>
       </Suspense>
     );
   }
 
-  if (window.location.pathname === '/connections/google-drive') return <RequestAccessGate target="customer.data-connections" requiredCapabilities={['integration-gateway.connection.manage']}><Suspense fallback={<main aria-busy="true">Loading connections…</main>}><GoogleDriveExperience /></Suspense></RequestAccessGate>;
-  if (window.location.pathname === '/connections/onedrive') return <RequestAccessGate target="customer.data-connections" requiredCapabilities={['integration-gateway.connection.manage']}><Suspense fallback={<main aria-busy="true">Loading connections…</main>}><OneDriveExperience /></Suspense></RequestAccessGate>;
-  if (window.location.pathname === '/connections') return <RequestAccessGate target="customer.data-connections" requiredCapabilities={['integration-gateway.connection.manage']}><Suspense fallback={<main aria-busy="true">Loading connections…</main>}><ConnectionsOverviewExperience /></Suspense></RequestAccessGate>;
+  if (window.location.pathname === '/connections/google-drive')
+    return (
+      <RequestAccessGate
+        target="customer.data-connections"
+        requiredCapabilities={['integration-gateway.connection.manage']}
+      >
+        <Suspense fallback={<main aria-busy="true">Loading connections…</main>}>
+          <GoogleDriveExperience />
+        </Suspense>
+      </RequestAccessGate>
+    );
+  if (window.location.pathname === '/connections/onedrive')
+    return (
+      <RequestAccessGate
+        target="customer.data-connections"
+        requiredCapabilities={['integration-gateway.connection.manage']}
+      >
+        <Suspense fallback={<main aria-busy="true">Loading connections…</main>}>
+          <OneDriveExperience />
+        </Suspense>
+      </RequestAccessGate>
+    );
+  if (window.location.pathname === '/connections')
+    return (
+      <RequestAccessGate
+        target="customer.data-connections"
+        requiredCapabilities={['integration-gateway.connection.manage']}
+      >
+        <Suspense fallback={<main aria-busy="true">Loading connections…</main>}>
+          <ConnectionsOverviewExperience />
+        </Suspense>
+      </RequestAccessGate>
+    );
 
   if (window.location.pathname === '/consent') {
     return (
-      <Suspense fallback={<main className="access-loading" aria-busy="true">Loading sharing permissions…</main>}>
+      <Suspense
+        fallback={
+          <main className="access-loading" aria-busy="true">
+            Loading sharing permissions…
+          </main>
+        }
+      >
         <ConsentExperience />
       </Suspense>
     );
   }
 
   if (window.location.pathname === '/settings/agreements') {
-    return <Suspense fallback={<main className="access-loading" aria-busy="true">Loading account agreements…</main>}><CustomerAccountAgreementsExperience /></Suspense>;
+    return (
+      <Suspense
+        fallback={
+          <main className="access-loading" aria-busy="true">
+            Loading account agreements…
+          </main>
+        }
+      >
+        <CustomerAccountAgreementsExperience />
+      </Suspense>
+    );
   }
-  if (window.location.pathname === '/kyc' || window.location.pathname === '/kyc/reviews') return <Suspense fallback={<main aria-busy="true">Loading KYC…</main>}><BasicKycExperience /></Suspense>;
+  if (window.location.pathname === '/kyc' || window.location.pathname === '/kyc/reviews')
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading KYC…</main>}>
+        <BasicKycExperience />
+      </Suspense>
+    );
   if (window.location.pathname === '/profile') {
-    return <Suspense fallback={<main className="access-loading" aria-busy="true">Loading your profile…</main>}><CustomerProfileExperience /></Suspense>;
+    return (
+      <Suspense
+        fallback={
+          <main className="access-loading" aria-busy="true">
+            Loading your profile…
+          </main>
+        }
+      >
+        <CustomerProfileExperience />
+      </Suspense>
+    );
   }
 
   if (window.location.pathname === '/search') {
@@ -284,11 +464,23 @@ function RouteContent() {
 
 export function App() {
   if (window.location.hostname === 'platform.localhost')
-    return <Suspense fallback={<main aria-busy="true">Loading Platform Administration…</main>}><PlatformAdministratorPortal /></Suspense>;
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Platform Administration…</main>}>
+        <PlatformAdministratorPortal />
+      </Suspense>
+    );
   if (window.location.pathname === '/welcome')
-    return <FoundationProvider appearance="midnight"><PersonaWelcomeEntry /></FoundationProvider>;
+    return (
+      <FoundationProvider appearance="midnight">
+        <PersonaWelcomeEntry />
+      </FoundationProvider>
+    );
   if (window.location.pathname === '/platform' || window.location.pathname === '/operations')
-    return <Suspense fallback={<main aria-busy="true">Loading Platform Administration…</main>}><PlatformAdministratorPortal /></Suspense>;
+    return (
+      <Suspense fallback={<main aria-busy="true">Loading Platform Administration…</main>}>
+        <PlatformAdministratorPortal />
+      </Suspense>
+    );
   const area = workspaceAreaForPath(window.location.pathname);
   return (
     <WorkspaceSessionProvider area={area}>
@@ -298,10 +490,19 @@ export function App() {
 }
 
 function SessionShell(props: ComponentProps<typeof WorkspaceShell>) {
-  const { session, status, authorization, workspaces = [], selectWorkspace, signOut } = useWorkspaceSession();
-  const endAssistantSession = useCallback(() => { void signOut(); }, [signOut]);
+  const {
+    session,
+    status,
+    authorization,
+    workspaces = [],
+    selectWorkspace,
+    signOut,
+  } = useWorkspaceSession();
+  const endAssistantSession = useCallback(() => {
+    void signOut();
+  }, [signOut]);
   const product = authorization?.area === 'product' ? authorization.context : null;
-  const active = workspaces.find(workspace => workspace.area === authorization?.area);
+  const active = workspaces.find((workspace) => workspace.area === authorization?.area);
   return (
     <WorkspaceShell
       {...props}
@@ -309,16 +510,44 @@ function SessionShell(props: ComponentProps<typeof WorkspaceShell>) {
       actions={
         session ? (
           <Space wrap>
-            {status === 'authorized' && authorization && <AskMonergyAction
-              key={session.authenticationContextId + ':' + JSON.stringify(authorization)}
-              session={{ audience: 'product', credential: session.authenticationContextId, expiresAt: session.expiresAt }}
-              workspace={active?.label} onSessionEnded={endAssistantSession} />}
-            {workspaces.length > 1 && <><span>Current workspace: {active?.label}</span>
-              {workspaces.filter(workspace => workspace.area !== authorization?.area).map(workspace =>
-                <Button key={workspace.area} type="link" onClick={() => { void selectWorkspace?.(workspace.area); }}>
-                  Switch to {workspace.label}
-                </Button>)}</>}
-            <Button type="text" onClick={() => { void signOut(); }}>Sign out</Button>
+            {status === 'authorized' && authorization && (
+              <AskMonergyAction
+                key={session.authenticationContextId + ':' + JSON.stringify(authorization)}
+                session={{
+                  audience: 'product',
+                  credential: session.authenticationContextId,
+                  expiresAt: session.expiresAt,
+                }}
+                workspace={active?.label}
+                onSessionEnded={endAssistantSession}
+              />
+            )}
+            {workspaces.length > 1 && (
+              <>
+                <span>Current workspace: {active?.label}</span>
+                {workspaces
+                  .filter((workspace) => workspace.area !== authorization?.area)
+                  .map((workspace) => (
+                    <Button
+                      key={workspace.area}
+                      type="link"
+                      onClick={() => {
+                        void selectWorkspace?.(workspace.area);
+                      }}
+                    >
+                      Switch to {workspace.label}
+                    </Button>
+                  ))}
+              </>
+            )}
+            <Button
+              type="text"
+              onClick={() => {
+                void signOut();
+              }}
+            >
+              Sign out
+            </Button>
           </Space>
         ) : undefined
       }
@@ -352,7 +581,8 @@ function WorkspaceApplication() {
             '/',
             '/evidence',
             '/finances',
-            '/net-worth', '/monthly-cashflow',
+            '/net-worth',
+            '/monthly-cashflow',
             '/actions',
             '/access',
             '/advisor',
@@ -362,12 +592,16 @@ function WorkspaceApplication() {
             '/reports',
             '/search',
             '/financial-qa',
-            '/consent', '/connections', '/connections/google-drive', '/connections/onedrive',
+            '/consent',
+            '/connections',
+            '/connections/google-drive',
+            '/connections/onedrive',
             '/profile',
             '/settings/agreements',
             '/vs02',
             '/foundation',
-            '/operations', '/platform',
+            '/operations',
+            '/platform',
           ].includes(url.pathname) || url.pathname.startsWith('/access/')
         )
       )
@@ -389,15 +623,71 @@ function WorkspaceApplication() {
   const inDsa = path === '/dsa';
   const inOperationsSupport = path === '/operations-support';
   const activeArea = workspaceAreaForPath(path);
-  const advisorNavigation = [{id:'advisor-overview', label:'Overview', icon:'home' as const, href:'/advisor'}];
-  const dsaNavigation = [{id:'dsa-cases', label:'Cases', icon:'changes' as const, href:'/dsa'}];
-  const operationsSupportNavigation = [{id:'operational-recovery', label:'Tasks needing attention', icon:'changes' as const, href:'/operations-support'}];
-  const roleNavigation = activeArea === 'lender' ? [{id:'lender',label:'Lender Workspace',icon:'home' as const,href:'/lender'}]
-    : activeArea === 'financial-professional' ? [{id:'financial-professional',label:'Financial Professional',icon:'home' as const,href:'/financial-professional'}]
-    : activeArea === 'property-valuer' ? [{id:'property-valuer',label:'Property Valuer',icon:'home' as const,href:'/property-valuer'}]
-    : activeArea === 'legal-advisor' ? [{id:'legal-advisor',label:'Legal Advisor',icon:'home' as const,href:'/legal-advisor'}]
-    : null;
-  const navigation = roleNavigation ?? (inOperationsSupport ? operationsSupportNavigation : inDsa ? dsaNavigation : inAdvisor ? advisorNavigation : path==='/kyc/reviews' ? [{id:'kyc-reviews',label:'KYC reviews',icon:'shield' as const,href:'/kyc/reviews'}] : inAdministration ? accessDestinations : destinations);
+  const advisorNavigation = [
+    { id: 'advisor-overview', label: 'Overview', icon: 'home' as const, href: '/advisor' },
+  ];
+  const dsaNavigation = [
+    { id: 'dsa-cases', label: 'Cases', icon: 'changes' as const, href: '/dsa' },
+  ];
+  const operationsSupportNavigation = [
+    {
+      id: 'operational-recovery',
+      label: 'Tasks needing attention',
+      icon: 'changes' as const,
+      href: '/operations-support',
+    },
+  ];
+  const roleNavigation =
+    activeArea === 'lender'
+      ? [{ id: 'lender', label: 'Lender Workspace', icon: 'home' as const, href: '/lender' }]
+      : activeArea === 'financial-professional'
+        ? [
+            {
+              id: 'financial-professional',
+              label: 'Financial Professional',
+              icon: 'home' as const,
+              href: '/financial-professional',
+            },
+          ]
+        : activeArea === 'property-valuer'
+          ? [
+              {
+                id: 'property-valuer',
+                label: 'Property Valuer',
+                icon: 'home' as const,
+                href: '/property-valuer',
+              },
+            ]
+          : activeArea === 'legal-advisor'
+            ? [
+                {
+                  id: 'legal-advisor',
+                  label: 'Legal Advisor',
+                  icon: 'home' as const,
+                  href: '/legal-advisor',
+                },
+              ]
+            : null;
+  const navigation =
+    roleNavigation ??
+    (inOperationsSupport
+      ? operationsSupportNavigation
+      : inDsa
+        ? dsaNavigation
+        : inAdvisor
+          ? advisorNavigation
+          : path === '/kyc/reviews'
+            ? [
+                {
+                  id: 'kyc-reviews',
+                  label: 'KYC reviews',
+                  icon: 'shield' as const,
+                  href: '/kyc/reviews',
+                },
+              ]
+            : inAdministration
+              ? accessDestinations
+              : destinations);
   const current =
     navigation.find(
       (destination) =>
@@ -409,8 +699,29 @@ function WorkspaceApplication() {
       ? `${current?.label ?? 'Overview'} · Organization Settings · Monergy`
       : `${current?.label ?? 'Overview'} · Monergy`;
   }, [inAdministration, current?.label]);
-  const productProtected = ['/', '/actions', '/cases', '/evidence', '/finances', '/net-worth', '/monthly-cashflow', '/financial-qa', '/search', '/reports', '/consent', '/connections', '/connections/google-drive', '/connections/onedrive', '/profile', '/kyc', '/kyc/reviews', '/settings/sessions', '/settings/agreements'].includes(path);
-  const gated = inOperationsSupport || inAdvisor || inDsa || inAdministration || productProtected || localUat;
+  const productProtected = [
+    '/',
+    '/actions',
+    '/cases',
+    '/evidence',
+    '/finances',
+    '/net-worth',
+    '/monthly-cashflow',
+    '/financial-qa',
+    '/search',
+    '/reports',
+    '/consent',
+    '/connections',
+    '/connections/google-drive',
+    '/connections/onedrive',
+    '/profile',
+    '/kyc',
+    '/kyc/reviews',
+    '/settings/sessions',
+    '/settings/agreements',
+  ].includes(path);
+  const gated =
+    inOperationsSupport || inAdvisor || inDsa || inAdministration || productProtected || localUat;
   useEffect(() => {
     document.documentElement.dataset.monergyTheme = 'midnight';
   }, []);
@@ -419,30 +730,89 @@ function WorkspaceApplication() {
     if (!authorization) return;
     const requested = workspaceAreaForPath(path);
     if (requested !== authorization.area) {
-      const target = authorization.area === 'product' ? '/' : authorization.area === 'administration' ? '/access' :
-        authorization.area === 'kyc-review' ? '/kyc/reviews' : '/' + authorization.area;
+      const target =
+        authorization.area === 'product'
+          ? '/'
+          : authorization.area === 'administration'
+            ? '/access'
+            : authorization.area === 'kyc-review'
+              ? '/kyc/reviews'
+              : '/' + authorization.area;
       window.history.replaceState(null, '', target);
-      queueMicrotask(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+      queueMicrotask(() => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
     }
   }, [authorization, path]);
   const needsSetup = !inAdministration && setup?.required && !setup.ready;
   const shell = needsSetup ? (
-    <Suspense fallback={<main aria-busy="true" className="access-loading">Loading account setup…</main>}><CustomerWorkspaceSetupExperience key={JSON.stringify([session?.tenantId, session?.actorId, session?.authenticationContextId, session?.subjectVersion, setup.customerId])} /></Suspense>
+    <Suspense
+      fallback={
+        <main aria-busy="true" className="access-loading">
+          Loading account setup…
+        </main>
+      }
+    >
+      <CustomerWorkspaceSetupExperience
+        key={JSON.stringify([
+          session?.tenantId,
+          session?.actorId,
+          session?.authenticationContextId,
+          session?.subjectVersion,
+          setup.customerId,
+        ])}
+      />
+    </Suspense>
   ) : (
     <SessionShell
       appearance="midnight"
       destinations={navigation}
-      module={inOperationsSupport ? {
-         name: 'Operations Support', homeHref: '/operations-support',
-         guide: <p>Review tasks that need attention and safely try again or cancel eligible work. Customer financial information and professional decisions are not shown here.</p>,
-       } : inDsa ? {
-         name: 'Cases', homeHref: '/dsa',
-         guide: <p>Accept a case when you are ready to take responsibility for it. Customer financial information remains separately protected.</p>,
-       } : inAdvisor ? {
-         name: 'Financial Advisor', homeHref: '/advisor',
-         guide: <p>Customers appear here only while your role, assignment and their permission to share are current.</p>,
-       } : roleNavigation?.[0] ? { name: roleNavigation[0].label, homeHref: roleNavigation[0].href,
-         guide: <p>Only work assigned to your current professional role is available here.</p> } : inAdministration ? accessModule : productModule}
+      module={
+        inOperationsSupport
+          ? {
+              name: 'Operations Support',
+              homeHref: '/operations-support',
+              guide: (
+                <p>
+                  Review tasks that need attention and safely try again or cancel eligible work.
+                  Customer financial information and professional decisions are not shown here.
+                </p>
+              ),
+            }
+          : inDsa
+            ? {
+                name: 'Cases',
+                homeHref: '/dsa',
+                guide: (
+                  <p>
+                    Accept a case when you are ready to take responsibility for it. Customer
+                    financial information remains separately protected.
+                  </p>
+                ),
+              }
+            : inAdvisor
+              ? {
+                  name: 'Financial Advisor',
+                  homeHref: '/advisor',
+                  guide: (
+                    <p>
+                      Customers appear here only while your role, assignment and their permission to
+                      share are current.
+                    </p>
+                  ),
+                }
+              : roleNavigation?.[0]
+                ? {
+                    name: roleNavigation[0].label,
+                    homeHref: roleNavigation[0].href,
+                    guide: (
+                      <p>Only work assigned to your current professional role is available here.</p>
+                    ),
+                  }
+                : inAdministration
+                  ? accessModule
+                  : productModule
+      }
       onNavigate={(id) => {
         const href = navigation.find((item) => item.id === id)?.href;
         if (!href) return;

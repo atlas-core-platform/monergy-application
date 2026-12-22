@@ -10,13 +10,13 @@ registered Google Drive and OneDrive connection.
 Permission readiness is derived only from the safe owner-confirmed connection
 state:
 
-| Connection state | Permission readiness |
-| --- | --- |
-| Not configured / Ready to connect | Not requested |
-| Setup in progress | Pending |
-| Connected | Current |
-| Needs attention | Review required |
-| Unavailable or unknown | Unavailable |
+| Connection state                  | Permission readiness |
+| --------------------------------- | -------------------- |
+| Not configured / Ready to connect | Not requested        |
+| Setup in progress                 | Pending              |
+| Connected                         | Current              |
+| Needs attention                   | Review required      |
+| Unavailable or unknown            | Unavailable          |
 
 `Current` is returned only after the provider adapter's status path has checked
 the authenticated Customer workspace, the connection-management capability

@@ -34,7 +34,11 @@ const workspaceCatalog: readonly Omit<AuthorizedWorkspace, 'authorization'>[] = 
   { area: 'advisor', label: 'Financial Advisor', href: '/advisor' },
   { area: 'dsa', label: 'DSA / Case Manager', href: '/dsa' },
   { area: 'lender', label: 'Lender Workspace', href: '/lender' },
-  { area: 'financial-professional', label: 'Financial Professional', href: '/financial-professional' },
+  {
+    area: 'financial-professional',
+    label: 'Financial Professional',
+    href: '/financial-professional',
+  },
   { area: 'property-valuer', label: 'Property Valuer', href: '/property-valuer' },
   { area: 'legal-advisor', label: 'Legal Advisor', href: '/legal-advisor' },
   { area: 'operations-support', label: 'Operations Support', href: '/operations-support' },
@@ -42,7 +46,7 @@ const workspaceCatalog: readonly Omit<AuthorizedWorkspace, 'authorization'>[] = 
 ];
 
 function navigateToWorkspace(area: WorkspaceArea) {
-  const target = workspaceCatalog.find(item => item.area === area);
+  const target = workspaceCatalog.find((item) => item.area === area);
   // Keep an authorized deep link (including its query parameters) within the
   // selected workspace. Redirect only when changing workspace authority.
   if (!target || workspaceAreaForPath(window.location.pathname) === area) return;
@@ -50,11 +54,17 @@ function navigateToWorkspace(area: WorkspaceArea) {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-async function discoverWorkspaces(current: TenantSession, signal: AbortSignal): Promise<AuthorizedWorkspace[]> {
+async function discoverWorkspaces(
+  current: TenantSession,
+  signal: AbortSignal,
+): Promise<AuthorizedWorkspace[]> {
   const discovered: AuthorizedWorkspace[] = [];
   for (const workspace of workspaceCatalog) {
     try {
-      discovered.push({ ...workspace, authorization: await verify(current, workspace.area, signal) });
+      discovered.push({
+        ...workspace,
+        authorization: await verify(current, workspace.area, signal),
+      });
     } catch (failure) {
       if (failure instanceof AccessApiError && failure.status === 403) continue;
       throw failure;
@@ -87,109 +97,204 @@ async function verify(
   signal: AbortSignal,
 ): Promise<WorkspaceAuthorization> {
   if (area === 'kyc-review') {
-    const context = await new AccessApi(current).basicKyc<{tenantId:string;actorId:string;authority:string}>('reviewer-context','GET',undefined,signal);
-    if(context.tenantId!==current.tenantId || context.actorId!==current.actorId || context.authority!=='KycReviewer') throw new AccessApiError(403,'KYC_REVIEW_DENIED');
-    return {area:'kyc-review',authority:'KycReviewer'};
+    const context = await new AccessApi(current).basicKyc<{
+      tenantId: string;
+      actorId: string;
+      authority: string;
+    }>('reviewer-context', 'GET', undefined, signal);
+    if (
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'KycReviewer'
+    )
+      throw new AccessApiError(403, 'KYC_REVIEW_DENIED');
+    return { area: 'kyc-review', authority: 'KycReviewer' };
   }
   if (area === 'advisor') {
     const context = await new AccessApi(current).request<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number; recordedRelationshipCount: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
+      recordedRelationshipCount: number;
     }>('advisor/context', 'GET', undefined, signal);
-    if (!validSession(current, current.tenantId) ||
-        context.tenantId !== current.tenantId || context.actorId !== current.actorId ||
-        context.authority !== 'FinancialAdvisor' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion ||
-        !Number.isSafeInteger(context.recordedRelationshipCount) || context.recordedRelationshipCount < 0)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'FinancialAdvisor' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion ||
+      !Number.isSafeInteger(context.recordedRelationshipCount) ||
+      context.recordedRelationshipCount < 0
+    )
       throw new AccessApiError(503, 'ADVISOR_CONTEXT_INVALID');
     return {
-      area: 'advisor', authority: 'FinancialAdvisor',
-      policyVersion: context.policyVersion, subjectVersion: context.subjectVersion,
+      area: 'advisor',
+      authority: 'FinancialAdvisor',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
       recordedRelationshipCount: context.recordedRelationshipCount,
     };
   }
   if (area === 'dsa') {
     const context = await new AccessApi(current).case<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
     }>('context', 'GET', undefined, signal);
-    if (!validSession(current, current.tenantId) ||
-        context.tenantId !== current.tenantId || context.actorId !== current.actorId ||
-        context.authority !== 'DsaCaseManager' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'DsaCaseManager' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion
+    )
       throw new AccessApiError(503, 'DSA_CONTEXT_INVALID');
-    return { area: 'dsa', authority: 'DsaCaseManager', policyVersion: context.policyVersion,
-      subjectVersion: context.subjectVersion };
+    return {
+      area: 'dsa',
+      authority: 'DsaCaseManager',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
+    };
   }
   if (area === 'lender') {
     const context = await new AccessApi(current).case<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
     }>('lender/context', 'GET', undefined, signal);
-    if (!validSession(current, current.tenantId) ||
-        context.tenantId !== current.tenantId || context.actorId !== current.actorId ||
-        context.authority !== 'LenderProfessional' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'LenderProfessional' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion
+    )
       throw new AccessApiError(503, 'LENDER_CONTEXT_INVALID');
-    return { area: 'lender', authority: 'LenderProfessional', policyVersion: context.policyVersion,
-      subjectVersion: context.subjectVersion };
+    return {
+      area: 'lender',
+      authority: 'LenderProfessional',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
+    };
   }
   if (area === 'financial-professional') {
     const context = await new AccessApi(current).case<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
     }>('financial-professional/context', 'GET', undefined, signal);
-    if (!validSession(current, current.tenantId) ||
-        context.tenantId !== current.tenantId || context.actorId !== current.actorId ||
-        context.authority !== 'FinancialProfessional' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'FinancialProfessional' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion
+    )
       throw new AccessApiError(503, 'FINANCIAL_PROFESSIONAL_CONTEXT_INVALID');
-    return { area: 'financial-professional', authority: 'FinancialProfessional',
-      policyVersion: context.policyVersion, subjectVersion: context.subjectVersion };
+    return {
+      area: 'financial-professional',
+      authority: 'FinancialProfessional',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
+    };
   }
   if (area === 'property-valuer') {
     const context = await new AccessApi(current).case<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
     }>('property-valuer/context', 'GET', undefined, signal);
-    if (!validSession(current, current.tenantId) ||
-        context.tenantId !== current.tenantId || context.actorId !== current.actorId ||
-        context.authority !== 'PropertyValuer' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'PropertyValuer' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion
+    )
       throw new AccessApiError(503, 'PROPERTY_VALUER_CONTEXT_INVALID');
-    return { area: 'property-valuer', authority: 'PropertyValuer',
-      policyVersion: context.policyVersion, subjectVersion: context.subjectVersion };
+    return {
+      area: 'property-valuer',
+      authority: 'PropertyValuer',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
+    };
   }
   if (area === 'legal-advisor') {
     const context = await new AccessApi(current).case<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
     }>('legal-advisor/context', 'GET', undefined, signal);
-    if (!validSession(current, current.tenantId) || context.tenantId !== current.tenantId ||
-        context.actorId !== current.actorId || context.authority !== 'LegalAdvisor' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'LegalAdvisor' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion
+    )
       throw new AccessApiError(503, 'LEGAL_ADVISOR_CONTEXT_INVALID');
-    return { area: 'legal-advisor', authority: 'LegalAdvisor',
-      policyVersion: context.policyVersion, subjectVersion: context.subjectVersion };
+    return {
+      area: 'legal-advisor',
+      authority: 'LegalAdvisor',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
+    };
   }
   if (area === 'operations-support') {
     const context = await new AccessApi(current).operationsContext<{
-      tenantId: string; actorId: string; authority: string;
-      policyVersion: number; subjectVersion: number;
+      tenantId: string;
+      actorId: string;
+      authority: string;
+      policyVersion: number;
+      subjectVersion: number;
     }>(signal);
-    if (!validSession(current, current.tenantId) || context.tenantId !== current.tenantId ||
-        context.actorId !== current.actorId || context.authority !== 'OperationsSupport' ||
-        !Number.isSafeInteger(context.policyVersion) || context.policyVersion < 1 ||
-        !Number.isSafeInteger(context.subjectVersion) || context.subjectVersion !== current.subjectVersion)
+    if (
+      !validSession(current, current.tenantId) ||
+      context.tenantId !== current.tenantId ||
+      context.actorId !== current.actorId ||
+      context.authority !== 'OperationsSupport' ||
+      !Number.isSafeInteger(context.policyVersion) ||
+      context.policyVersion < 1 ||
+      !Number.isSafeInteger(context.subjectVersion) ||
+      context.subjectVersion !== current.subjectVersion
+    )
       throw new AccessApiError(503, 'OPERATIONS_SUPPORT_CONTEXT_INVALID');
-    return { area: 'operations-support', authority: 'OperationsSupport',
-      policyVersion: context.policyVersion, subjectVersion: context.subjectVersion };
+    return {
+      area: 'operations-support',
+      authority: 'OperationsSupport',
+      policyVersion: context.policyVersion,
+      subjectVersion: context.subjectVersion,
+    };
   }
   if (area === 'product') {
     const context = await new AccessApi(current).product<ProductWorkspaceContext | null>(
@@ -206,15 +311,32 @@ async function verify(
       !context.customerName.trim() ||
       !Array.isArray(context.capabilities) ||
       context.capabilities.some((capability) => !identifier(capability, 160)) ||
-      context.setup !== undefined && (
-        context.setup.tenantId !== current.tenantId || context.setup.actorId !== current.actorId || context.setup.customerId !== context.customerId ||
-        ['required', 'emailVerified', 'profileReviewed', 'agreementsPublished', 'agreementsAccepted', 'ready'].some(key => typeof context.setup?.[key as keyof typeof context.setup] !== 'boolean') ||
-        context.setup.ready !== (!context.setup.required || context.setup.emailVerified && context.setup.profileReviewed && context.setup.agreementsPublished && context.setup.agreementsAccepted) ||
-        context.setup.agreementsAccepted && !context.setup.agreementsPublished ||
-        context.setup.agreementsPublished && (typeof context.setup.revision !== 'string' || !/^[0-9a-f]{64}$/.test(context.setup.revision)) ||
-        !context.setup.agreementsPublished && context.setup.revision !== null ||
-        !context.setup.ready && context.capabilities.length !== 0
-      ) ||
+      (context.setup !== undefined &&
+        (context.setup.tenantId !== current.tenantId ||
+          context.setup.actorId !== current.actorId ||
+          context.setup.customerId !== context.customerId ||
+          [
+            'required',
+            'emailVerified',
+            'profileReviewed',
+            'agreementsPublished',
+            'agreementsAccepted',
+            'ready',
+          ].some(
+            (key) => typeof context.setup?.[key as keyof typeof context.setup] !== 'boolean',
+          ) ||
+          context.setup.ready !==
+            (!context.setup.required ||
+              (context.setup.emailVerified &&
+                context.setup.profileReviewed &&
+                context.setup.agreementsPublished &&
+                context.setup.agreementsAccepted)) ||
+          (context.setup.agreementsAccepted && !context.setup.agreementsPublished) ||
+          (context.setup.agreementsPublished &&
+            (typeof context.setup.revision !== 'string' ||
+              !/^[0-9a-f]{64}$/.test(context.setup.revision))) ||
+          (!context.setup.agreementsPublished && context.setup.revision !== null) ||
+          (!context.setup.ready && context.capabilities.length !== 0))) ||
       context.productionAccepted ||
       context.dataDurability !== 'Temporary data'
     )
@@ -277,7 +399,12 @@ function SessionOwner({ children, area }: { children: ReactNode; area: Workspace
     [stop],
   );
   const publish = useCallback(
-    (current: TenantSession, authorization: WorkspaceAuthorization, workspaces: AuthorizedWorkspace[], id: number) => {
+    (
+      current: TenantSession,
+      authorization: WorkspaceAuthorization,
+      workspaces: AuthorizedWorkspace[],
+      id: number,
+    ) => {
       if (!mounted.current || id !== epoch.current) return;
       const controller = new AbortController();
       request.current = controller;
@@ -324,7 +451,11 @@ function SessionOwner({ children, area }: { children: ReactNode; area: Workspace
     [leave],
   );
   const connectUsing = useCallback(
-    async (tenant: string, issue: (signal: AbortSignal) => Promise<TenantSession>, method: 'local' | 'email' | 'password' = 'local') => {
+    async (
+      tenant: string,
+      issue: (signal: AbortSignal) => Promise<TenantSession>,
+      method: 'local' | 'email' | 'password' = 'local',
+    ) => {
       const id = stop();
       const controller = new AbortController();
       request.current = controller;
@@ -359,11 +490,11 @@ function SessionOwner({ children, area }: { children: ReactNode; area: Workspace
                 ? method === 'password'
                   ? 'Unable to sign in. Check your email and password, or use Forgot password.'
                   : method === 'email'
-                  ? 'The verification code is invalid, expired or already used. Request a new code if needed.'
-                  : 'Unable to connect. Check your local access key, then try again.'
+                    ? 'The verification code is invalid, expired or already used. Request a new code if needed.'
+                    : 'Unable to connect. Check your local access key, then try again.'
                 : failure instanceof AccessApiError && failure.status === 429
                   ? 'Too many attempts. Wait a minute before trying again.'
-                : 'Workspace verification could not be completed. Check the connection and try again.',
+                  : 'Workspace verification could not be completed. Check the connection and try again.',
         });
       } finally {
         // Revoke a session issued for a cancelled, denied or superseded attempt.
@@ -377,41 +508,83 @@ function SessionOwner({ children, area }: { children: ReactNode; area: Workspace
     },
     [stop, publish],
   );
-  const connect = useCallback((tenant: string, key: string) =>
-    connectUsing(tenant, (signal) => establishSession(tenant, key, signal)), [connectUsing]);
-  const connectPassword = useCallback((tenant: string, email: string, password: string) => connectUsing(tenant, signal => registrationRequest<TenantSession>('/sign-in', { tenantId: tenant, email, password }, signal), 'password'), [connectUsing]);
-  const connectPersonaPassword = useCallback((tenant: string, email: string, password: string) =>
-    connectUsing(tenant, async signal => {
-      const response = await fetch('/identity-api/local/v1/persona-credentials/sign-in', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', ...sessionClientHeaders() },
-        body: JSON.stringify({ tenantId: tenant, email, password }), cache: 'no-store',
-        redirect: 'error', signal,
-      });
-      if (!response.ok) throw new AccessApiError(response.status, 'PERSONA_SIGN_IN_FAILED');
-      return await response.json() as TenantSession;
-    }, 'password'), [connectUsing]);
-  const connectEmail = useCallback((tenant: string, challengeId: string, code: string) =>
-    connectUsing(tenant, (signal) => confirmCustomerEmailCode(tenant, challengeId, code, signal), 'email'), [connectUsing]);
-  const selectWorkspace = useCallback(async (selected: WorkspaceArea) => {
-    const current = candidate.current;
-    const workspace = state.workspaces?.find(item => item.area === selected);
-    if (!current || !workspace || !validSession(current, current.tenantId))
-      throw new AccessApiError(403, 'WORKSPACE_NOT_AUTHORIZED');
-    const id = epoch.current;
-    const controller = request.current ?? new AbortController();
-    request.current = controller;
-    setState(previous => ({ ...previous, status: 'verifying', message: '' }));
-    try {
-      const authorization = await verify(current, selected, controller.signal);
-      publish(current, authorization, state.workspaces ?? [], id);
-    } catch (failure) {
-      if (mounted.current && id === epoch.current)
-        setState(previous => ({ ...previous, status: 'choosing', authorization: null,
-          message: failure instanceof AccessApiError && failure.status === 403
-            ? 'That workspace is no longer authorized.' : 'Workspace verification could not be completed.' }));
-      throw failure;
-    }
-  }, [publish, state.workspaces]);
+  const connect = useCallback(
+    (tenant: string, key: string) =>
+      connectUsing(tenant, (signal) => establishSession(tenant, key, signal)),
+    [connectUsing],
+  );
+  const connectPassword = useCallback(
+    (tenant: string, email: string, password: string) =>
+      connectUsing(
+        tenant,
+        (signal) =>
+          registrationRequest<TenantSession>(
+            '/sign-in',
+            { tenantId: tenant, email, password },
+            signal,
+          ),
+        'password',
+      ),
+    [connectUsing],
+  );
+  const connectPersonaPassword = useCallback(
+    (tenant: string, email: string, password: string) =>
+      connectUsing(
+        tenant,
+        async (signal) => {
+          const response = await fetch('/identity-api/local/v1/persona-credentials/sign-in', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...sessionClientHeaders() },
+            body: JSON.stringify({ tenantId: tenant, email, password }),
+            cache: 'no-store',
+            redirect: 'error',
+            signal,
+          });
+          if (!response.ok) throw new AccessApiError(response.status, 'PERSONA_SIGN_IN_FAILED');
+          return (await response.json()) as TenantSession;
+        },
+        'password',
+      ),
+    [connectUsing],
+  );
+  const connectEmail = useCallback(
+    (tenant: string, challengeId: string, code: string) =>
+      connectUsing(
+        tenant,
+        (signal) => confirmCustomerEmailCode(tenant, challengeId, code, signal),
+        'email',
+      ),
+    [connectUsing],
+  );
+  const selectWorkspace = useCallback(
+    async (selected: WorkspaceArea) => {
+      const current = candidate.current;
+      const workspace = state.workspaces?.find((item) => item.area === selected);
+      if (!current || !workspace || !validSession(current, current.tenantId))
+        throw new AccessApiError(403, 'WORKSPACE_NOT_AUTHORIZED');
+      const id = epoch.current;
+      const controller = request.current ?? new AbortController();
+      request.current = controller;
+      setState((previous) => ({ ...previous, status: 'verifying', message: '' }));
+      try {
+        const authorization = await verify(current, selected, controller.signal);
+        publish(current, authorization, state.workspaces ?? [], id);
+      } catch (failure) {
+        if (mounted.current && id === epoch.current)
+          setState((previous) => ({
+            ...previous,
+            status: 'choosing',
+            authorization: null,
+            message:
+              failure instanceof AccessApiError && failure.status === 403
+                ? 'That workspace is no longer authorized.'
+                : 'Workspace verification could not be completed.',
+          }));
+        throw failure;
+      }
+    },
+    [publish, state.workspaces],
+  );
   const refreshContext = useCallback(async () => {
     const current = candidate.current;
     const signal = request.current?.signal;
@@ -421,12 +594,17 @@ function SessionOwner({ children, area }: { children: ReactNode; area: Workspace
     try {
       const activeArea = state.authorization?.area ?? area;
       const authorization = await verify(current, activeArea, signal);
-      if (id !== epoch.current || !mounted.current) throw new AccessApiError(401, 'SESSION_CHANGED');
-      productContextMemory.current = authorization.area === 'product' ? authorization.context : null;
-      setState(previous => ({ ...previous, authorization }));
+      if (id !== epoch.current || !mounted.current)
+        throw new AccessApiError(401, 'SESSION_CHANGED');
+      productContextMemory.current =
+        authorization.area === 'product' ? authorization.context : null;
+      setState((previous) => ({ ...previous, authorization }));
     } catch (failure) {
       if (id === epoch.current && mounted.current)
-        leave('Your workspace could not be verified. Reconnect before continuing.', failure instanceof AccessApiError && failure.status === 503);
+        leave(
+          'Your workspace could not be verified. Reconnect before continuing.',
+          failure instanceof AccessApiError && failure.status === 503,
+        );
       throw failure;
     }
   }, [area, leave, state.authorization?.area]);
@@ -522,7 +700,20 @@ function SessionOwner({ children, area }: { children: ReactNode; area: Workspace
     };
   }, [state.session, leave, retry]);
   return (
-    <Context.Provider value={{ ...state, connect, connectEmail, connectPassword, connectPersonaPassword, refreshContext, selectWorkspace, retry, signOut, cancel }}>
+    <Context.Provider
+      value={{
+        ...state,
+        connect,
+        connectEmail,
+        connectPassword,
+        connectPersonaPassword,
+        refreshContext,
+        selectWorkspace,
+        retry,
+        signOut,
+        cancel,
+      }}
+    >
       {children}
     </Context.Provider>
   );

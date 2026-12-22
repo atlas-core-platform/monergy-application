@@ -14,16 +14,34 @@ afterEach(() => {
 });
 
 function mount(status = 200) {
-  const request = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>((url) => Promise.resolve(new Response(
-    JSON.stringify(url.endsWith('/entry-api/local/v1/context')
-      ? { kind: 'tenant', tenantId: 'T001', displayName: 'Reference organization' }
-      : status === 200 ? { activated: true } : { error: 'WELCOME_LINK_INVALID' }),
-    { status: url.endsWith('/entry-api/local/v1/context') ? 200 : status, headers: { 'Content-Type': 'application/json' } },
-  )));
+  const request = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>((url) =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify(
+          url.endsWith('/entry-api/local/v1/context')
+            ? { kind: 'tenant', tenantId: 'T001', displayName: 'Reference organization' }
+            : status === 200
+              ? { activated: true }
+              : { error: 'WELCOME_LINK_INVALID' },
+        ),
+        {
+          status: url.endsWith('/entry-api/local/v1/context') ? 200 : status,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
+    ),
+  );
   vi.stubGlobal('fetch', request);
-  window.history.replaceState(null, '',
-    '/welcome#tenant=T001&ticket=' + 'a'.repeat(64) + '&return=%2Fadvisor');
-  render(<FoundationProvider appearance="midnight"><PersonaWelcomeEntry /></FoundationProvider>);
+  window.history.replaceState(
+    null,
+    '',
+    '/welcome#tenant=T001&ticket=' + 'a'.repeat(64) + '&return=%2Fadvisor',
+  );
+  render(
+    <FoundationProvider appearance="midnight">
+      <PersonaWelcomeEntry />
+    </FoundationProvider>,
+  );
   return request;
 }
 
@@ -43,7 +61,9 @@ it('clears the ticket from the URL, sets a password, and requires a separate nor
   expect(request).toHaveBeenCalledTimes(2);
   const options = request.mock.calls[1]?.[1];
   expect(JSON.parse(typeof options?.body === 'string' ? options.body : '')).toEqual({
-    tenantId: 'T001', ticket: 'a'.repeat(64), password,
+    tenantId: 'T001',
+    ticket: 'a'.repeat(64),
+    password,
   });
 });
 
@@ -61,17 +81,22 @@ it('shows a safe message when a ticket is expired or replayed', async () => {
 
 it('uses the protected recovery owner without exposing the replacement password', async () => {
   const request = mount();
-  window.location.hash = 'tenant=T001&ticket=' + 'b'.repeat(64) + '&return=%2Fadvisor&mode=recovery';
+  window.location.hash =
+    'tenant=T001&ticket=' + 'b'.repeat(64) + '&return=%2Fadvisor&mode=recovery';
   await waitFor(() => expect(screen.getByText(/Choose a new password/)).toBeVisible());
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Password (15–128 characters)'), password);
   await user.type(screen.getByLabelText('Confirm password'), password);
   await user.click(screen.getByRole('button', { name: 'Set password' }));
-  await waitFor(() => { expect(request).toHaveBeenCalled(); });
+  await waitFor(() => {
+    expect(request).toHaveBeenCalled();
+  });
   const call = request.mock.calls.at(-1);
   expect(call?.[0]).toBe('/identity-api/local/v1/persona-credentials/tester/recovery/confirm');
   expect(JSON.parse(typeof call?.[1]?.body === 'string' ? call[1].body : '')).toEqual({
-    tenantId: 'T001', ticket: 'b'.repeat(64), newPassword: password,
+    tenantId: 'T001',
+    ticket: 'b'.repeat(64),
+    newPassword: password,
     operationId: expect.stringMatching(/^[0-9a-f]{32}$/),
   });
   expect(window.location.hash).toBe('');
@@ -80,24 +105,45 @@ it('uses the protected recovery owner without exposing the replacement password'
 it('reconciles a committed recovery after the first acknowledgement is lost', async () => {
   let confirmations = 0;
   const request = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>((url) => {
-    if (url.endsWith('/entry-api/local/v1/context')) return Promise.resolve(new Response(JSON.stringify(
-      { kind: 'tenant', tenantId: 'T001', displayName: 'Reference organization' }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    if (url.endsWith('/entry-api/local/v1/context'))
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            kind: 'tenant',
+            tenantId: 'T001',
+            displayName: 'Reference organization',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
     confirmations++;
     if (confirmations === 1) return Promise.reject(new TypeError('lost acknowledgement'));
-    return Promise.resolve(new Response(JSON.stringify({ recovered: true }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    return Promise.resolve(
+      new Response(JSON.stringify({ recovered: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
   });
   vi.stubGlobal('fetch', request);
-  window.history.replaceState(null, '', '/welcome#tenant=T001&ticket=' + 'c'.repeat(64) +
-    '&return=%2Fadvisor&mode=recovery');
-  render(<FoundationProvider appearance="midnight"><PersonaWelcomeEntry /></FoundationProvider>);
+  window.history.replaceState(
+    null,
+    '',
+    '/welcome#tenant=T001&ticket=' + 'c'.repeat(64) + '&return=%2Fadvisor&mode=recovery',
+  );
+  render(
+    <FoundationProvider appearance="midnight">
+      <PersonaWelcomeEntry />
+    </FoundationProvider>,
+  );
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText('Password (15–128 characters)'), password);
   await user.type(screen.getByLabelText('Confirm password'), password);
   await user.click(screen.getByRole('button', { name: 'Set password' }));
   expect(await screen.findByText('Your account is ready. Continue to sign in.')).toBeVisible();
-  const confirmationsSent = request.mock.calls.filter(([url]) => url.endsWith('/tester/recovery/confirm'));
+  const confirmationsSent = request.mock.calls.filter(([url]) =>
+    url.endsWith('/tester/recovery/confirm'),
+  );
   expect(confirmationsSent).toHaveLength(2);
   expect(confirmationsSent[0]?.[1]?.body).toBe(confirmationsSent[1]?.[1]?.body);
 });

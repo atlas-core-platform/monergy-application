@@ -17,7 +17,8 @@ export default defineConfig({
   },
   webServer: {
     // Do not reuse the normal Docker UAT server or an old dist directory.
-    command: 'pnpm --filter @monergy/customer-web exec vite build && pnpm --filter @monergy/customer-web preview --host 127.0.0.1 --port 4175 --strictPort',
+    command:
+      'pnpm --filter @monergy/customer-web exec vite build && pnpm --filter @monergy/customer-web preview --host 127.0.0.1 --port 4175 --strictPort',
     port: 4175,
     timeout: 180_000,
     reuseExistingServer: false,

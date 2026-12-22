@@ -906,7 +906,11 @@ export function AccessEditor({
                         }))}
                     />
                   </Form.Item>
-                  <Form.Item name="capabilityId" label="Allowed action" rules={[{ required: true }]}>
+                  <Form.Item
+                    name="capabilityId"
+                    label="Allowed action"
+                    rules={[{ required: true }]}
+                  >
                     <Select
                       showSearch={{ optionFilterProp: 'label' }}
                       onChange={() => {

@@ -117,13 +117,18 @@ it('shows a source-connected Financial Passport without inventing financial scor
   mount(api);
 
   expect(await screen.findByRole('heading', { name: 'Your financial overview' })).toBeVisible();
-  expect(screen.getByRole('link', { name: /Open Action Centre/ })).toHaveAttribute('href', '/actions');
+  expect(screen.getByRole('link', { name: /Open Action Centre/ })).toHaveAttribute(
+    'href',
+    '/actions',
+  );
   expect(screen.getByText('Trusted information')).toBeVisible();
   expect(screen.getByText('Income items')).toBeVisible();
   expect(screen.getByText('Expense items')).toBeVisible();
   expect(screen.getByText('Loan information items')).toBeVisible();
   expect(screen.getByText(/Asset source figures/)).toBeVisible();
-  expect(screen.getByRole('link', { name: /View Loan information financial information/ })).toHaveAttribute('href', '/finances?type=LOAN');
+  expect(
+    screen.getByRole('link', { name: /View Loan information financial information/ }),
+  ).toHaveAttribute('href', '/finances?type=LOAN');
   expect(screen.getByText('Employment income')).toBeVisible();
   expect(screen.getByText('income-statement.txt')).toBeVisible();
   expect(screen.getByText('Employment income').closest('a')).toHaveAttribute(
@@ -134,23 +139,25 @@ it('shows a source-connected Financial Passport without inventing financial scor
   expect(screen.getByText(/2 of 7 currently supported categories represented/)).toBeVisible();
   expect(screen.getByText('Last trusted update 15 Oct 2026')).toBeVisible();
   const coverage = screen.getByLabelText('Financial Passport current coverage');
-  expect(within(coverage).getByRole('link', { name: 'View Income financial information' })).toHaveAttribute(
-    'href',
-    '/finances?type=INCOME',
-  );
-  expect(within(coverage).getByRole('link', { name: 'View Income financial information' })).toHaveTextContent(
-    '1 trusted item',
-  );
-  expect(within(coverage).getByRole('link', { name: 'View Expenses financial information' })).toHaveAttribute(
-    'href',
-    '/finances?type=EXPENSE',
-  );
-  expect(within(coverage).getByRole('link', { name: 'View Expenses financial information' })).toHaveTextContent(
-    '1 trusted item',
-  );
   expect(
-    screen.getByText(/Coverage is limited to Income, Expense, Loan, Asset, Investment, Insurance and Tax source facts/),
+    within(coverage).getByRole('link', { name: 'View Income financial information' }),
+  ).toHaveAttribute('href', '/finances?type=INCOME');
+  expect(
+    within(coverage).getByRole('link', { name: 'View Income financial information' }),
+  ).toHaveTextContent('1 trusted item');
+  expect(
+    within(coverage).getByRole('link', { name: 'View Expenses financial information' }),
+  ).toHaveAttribute('href', '/finances?type=EXPENSE');
+  expect(
+    within(coverage).getByRole('link', { name: 'View Expenses financial information' }),
+  ).toHaveTextContent('1 trusted item');
+  expect(
+    screen.getByText(
+      /Coverage is limited to Income, Expense, Loan, Asset, Investment, Insurance and Tax source facts/,
+    ),
   ).toBeVisible();
-  expect(screen.queryByRole('heading', { name: /financial health score/i })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('heading', { name: /financial health score/i }),
+  ).not.toBeInTheDocument();
   expect(screen.queryByText(/recommendation/i)).not.toBeInTheDocument();
 });

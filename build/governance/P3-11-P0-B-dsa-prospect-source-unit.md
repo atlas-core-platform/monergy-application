@@ -28,7 +28,7 @@ Test cases cover DSA role and context denial, invalid input, contact-purpose gat
 
 ## Relationship to other work
 
-- PR #275 is the separate P0-A admin-owned *existing People identity* Customer linking journey.
+- PR #275 is the separate P0-A admin-owned _existing People identity_ Customer linking journey.
 - PR #277 is UI first-use guidance only.
 - Issue #278 tracks P0-B and issue #279 tracks the dependent P1-C handoff.
 - Issue #276 remains deferred repository-wide formatting debt. No quality or security gate is disabled by this unit.

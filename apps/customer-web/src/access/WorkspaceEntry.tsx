@@ -17,7 +17,19 @@ export function WorkspaceEntry({
   children: ReactNode;
   area?: PersonaArea;
 }) {
-  const { status, session, message, workspaces = [], connect, connectEmail, connectPassword, connectPersonaPassword, selectWorkspace, retry, cancel } = useWorkspaceSession();
+  const {
+    status,
+    session,
+    message,
+    workspaces = [],
+    connect,
+    connectEmail,
+    connectPassword,
+    connectPersonaPassword,
+    selectWorkspace,
+    retry,
+    cancel,
+  } = useWorkspaceSession();
   const [form] = Form.useForm<{ key: string }>();
   const [entry, setEntry] = useState<{ tenantId: string; displayName: string } | null>(null);
   const [emailAvailable, setEmailAvailable] = useState(false);
@@ -27,54 +39,115 @@ export function WorkspaceEntry({
   const [personaActivation, setPersonaActivation] = useState<'email' | 'tester-link'>('email');
   // Existing provisioned identities use the common credential entry.
   // Customer self-registration remains an explicit separate choice.
-  const personaEntry = method === 'persona' ||
-    method === 'auto' && personaAvailable === true;
-  const registrationEntry = area === 'product' &&
-    (method === 'password' || method === 'auto' &&
-      personaAvailable !== true && registrationAvailable === true);
+  const personaEntry = method === 'persona' || (method === 'auto' && personaAvailable === true);
+  const registrationEntry =
+    area === 'product' &&
+    (method === 'password' ||
+      (method === 'auto' && personaAvailable !== true && registrationAvailable === true));
   const emailEntry = method === 'email';
-  const loadingMethods = method === 'auto' &&
-    (entry === null || personaAvailable === null || area === 'product' && registrationAvailable === null);
+  const loadingMethods =
+    method === 'auto' &&
+    (entry === null ||
+      personaAvailable === null ||
+      (area === 'product' && registrationAvailable === null));
   useEffect(() => {
     const controller = new AbortController();
-    void fetch('/entry-api/local/v1/context', { cache: 'no-store', redirect: 'error', signal: controller.signal })
-      .then(async response => {
-        const value = response.ok ? await response.json() as { kind?: unknown; tenantId?: unknown; displayName?: unknown } : null;
-        if (!controller.signal.aborted && value?.kind === 'tenant' && typeof value.tenantId === 'string' &&
-            typeof value.displayName === 'string')
+    void fetch('/entry-api/local/v1/context', {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const value = response.ok
+          ? ((await response.json()) as {
+              kind?: unknown;
+              tenantId?: unknown;
+              displayName?: unknown;
+            })
+          : null;
+        if (
+          !controller.signal.aborted &&
+          value?.kind === 'tenant' &&
+          typeof value.tenantId === 'string' &&
+          typeof value.displayName === 'string'
+        )
           setEntry({ tenantId: value.tenantId, displayName: value.displayName });
-      }).catch(() => undefined);
-    return () => { controller.abort(); };
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+    };
   }, []);
   useEffect(() => {
     if (!connectPersonaPassword) return;
     const controller = new AbortController();
     void fetch('/identity-api/local/v1/persona-credentials', {
-      cache: 'no-store', redirect: 'error', signal: controller.signal,
-    }).then(async response => {
-      const value: unknown = response.ok ? await response.json() : null;
-      if (!controller.signal.aborted) {
-        setPersonaAvailable(!!value && typeof value === 'object' && 'enabled' in value && value.enabled === true);
-        setPersonaActivation(!!value && typeof value === 'object' && 'activation' in value &&
-          value.activation === 'tester-link' ? 'tester-link' : 'email');
-      }
-    }).catch(() => {
-      if (!controller.signal.aborted) setPersonaAvailable(false);
-    });
-    return () => { controller.abort(); };
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const value: unknown = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) {
+          setPersonaAvailable(
+            !!value && typeof value === 'object' && 'enabled' in value && value.enabled === true,
+          );
+          setPersonaActivation(
+            !!value &&
+              typeof value === 'object' &&
+              'activation' in value &&
+              value.activation === 'tester-link'
+              ? 'tester-link'
+              : 'email',
+          );
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPersonaAvailable(false);
+      });
+    return () => {
+      controller.abort();
+    };
   }, [connectPersonaPassword]);
-  useEffect(() => { if (area !== 'product' || !connectPassword) return; const controller = new AbortController(); void fetch('/identity-api/local/v1/customer-registration', { cache: 'no-store', redirect: 'error', signal: controller.signal }).then(async r => { const v: unknown = r.ok ? await r.json() : null; if (!controller.signal.aborted) setRegistrationAvailable(!!v && typeof v === 'object' && 'enabled' in v && v.enabled === true); }).catch(() => { if (!controller.signal.aborted) setRegistrationAvailable(false); }); return () => { controller.abort(); }; }, [area, connectPassword]);
+  useEffect(() => {
+    if (area !== 'product' || !connectPassword) return;
+    const controller = new AbortController();
+    void fetch('/identity-api/local/v1/customer-registration', {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        const v: unknown = r.ok ? await r.json() : null;
+        if (!controller.signal.aborted)
+          setRegistrationAvailable(
+            !!v && typeof v === 'object' && 'enabled' in v && v.enabled === true,
+          );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRegistrationAvailable(false);
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [area, connectPassword]);
   useEffect(() => {
     if (area !== 'product' || !connectEmail) return;
     const controller = new AbortController();
     void fetch('/identity-api/local/v1/customer-email-access', {
-      cache: 'no-store', redirect: 'error', signal: controller.signal,
-    }).then(async (response) => {
-      const value: unknown = response.ok ? await response.json() : null;
-      if (!controller.signal.aborted && value && typeof value === 'object' && 'enabled' in value)
-        setEmailAvailable(value.enabled === true);
-    }).catch(() => undefined);
-    return () => { controller.abort(); };
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const value: unknown = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted && value && typeof value === 'object' && 'enabled' in value)
+          setEmailAvailable(value.enabled === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+    };
   }, [area, connectEmail]);
   if (status === 'authorized' && session) return children;
   const busy = status === 'connecting' || status === 'verifying';
@@ -101,9 +174,7 @@ export function WorkspaceEntry({
           <p>{copy.introduction}</p>
           <div className="access-public-assurance">
             <WorkspaceIcon name="shield" size={18} />
-            <span>
-              {copy.assurance}
-            </span>
+            <span>{copy.assurance}</span>
           </div>
         </section>
         <section className="access-connect-card" aria-labelledby="access-connect-title">
@@ -111,8 +182,14 @@ export function WorkspaceEntry({
             <WorkspaceIcon name="shield" size={20} />
           </span>
           <h2 id="access-connect-title">Connect to your workspace</h2>
-          {entry && <p><strong>{entry.displayName}</strong></p>}
-          {!loadingMethods && !registrationEntry && !personaEntry && !emailEntry && <p>Enter the local key provided by your administrator.</p>}
+          {entry && (
+            <p>
+              <strong>{entry.displayName}</strong>
+            </p>
+          )}
+          {!loadingMethods && !registrationEntry && !personaEntry && !emailEntry && (
+            <p>Enter the local key provided by your administrator.</p>
+          )}
           {message && (
             <Alert
               showIcon
@@ -125,15 +202,25 @@ export function WorkspaceEntry({
             <section aria-labelledby="workspace-chooser-title">
               <h3 id="workspace-chooser-title">Choose workspace</h3>
               <p>Only workspaces currently authorized for this identity are shown.</p>
-              {workspaces.map(workspace => <Button key={workspace.area} block type="primary"
-                onClick={() => { void selectWorkspace?.(workspace.area); }}>{workspace.label}</Button>)}
-              <Button block type="text" onClick={cancel}>Sign out</Button>
+              {workspaces.map((workspace) => (
+                <Button
+                  key={workspace.area}
+                  block
+                  type="primary"
+                  onClick={() => {
+                    void selectWorkspace?.(workspace.area);
+                  }}
+                >
+                  {workspace.label}
+                </Button>
+              ))}
+              <Button block type="text" onClick={cancel}>
+                Sign out
+              </Button>
             </section>
           ) : status === 'disconnected' ? (
             <>
-              <p>
-                {copy.workspaceName} is paused. Sign in again to continue.
-              </p>
+              <p>{copy.workspaceName} is paused. Sign in again to continue.</p>
               <Button
                 type="primary"
                 block
@@ -150,19 +237,67 @@ export function WorkspaceEntry({
           ) : loadingMethods ? (
             <>
               <p role="status">Checking available sign-in methods…</p>
-              <Button block type="text" onClick={() => { setMethod('local'); }}>
+              <Button
+                block
+                type="text"
+                onClick={() => {
+                  setMethod('local');
+                }}
+              >
                 Use a local test key
               </Button>
             </>
           ) : registrationEntry && connectPassword && entry ? (
-            <CustomerRegistrationEntry busy={busy} tenantId={entry.tenantId} onSignIn={connectPassword} onCancel={() => { cancel(); setMethod('local'); }} />
+            <CustomerRegistrationEntry
+              busy={busy}
+              tenantId={entry.tenantId}
+              onSignIn={connectPassword}
+              onCancel={() => {
+                cancel();
+                setMethod('local');
+              }}
+            />
           ) : personaEntry && connectPersonaPassword && entry ? (
-            <PersonaCredentialEntry busy={busy} tenantId={entry.tenantId} organizationName={entry.displayName} onSignIn={connectPersonaPassword}
+            <PersonaCredentialEntry
+              busy={busy}
+              tenantId={entry.tenantId}
+              organizationName={entry.displayName}
+              onSignIn={connectPersonaPassword}
               activationMode={personaActivation}
-              returnPath={area === 'administration' ? '/access' : area === 'advisor' ? '/advisor' : area === 'dsa' ? '/dsa' : area === 'lender' ? '/lender' : area === 'financial-professional' ? '/financial-professional' : area === 'property-valuer' ? '/property-valuer' : area === 'legal-advisor' ? '/legal-advisor' : area === 'operations-support' ? '/operations-support' : '/'}
-              onCancel={() => { cancel(); setMethod('local'); }} />
+              returnPath={
+                area === 'administration'
+                  ? '/access'
+                  : area === 'advisor'
+                    ? '/advisor'
+                    : area === 'dsa'
+                      ? '/dsa'
+                      : area === 'lender'
+                        ? '/lender'
+                        : area === 'financial-professional'
+                          ? '/financial-professional'
+                          : area === 'property-valuer'
+                            ? '/property-valuer'
+                            : area === 'legal-advisor'
+                              ? '/legal-advisor'
+                              : area === 'operations-support'
+                                ? '/operations-support'
+                                : '/'
+              }
+              onCancel={() => {
+                cancel();
+                setMethod('local');
+              }}
+            />
           ) : emailEntry && connectEmail && entry ? (
-            <CustomerEmailEntry busy={busy} tenantId={entry.tenantId} onVerify={connectEmail} onCancel={() => { cancel(); setMethod('local'); }} />
+            <CustomerEmailEntry
+              busy={busy}
+              tenantId={entry.tenantId}
+              onVerify={connectEmail}
+              onCancel={() => {
+                cancel();
+                setMethod('local');
+              }}
+            />
           ) : (
             <Form
               form={form}
@@ -207,18 +342,67 @@ export function WorkspaceEntry({
               )}
             </Form>
           )}
-          {!registrationEntry && registrationAvailable === true && area === 'product' && status !== 'disconnected' &&
-            <Button block type="link" disabled={busy} onClick={() => { cancel(); setMethod('password'); }}>Sign in or create an account</Button>}
-          {!personaEntry && personaAvailable === true && status !== 'disconnected' &&
-            <Button block type="link" disabled={busy} onClick={() => { cancel(); setMethod('persona'); }}>Sign in with an activated account</Button>}
-          {!emailEntry && emailAvailable && area === 'product' && status !== 'disconnected' &&
-            <Button block type="link" disabled={busy} onClick={() => { cancel(); setMethod('email'); }}>Use an email code</Button>}
-          {(registrationEntry || personaEntry || emailEntry) && status !== 'disconnected' &&
-            <Button block type="link" disabled={busy} onClick={() => { cancel(); setMethod('local'); }}>Use a local test key</Button>}
-          {!loadingMethods && !registrationEntry && !personaEntry && !emailEntry && <p className="access-connect-footnote">
-            Your key is cleared after use. Test-environment keys do not configure production
-            sign-in.
-          </p>}
+          {!registrationEntry &&
+            registrationAvailable === true &&
+            area === 'product' &&
+            status !== 'disconnected' && (
+              <Button
+                block
+                type="link"
+                disabled={busy}
+                onClick={() => {
+                  cancel();
+                  setMethod('password');
+                }}
+              >
+                Sign in or create an account
+              </Button>
+            )}
+          {!personaEntry && personaAvailable === true && status !== 'disconnected' && (
+            <Button
+              block
+              type="link"
+              disabled={busy}
+              onClick={() => {
+                cancel();
+                setMethod('persona');
+              }}
+            >
+              Sign in with an activated account
+            </Button>
+          )}
+          {!emailEntry && emailAvailable && area === 'product' && status !== 'disconnected' && (
+            <Button
+              block
+              type="link"
+              disabled={busy}
+              onClick={() => {
+                cancel();
+                setMethod('email');
+              }}
+            >
+              Use an email code
+            </Button>
+          )}
+          {(registrationEntry || personaEntry || emailEntry) && status !== 'disconnected' && (
+            <Button
+              block
+              type="link"
+              disabled={busy}
+              onClick={() => {
+                cancel();
+                setMethod('local');
+              }}
+            >
+              Use a local test key
+            </Button>
+          )}
+          {!loadingMethods && !registrationEntry && !personaEntry && !emailEntry && (
+            <p className="access-connect-footnote">
+              Your key is cleared after use. Test-environment keys do not configure production
+              sign-in.
+            </p>
+          )}
         </section>
       </main>
       <footer className="access-public-footer">

@@ -6,6 +6,7 @@
 **Business result:** an authenticated owning Customer may explicitly revoke exactly one recorded, unexpired customer-advice consent grant through the existing Consent Service owner.
 
 ## Boundaries
+
 - Existing Consent Service: `DELETE /local/v1/consents/customers/{customerId}/grants/{grantId}`, with `requestId` and current `expectedVersion`. Owner resolves current session/tenant/customer; provider work is not involved.
 - Frontend: `/consent` customer page only. A grant's technical recipient and grant references are shown prominently before the destructive action. Recipient **name is unavailable**; the customer must positively recognize those exact references before enabling the confirmation. No unrecognized recipient should be revoked by guessing.
 - Optimistic concurrency: use freshly loaded Consent revision; a conflicting concurrent grant/revoke fails closed. No auto-repeat mutation.
@@ -15,6 +16,7 @@
 - Consent grants do not create business roles, tenant-wide access, live provider connections or authorization bypasses. Source facts remain separate from Financial Profile truth.
 
 ## Exact tests and evidence
+
 - Button unavailable before recognition; cancel never mutates.
 - Confirm uses exact grantId, customerId, recipient and currently shown expectedVersion with new 32-character idempotency request key.
 - Matched receipt triggers owner reload; display Revoked only after confirmed owner state.
@@ -25,6 +27,7 @@
 - The System Expert must show consent GET vs DELETE in How It Works/How Things Connect, retain the current owner and version dependency, and distinguish T1-21 candidate source from accepted T1-20 source.
 
 ## Explicitly separate subsequent scope
+
 Recipient-name resolution using approved owner information; customer grant/edit workflow; external provider authorization/disconnect; production identity/provider/cloud/retention policy decisions (OD-09 etc). This unit makes no claims about them.
 
 **Definition of done:** focused UI+API tests, live local owner-backed verification, accurate Expert source-matched synchronization, and traceability before acceptance. Source merging alone is not product acceptance.
