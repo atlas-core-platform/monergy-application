@@ -322,18 +322,15 @@ jobs:
         run: |
           ./build/local/Invoke-MonergyLocal.ps1 -Action Prepare
           ./build/local/Test-MonergyLocalPreparedIdentity.ps1
-      - name: Install Chromium for real D11 browser evidence
-        shell: bash
-        run: pnpm exec playwright install --with-deps chromium
+      # The retired demo UI is not the authenticated product reporting route.
+      # Current browser coverage is in the universal BrowserTest; real owner
+      # persistence, export and recovery remain mandatory below.
       - name: Start seed and verify the clean D11 profile
         shell: pwsh
         run: |
           ./build/local/Invoke-MonergyLocal.ps1 -Action Start
           ./build/local/Invoke-MonergyLocal.ps1 -Action Seed
           ./build/local/Invoke-MonergyLocal.ps1 -Action Verify
-      - name: Run persisted-reporting browser flow
-        shell: bash
-        run: pnpm exec playwright test --config build/local/playwright.d11.config.ts
       - name: Verify restart outage timeout and lost-acknowledgement recovery
         shell: pwsh
         run: ./build/local/Invoke-D11RuntimeEvidence.ps1
@@ -357,9 +354,6 @@ jobs:
             .artifacts/d11/remediation-r2/linux/*.json
             .artifacts/d11/hosted/controller-status.json
             .artifacts/d11/persisted-reporting/verification-latest.json
-            .artifacts/d11/playwright/results.json
-            .artifacts/d11/playwright/test-results/**/trace.zip
-            .artifacts/d11/playwright/test-results/**/*.png
           if-no-files-found: warn
           retention-days: 14
 
@@ -527,6 +521,9 @@ jobs:
         shell: bash
         run: |
           export MONERGY_UAT_DISPOSABLE="$(python -c "import json; print(json.load(open('.artifacts/uat/ci/profile.json'))['instanceId'])")"
+          export MONERGY_UAT_PLATFORM_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$MONERGY_UAT_PLATFORM_PASSWORD"
+          printf '%s\n' "MONERGY_UAT_PLATFORM_PASSWORD=$MONERGY_UAT_PLATFORM_PASSWORD" >> "$GITHUB_ENV"
           python build/uat/verify-uat.py
           python build/uat/verify-onboarding.py
       - name: Install pinned browser toolchain

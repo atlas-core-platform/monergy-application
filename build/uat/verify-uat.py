@@ -8,6 +8,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 
 root = pathlib.Path(__file__).resolve().parents[2]
 folder = root / '.artifacts/uat/ci'
@@ -16,13 +17,19 @@ assert os.environ.get('MONERGY_UAT_DISPOSABLE') == profile['instanceId'], 'Expli
 base = 'http://127.0.0.1:' + str(profile['port'])
 checks = 0
 
-def call(path, method='GET', body=None, session=None, platform_session=None, headers=None, status=200):
+def call(path, method='GET', body=None, session=None, platform_session=None, headers=None, status=200, entry=None):
     global checks
     fields = {'Content-Type': 'application/json', **(headers or {})}
     if session:
         fields.update({'X-Monergy-Tenant': session['tenantId'], 'X-Monergy-Session': session['authenticationContextId']})
     if platform_session:
         fields.update({'X-Monergy-Platform-Session': platform_session['session']})
+    # Use loopback transport but the same trusted hostname as the browser.
+    if entry is None:
+        entry = ('127.0.0.1' if path.startswith('/health/') else
+                 'platform.localhost' if platform_session or (path.startswith('/platform-api/') and not session) else
+                 (session['tenantId'] if session else 'T001').lower() + '.localhost')
+    fields['Host'] = entry + ':' + str(profile['port'])
     request = urllib.request.Request(base + path, method=method, headers=fields,
         data=None if body is None else json.dumps(body).encode())
     try:
@@ -36,7 +43,7 @@ def call(path, method='GET', body=None, session=None, platform_session=None, hea
 
 def login(tenant='T001', actor='A900'):
     identity = next(item for item in profile['identities'] if item['tenantId'] == tenant and item['actorId'] == actor)
-    return call('/identity-api/local/v1/tenant-sessions', 'POST', {'tenantId': tenant}, headers={'X-Monergy-Reference-Authentication': identity['token']})
+    return call('/identity-api/local/v1/tenant-sessions', 'POST', {'tenantId': tenant}, headers={'X-Monergy-Reference-Authentication': identity['token']}, entry=tenant.lower() + '.localhost')
 
 def admin(path, method='GET', body=None, session=None, status=200):
     return call('/access-api/v1/administration/' + path, method, body, session or owner, status=status)
@@ -69,11 +76,20 @@ ready()
 # Direct links and browser reloads must receive the shell without broadening API routing.
 for path in ('/access', '/access/users', '/access/users/history', '/access/roles',
              '/access/permissions', '/access/groups', '/access/resources',
-             '/access/activity', '/access/sessions', '/operations', '/platform'):
-    with urllib.request.urlopen(base + path, timeout=15) as response:
+             '/access/activity', '/access/sessions'):
+    with urllib.request.urlopen(urllib.request.Request(base + path, headers={'Host': 't001.localhost:' + str(profile['port'])}), timeout=15) as response:
         assert response.status == 200 and response.headers.get('Content-Type', '').startswith('text/html'), path
         assert b'id="root"' in response.read(), path
         checks += 1
+for path in ('/operations', '/platform'):
+    with urllib.request.urlopen(urllib.request.Request(base + path, headers={'Host': 'platform.localhost:' + str(profile['port'])}), timeout=15) as response:
+        assert response.status == 200 and response.headers.get('Content-Type', '').startswith('text/html'), path
+        assert b'id="root"' in response.read(), path
+        checks += 1
+    call(path, entry='t001.localhost', status=404)
+call('/access', entry='platform.localhost', status=404)
+call('/access', entry='127.0.0.1', status=404)
+call('/access', entry='unregistered.localhost', status=404)
 for path in ('/access/not-a-page', '/operations/internal'):
     call(path, status=404)
 owner = login()
@@ -87,15 +103,33 @@ assert {item['resourceId'] for item in directory['items']} == {'reference-custom
 assert all(item['displayName'] and item['displayName'] != item['resourceId'] for item in directory['items'])
 assert {item['resourceId'] for item in call(directory_path, session=other)['items']} == {'other-customer', 'C002'}
 call(directory_path, session={**owner, 'tenantId': 'T002'}, status=401)
+assert call('/entry-api/local/v1/context', headers={'X-Monergy-Tenant': 'T002'}, entry='t001.localhost')['tenantId'] == 'T001'
 call('/uat-api/v1/resource-directory/document', session=owner, status=422)
 call('/platform-api/local/v1/topology', status=401)
-call('/platform-api/local/v1/topology', session=owner, status=403)
-platform = call('/platform-api/local/v1/sessions', 'POST', {'key': profile['platformAuthority']['token']})
+call('/platform-api/local/v1/topology', session=owner, status=404)
+call('/platform-api/local/v1/topology', session=owner, entry='platform.localhost', status=403)
+platform_email = 'a950.platform@example.test'
+platform_password = os.environ['MONERGY_UAT_PLATFORM_PASSWORD']
+assert len(platform_password) >= 15
+assert call('/platform-api/local/v1/credentials')['activated'] is False
+issued = call('/platform-api/local/v1/credentials/tester/welcome-link', 'POST', {'email': platform_email},
+              headers={'X-Monergy-Platform-Tester': profile['platformAuthority']['token']})
+ticket = urllib.parse.parse_qs(urllib.parse.urlsplit(issued['welcomePath']).query)['ticket'][0]
+activation = {'ticket': ticket, 'password': platform_password}
+call('/platform-api/local/v1/credentials/activation/confirm', 'POST', activation, status=204)
+call('/platform-api/local/v1/credentials/activation/confirm', 'POST', activation, status=401)
+platform = call('/platform-api/local/v1/sessions', 'POST', {'email': platform_email, 'password': platform_password})
 platform_context = call('/platform-api/local/v1/context', platform_session=platform)
 assert platform_context['actorId'] == 'A950' and platform_context['tenantAccess'] is False
+assert platform_context['customerDataAccess'] is False and platform_context['breakGlassAvailable'] is False
 services = call('/platform-api/local/v1/topology', platform_session=platform)['services']
 assert len(services) == 14 and all(item['available'] for item in services)
+if profile.get('onboarding'):
+    assert next(item for item in services if item['id'] == 'consent')['implementation'] == 'Durable local customer Consent, expiry and revocation'
 assert call('/platform-api/local/v1/readiness', platform_session=platform)['productionAccepted'] is False
+call(directory_path, platform_session=platform, entry='platform.localhost', status=404)
+call('/platform-api/local/v1/sessions/current', 'DELETE', platform_session=platform, status=204)
+call('/platform-api/local/v1/context', platform_session=platform, status=401)
 call('/internal/v1/tenant-sessions/validate', 'POST', {}, status=404)
 call('/reference/events/audit', 'POST', {}, status=404)
 call('/access-api/v1/administration/context', session={**owner, 'tenantId':'T002'}, status=401)
@@ -105,8 +139,11 @@ for actor in ('A100','A300'):
         admin('members','POST',{'expectedPolicyVersion':revision(),'actorId':actor})
 no_role = login(actor='A300')
 call(directory_path, session=no_role, status=403)
-for path in ('/identity-api/local/v1/administration/sessions','/audit-api/local/v1/administration/access-events','/platform-api/local/v1/topology'):
+for path in ('/identity-api/local/v1/administration/sessions','/audit-api/local/v1/administration/access-events'):
     call(path, session=no_role, status=403)
+call('/platform-api/local/v1/topology', session=no_role, status=404)
+# Restore the original customer membership after the destructive denial proof.
+original_member = next(row for row in admin('members')['items'] if row['actorId'] == 'A100')
 catalog = call('/access-api/v1/capabilities', session=owner)['capabilities']
 permission = admin('permissions','POST',{'expectedPolicyVersion':revision(),'code':'uat-all-boundaries','label':'Disposable UAT capabilities',
                   'grants':[{'capabilityId':item['capabilityId'],'scope':'Tenant'} for item in catalog]})
@@ -169,7 +206,10 @@ admin('members/A100','PUT',{'expectedPolicyVersion':revision(),'businessRoleId':
 call('/contracts/cid-042/v1','POST',contract(analyst),analyst,status=401)
 identity=next(item for item in profile['identities'] if item['tenantId']=='T001' and item['actorId']=='A100')
 call('/identity-api/local/v1/tenant-sessions','POST',{'tenantId':'T001'},headers={'X-Monergy-Reference-Authentication':identity['token']},status=401)
-# Keep the disposable administrator available for the browser acceptance journey.
+admin('members/A100','PUT',{'expectedPolicyVersion':revision(),'businessRoleId':original_member['businessRoleId'],
+                            'active':True,'tenantAdmin':False})
+assert login(actor='A100')['actorId'] == 'A100'
+# Keep the disposable administrator and original customer available for subsequent journeys.
 # All selected local compositions reject Production before binding their service ports.
 for service in services:
     result=subprocess.run(['docker','compose','--env-file',str(folder/'compose.env'),'-f',str(root/'build/uat/compose.yml'),
