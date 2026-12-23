@@ -66,17 +66,25 @@ function mount(api: AccessApi, records: ProductIncomeRecord[] = [earlier, later]
     </FoundationProvider>,
   );
 }
-async function choose(user: ReturnType<typeof userEvent.setup>, name: string, label: RegExp) {
-  await user.click(screen.getByRole('combobox', { name }));
+async function choose(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  label: RegExp,
+  scope: HTMLElement = document.body,
+) {
+  await user.click(within(scope).getByRole('combobox', { name }));
   const option = screen
     .getAllByText(label, { selector: '.ant-select-item-option-content' })
     .find((el) => !el.closest('.ant-select-dropdown-hidden'));
   if (!option) throw new Error('Missing income option');
   await user.click(option);
 }
-async function selectPair(user: ReturnType<typeof userEvent.setup>) {
-  await choose(user, 'Earlier saved income', /August pay/);
-  await choose(user, 'Later saved income', /September pay/);
+async function selectPair(
+  user: ReturnType<typeof userEvent.setup>,
+  scope: HTMLElement = document.body,
+) {
+  await choose(user, 'Earlier saved income', /August pay/, scope);
+  await choose(user, 'Later saved income', /September pay/, scope);
 }
 afterEach(() => {
   cleanup();
@@ -272,12 +280,20 @@ it('keeps the record-list bound explicit and enables comparison without update a
     </FoundationProvider>,
   );
   const user = userEvent.setup();
-  await screen.findByRole('region', { name: 'Compare income periods' });
+  const comparisonHeading = await screen.findByText('Compare income periods');
+  const comparison = comparisonHeading.closest('section');
+  if (!comparison) throw new Error('Missing income comparison region');
+  expect(comparison).toHaveAccessibleName('Compare income periods');
+  expect(comparison).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Add income record' })).not.toBeInTheDocument();
-  expect(screen.getByText(/The choices include the 200 most recently added records/)).toBeVisible();
-  await selectPair(user);
-  await user.click(screen.getByRole('button', { name: 'Compare selected income periods' }));
-  await screen.findByRole('region', { name: 'Income period comparison' });
+  expect(
+    within(comparison).getByText(/The choices include the 200 most recently added records/),
+  ).toBeVisible();
+  await selectPair(user, comparison);
+  await user.click(
+    within(comparison).getByRole('button', { name: 'Compare selected income periods' }),
+  );
+  await within(comparison).findByRole('region', { name: 'Income period comparison' });
   expect(
     request.mock.calls
       .filter(([, method]) => method === 'POST')

@@ -663,14 +663,24 @@ it('pages beyond 200 expense records and refreshes from the newest page', async 
     throw new Error('Unexpected page');
   });
   mount(api, false);
-  fireEvent.click(await screen.findByRole('button', { name: 'Earlier expense records' }));
-  expect(
-    await screen.findByRole('button', { name: 'View expense record: ' + record.expense.name }),
-  ).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Earlier expense records' })).not.toBeInTheDocument();
+  const earlier = await screen.findByText('Earlier expense records');
+  expect(earlier.closest('button')).toBeVisible();
+  expect(earlier.closest('button')).toHaveAccessibleName('Earlier expense records');
+  fireEvent.click(earlier);
+  const view = await screen.findByText('View expense record: ' + record.expense.name);
+  expect(view.closest('button')).toBeVisible();
+  expect(view.closest('button')).toHaveAccessibleName(
+    'View expense record: ' + record.expense.name,
+  );
+  expect(screen.queryByText('Earlier expense records')).not.toBeInTheDocument();
   expect(
     request.mock.calls.some(([path]) => path === 'v1/expense-records?afterId=expense-page-199'),
   ).toBe(true);
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh expense records' }));
-  expect(await screen.findByRole('button', { name: 'Earlier expense records' })).toBeVisible();
+  const refresh = screen.getByText('Refresh expense records');
+  expect(refresh.closest('button')).toBeVisible();
+  expect(refresh.closest('button')).toHaveAccessibleName('Refresh expense records');
+  fireEvent.click(refresh);
+  const refreshed = await screen.findByText('Earlier expense records');
+  expect(refreshed.closest('button')).toBeVisible();
+  expect(refreshed.closest('button')).toHaveAccessibleName('Earlier expense records');
 }, 30000);
