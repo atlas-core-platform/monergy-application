@@ -34,11 +34,14 @@ public sealed class PostgresExistingCustomerLinkTests
         var id = Guid.NewGuid().ToString("N");
         var actor = "ci-" + id;
         var email = "physical-" + id + "@example.test";
+        var administrator = "ci-" + Guid.NewGuid().ToString("N");
+        var administratorEmail = "physical-admin-" + id + "@example.test";
         var request = new ExistingCustomerLinkRequest(Guid.NewGuid().ToString("N"), actor,
             "Physical Customer " + id[..8]);
         string? customer = null;
         try
         {
+            await SeedAdministratorAsync(owner, administrator, administratorEmail);
             var fixture = new { Actor = actor, Email = email, Password = new string('p', 72) };
             await owner.ExecuteAsync("""
                 INSERT INTO customer_identity.tenant_principals(actor_id,normalized_email)
@@ -49,15 +52,16 @@ public sealed class PostgresExistingCustomerLinkTests
                 VALUES(@Actor,@Password);
                 """, fixture);
 
-            var first = await repository.CreateAsync("T001", "A900",
+            var first = await repository.CreateAsync("T001", administrator,
                 new(actor, email, 21), request, default);
             customer = first.CustomerId;
-            var replay = await repository.CreateAsync("T001", "A900",
+            var replay = await repository.CreateAsync("T001", administrator,
                 new(actor, email, 21), request, default);
 
             Assert.Equal(first, replay);
             Assert.Equal(actor, first.ActorId);
             Assert.Equal(email, first.Email);
+            Assert.Equal(administrator, first.RecordedBy);
             Assert.True(await owner.ExecuteScalarAsync<bool>("""
                 SELECT c.active AND c.owner_actor_id=@Actor AND p.version=1
                   AND (SELECT count(*)=1 FROM customer_identity.customer_owner_link_receipts WHERE actor_id=@Actor)
@@ -85,6 +89,7 @@ public sealed class PostgresExistingCustomerLinkTests
             await owner.ExecuteAsync("DELETE FROM customer_identity.customers WHERE owner_actor_id=@Actor;", cleanup);
             await owner.ExecuteAsync("DELETE FROM customer_identity.persona_credentials WHERE actor_id=@Actor;", cleanup);
             await owner.ExecuteAsync("DELETE FROM customer_identity.tenant_principals WHERE actor_id=@Actor;", cleanup);
+            await RemoveAdministratorAsync(owner, administrator);
         }
     }
 
@@ -111,9 +116,13 @@ public sealed class PostgresExistingCustomerLinkTests
         var id = Guid.NewGuid().ToString("N");
         var actor = "ci-" + id;
         var email = "physical-race-" + id + "@example.test";
+        var administrator = "ci-" + Guid.NewGuid().ToString("N");
+        var administratorEmail = "physical-race-admin-" + id + "@example.test";
         string? customer = null;
         try
         {
+            await SeedAdministratorAsync(t1Owner, administrator, administratorEmail);
+            await SeedAdministratorAsync(t2Owner, administrator, administratorEmail);
             var fixture = new { Actor = actor, Email = email, Password = new string('p', 72) };
             await t1Owner.ExecuteAsync("""
                 INSERT INTO customer_identity.tenant_principals(actor_id,normalized_email)
@@ -133,7 +142,7 @@ public sealed class PostgresExistingCustomerLinkTests
             {
                 try
                 {
-                    return (Receipt: await repository.CreateAsync("T001", "A900", member, request, default),
+                    return (Receipt: await repository.CreateAsync("T001", administrator, member, request, default),
                         Failure: (TenantBoundaryException?)null);
                 }
                 catch (TenantBoundaryException failure)
@@ -144,6 +153,7 @@ public sealed class PostgresExistingCustomerLinkTests
 
             var accepted = Assert.Single(outcomes, item => item.Receipt is not null).Receipt!;
             customer = accepted.CustomerId;
+            Assert.Equal(administrator, accepted.RecordedBy);
             var rejected = Assert.Single(outcomes, item => item.Failure is not null).Failure!;
             Assert.Equal("CUSTOMER_ALREADY_LINKED", rejected.Code);
             Assert.Equal(409, rejected.Status);
@@ -156,7 +166,7 @@ public sealed class PostgresExistingCustomerLinkTests
                 """, new { Actor = actor }));
 
             var crossTenant = await Assert.ThrowsAsync<TenantBoundaryException>(() => repository.CreateAsync(
-                "T002", "A900", member, requests[0], default));
+                "T002", administrator, member, requests[0], default));
             Assert.Equal("CUSTOMER_IDENTITY_MISMATCH", crossTenant.Code);
             Assert.Equal(409, crossTenant.Status);
             Assert.Equal(0, await t2Owner.ExecuteScalarAsync<int>("""
@@ -172,8 +182,20 @@ public sealed class PostgresExistingCustomerLinkTests
             await t1Owner.ExecuteAsync("DELETE FROM customer_identity.customers WHERE owner_actor_id=@Actor;", cleanup);
             await t1Owner.ExecuteAsync("DELETE FROM customer_identity.persona_credentials WHERE actor_id=@Actor;", cleanup);
             await t1Owner.ExecuteAsync("DELETE FROM customer_identity.tenant_principals WHERE actor_id=@Actor;", cleanup);
+            await RemoveAdministratorAsync(t1Owner, administrator);
+            await RemoveAdministratorAsync(t2Owner, administrator);
         }
     }
+
+    private static Task<int> SeedAdministratorAsync(NpgsqlConnection owner, string actor, string email) =>
+        owner.ExecuteAsync("""
+            INSERT INTO customer_identity.tenant_principals(actor_id,normalized_email)
+            VALUES(@Actor,@Email);
+            """, new { Actor = actor, Email = email });
+
+    private static Task<int> RemoveAdministratorAsync(NpgsqlConnection owner, string actor) =>
+        owner.ExecuteAsync("DELETE FROM customer_identity.tenant_principals WHERE actor_id=@Actor;",
+            new { Actor = actor });
 
     private static string Connection(string environmentName, string tenant, bool owner)
     {

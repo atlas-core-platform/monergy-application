@@ -191,7 +191,9 @@ else: raise AssertionError('Revocation did not reach canonical Audit')
 assert all(item['event']['tenantId']=='T001' for item in events)
 assert all(item['event']['tenantId']=='T002' for item in call('/audit-api/local/v1/administration/access-events',session=other)['items'])
 audit_page=call('/audit-api/local/v1/administration/audit-log',session=owner)
-assert audit_page['tenantId']=='T001' and audit_page['coverage']=='Product activity and canonical domain/access evidence available to this tenant'
+assert audit_page['tenantId']=='T001'
+assert audit_page['coverage']==('Recorded product requests, responses and domain events. A request without a matching result is unresolved. '
+                                'Older records may have Unrecorded identity fields. IP/device collection is disabled.')
 assert all(item['tenantId']=='T001' for item in audit_page['items'])
 sessions=call('/identity-api/local/v1/administration/sessions',session=owner)['items']
 assert any(row['actorId']=='A100' and row['revoked'] for row in sessions)

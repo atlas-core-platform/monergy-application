@@ -20,7 +20,7 @@ public sealed class PostgresOwnerTests : IAsyncLifetime
             await using var ci = await OpenAsync("CI", tenant, "OWNER");
             if (ci.Database != $"am05_ci_{tenant.ToLowerInvariant()}")
                 throw new InvalidOperationException("Expected isolated AM05 identity fixture database.");
-            await ci.ExecuteAsync("TRUNCATE customer_identity.trusted_sessions,customer_identity.access_event_inbox,customer_identity.access_subject_versions; UPDATE customer_identity.access_policy_version SET version=0;");
+            await ci.ExecuteAsync("TRUNCATE customer_identity.self_session_receipts,customer_identity.trusted_sessions,customer_identity.access_event_inbox,customer_identity.access_subject_versions; UPDATE customer_identity.access_policy_version SET version=0;");
             await ci.ExecuteAsync("TRUNCATE customer_identity.customers,customer_identity.provisioning_receipts,customer_identity.tenant_principals CASCADE;");
             await using var audit = await OpenAsync("AUDIT", tenant, "OWNER");
             await audit.ExecuteAsync("TRUNCATE audit.access_event_inbox,audit.inbox,audit.evidence CASCADE;");
