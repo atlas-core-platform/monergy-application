@@ -111,20 +111,81 @@ const typeName = (value: string) =>
     'text/csv': 'Financial information CSV',
     [financialXlsxType]: 'Financial information Excel',
   })[value] ?? value;
-interface AssetReviewFact { sourceFactId: string; factType: string; extractionVersion?: string }
-const canChooseAssetType = (fact: AssetReviewFact) => fact.factType === 'ASSET' && ['fixture-extractor/1.0.0', 'financial-csv/1.0.0', 'financial-xlsx/1.0.0'].includes(fact.extractionVersion ?? '');
-const assetReviewIncomplete = (facts: AssetReviewFact[], selected: string[], choices: Record<string, 'PROPERTY' | 'VEHICLE'>) => facts.some((fact) => selected.includes(fact.sourceFactId) && fact.factType === 'ASSET' && (canChooseAssetType(fact) ? !choices[fact.sourceFactId] : !isPropertyExtraction(fact.extractionVersion) && !isRegistrationExtraction(fact.extractionVersion) && !isVehicleExtraction(fact.extractionVersion)));
-const selectedAssetTypes = (selected: string[], choices: Record<string, 'PROPERTY' | 'VEHICLE'>): ProductAssetTypeSelection[] => selected.flatMap((sourceFactId) => { const assetType = choices[sourceFactId]; return assetType ? [{ sourceFactId, assetType }] : []; });
-const isVehicleExtraction = (version?: string) => ['vehicle-purchase-invoice-png-ocr/1.0.0', 'vehicle-purchase-invoice-jpeg-ocr/1.0.0', 'vehicle-purchase-invoice-pdf-ocr/1.0.0'].includes(version ?? '');
-const isRegistrationExtraction = (version?: string) => ['property-registration-png-ocr/1.0.0', 'property-registration-jpeg-ocr/1.0.0', 'property-registration-pdf-ocr/1.0.0'].includes(version ?? '');
-const isPropertyExtraction = (version?: string) => ['property-sale-deed-png-ocr/1.0.0', 'property-sale-deed-jpeg-ocr/1.0.0', 'property-sale-deed-pdf-ocr/1.0.0'].includes(version ?? '');
-const isSanctionExtraction = (version?: string) => ['loan-sanction-png-ocr/1.0.0', 'loan-sanction-jpeg-ocr/1.0.0', 'loan-sanction-pdf-ocr/1.0.0'].includes(version ?? '');
-const isInvestmentExtraction = (version?: string) => ['investment-statement-png-ocr/1.0.0', 'investment-statement-jpeg-ocr/1.0.0', 'investment-statement-pdf-ocr/1.0.0'].includes(version ?? '');
-const isInsuranceExtraction = (version?: string) => ['insurance-policy-png-ocr/1.0.0', 'insurance-policy-jpeg-ocr/1.0.0', 'insurance-policy-pdf-ocr/1.0.0'].includes(version ?? '');
+interface AssetReviewFact {
+  sourceFactId: string;
+  factType: string;
+  extractionVersion?: string;
+}
+const canChooseAssetType = (fact: AssetReviewFact) =>
+  fact.factType === 'ASSET' &&
+  ['fixture-extractor/1.0.0', 'financial-csv/1.0.0', 'financial-xlsx/1.0.0'].includes(
+    fact.extractionVersion ?? '',
+  );
+const assetReviewIncomplete = (
+  facts: AssetReviewFact[],
+  selected: string[],
+  choices: Record<string, 'PROPERTY' | 'VEHICLE'>,
+) =>
+  facts.some(
+    (fact) =>
+      selected.includes(fact.sourceFactId) &&
+      fact.factType === 'ASSET' &&
+      (canChooseAssetType(fact)
+        ? !choices[fact.sourceFactId]
+        : !isPropertyExtraction(fact.extractionVersion) &&
+          !isRegistrationExtraction(fact.extractionVersion) &&
+          !isVehicleExtraction(fact.extractionVersion)),
+  );
+const selectedAssetTypes = (
+  selected: string[],
+  choices: Record<string, 'PROPERTY' | 'VEHICLE'>,
+): ProductAssetTypeSelection[] =>
+  selected.flatMap((sourceFactId) => {
+    const assetType = choices[sourceFactId];
+    return assetType ? [{ sourceFactId, assetType }] : [];
+  });
+const isVehicleExtraction = (version?: string) =>
+  [
+    'vehicle-purchase-invoice-png-ocr/1.0.0',
+    'vehicle-purchase-invoice-jpeg-ocr/1.0.0',
+    'vehicle-purchase-invoice-pdf-ocr/1.0.0',
+  ].includes(version ?? '');
+const isRegistrationExtraction = (version?: string) =>
+  [
+    'property-registration-png-ocr/1.0.0',
+    'property-registration-jpeg-ocr/1.0.0',
+    'property-registration-pdf-ocr/1.0.0',
+  ].includes(version ?? '');
+const isPropertyExtraction = (version?: string) =>
+  [
+    'property-sale-deed-png-ocr/1.0.0',
+    'property-sale-deed-jpeg-ocr/1.0.0',
+    'property-sale-deed-pdf-ocr/1.0.0',
+  ].includes(version ?? '');
+const isSanctionExtraction = (version?: string) =>
+  [
+    'loan-sanction-png-ocr/1.0.0',
+    'loan-sanction-jpeg-ocr/1.0.0',
+    'loan-sanction-pdf-ocr/1.0.0',
+  ].includes(version ?? '');
+const isInvestmentExtraction = (version?: string) =>
+  [
+    'investment-statement-png-ocr/1.0.0',
+    'investment-statement-jpeg-ocr/1.0.0',
+    'investment-statement-pdf-ocr/1.0.0',
+  ].includes(version ?? '');
+const isInsuranceExtraction = (version?: string) =>
+  [
+    'insurance-policy-png-ocr/1.0.0',
+    'insurance-policy-jpeg-ocr/1.0.0',
+    'insurance-policy-pdf-ocr/1.0.0',
+  ].includes(version ?? '');
 const extractionLabel = (fact: { confidence: number; extractionVersion?: string }) =>
-  fact.extractionVersion === 'financial-csv/1.0.0' ? 'Copied from CSV' :
-    fact.extractionVersion === 'financial-xlsx/1.0.0' ? 'Copied from Excel' :
-      String(Math.round(fact.confidence * 100)) + '% confidence';
+  fact.extractionVersion === 'financial-csv/1.0.0'
+    ? 'Copied from CSV'
+    : fact.extractionVersion === 'financial-xlsx/1.0.0'
+      ? 'Copied from Excel'
+      : String(Math.round(fact.confidence * 100)) + '% confidence';
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',
@@ -179,9 +240,7 @@ export default function EvidenceExperience() {
   const [confirmation, setConfirmation] = useState<ProductEvidenceReceipt | null>(null);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [libraryError, setLibraryError] = useState('');
-  const sourceVersionFocus = useRef(
-    new URLSearchParams(window.location.search).get('version'),
-  );
+  const sourceVersionFocus = useRef(new URLSearchParams(window.location.search).get('version'));
   const [focusedSource, setFocusedSource] = useState<ProductEvidenceSource | null>(null);
   const [sourceFocusBusy, setSourceFocusBusy] = useState(false);
   const [sourceFocusError, setSourceFocusError] = useState('');
@@ -202,13 +261,20 @@ export default function EvidenceExperience() {
   const [processingActivityLoaded, setProcessingActivityLoaded] = useState(false);
   const [recoveredResultJob, setRecoveredResultJob] =
     useState<ProductProcessingActivityItem | null>(null);
-  const [recoveredResult, setRecoveredResult] =
-    useState<ProductRecoveredProcessingResult | null>(null);
+  const [recoveredResult, setRecoveredResult] = useState<ProductRecoveredProcessingResult | null>(
+    null,
+  );
   const [recoveredResultBusy, setRecoveredResultBusy] = useState(false);
   const [recoveredResultError, setRecoveredResultError] = useState('');
-  const [recoveredAssetTypes, setRecoveredAssetTypes] = useState<Record<string, 'PROPERTY' | 'VEHICLE'>>({});
-  const [selectedAssetTypesById, setSelectedAssetTypesById] = useState<Record<string, 'PROPERTY' | 'VEHICLE'>>({});
-  const [recoveredSelectedSourceFactIds, setRecoveredSelectedSourceFactIds] = useState<string[]>([]);
+  const [recoveredAssetTypes, setRecoveredAssetTypes] = useState<
+    Record<string, 'PROPERTY' | 'VEHICLE'>
+  >({});
+  const [selectedAssetTypesById, setSelectedAssetTypesById] = useState<
+    Record<string, 'PROPERTY' | 'VEHICLE'>
+  >({});
+  const [recoveredSelectedSourceFactIds, setRecoveredSelectedSourceFactIds] = useState<string[]>(
+    [],
+  );
   const [recoveredPromotionBusy, setRecoveredPromotionBusy] = useState(false);
   const [recoveredPromotionError, setRecoveredPromotionError] = useState('');
   const [recoveredPromotionResult, setRecoveredPromotionResult] =
@@ -218,8 +284,9 @@ export default function EvidenceExperience() {
   const [selectedSourceFactIds, setSelectedSourceFactIds] = useState<string[]>([]);
   const [promotionBusy, setPromotionBusy] = useState(false);
   const [promotionError, setPromotionError] = useState('');
-  const [promotionResult, setPromotionResult] =
-    useState<ProductFinancialPromotionResult | null>(null);
+  const [promotionResult, setPromotionResult] = useState<ProductFinancialPromotionResult | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const loadLibrary = useCallback(
@@ -300,43 +367,66 @@ export default function EvidenceExperience() {
     const controller = new AbortController();
     const start = window.setTimeout(() => {
       if (!api || !canReadFinancial) {
-        setFinancialProfile(null); setFinancialLinkError(''); return;
+        setFinancialProfile(null);
+        setFinancialLinkError('');
+        return;
       }
       setFinancialLinkError('');
       void getFinancialProfile(api, controller.signal)
-        .then(value => { if (!controller.signal.aborted) setFinancialProfile(value); })
+        .then((value) => {
+          if (!controller.signal.aborted) setFinancialProfile(value);
+        })
         .catch((failure: unknown) => {
           if (!controller.signal.aborted) {
             setFinancialProfile(null);
-            setFinancialLinkError(failure instanceof AccessApiError && failure.status === 403
-              ? "Linked financial information isn't included in your current access."
-              : "We couldn't refresh linked financial information.");
+            setFinancialLinkError(
+              failure instanceof AccessApiError && failure.status === 403
+                ? "Linked financial information isn't included in your current access."
+                : "We couldn't refresh linked financial information.",
+            );
           }
         });
     }, 0);
-    return () => { window.clearTimeout(start); controller.abort(); };
+    return () => {
+      window.clearTimeout(start);
+      controller.abort();
+    };
   }, [api, canReadFinancial]);
   useEffect(() => {
     const controller = new AbortController();
     const start = window.setTimeout(() => {
       if (!selectedEvidence || !api || !canRead) {
-        setVersionHistory(null); setVersionHistoryError(''); setVersionHistoryBusy(false); return;
+        setVersionHistory(null);
+        setVersionHistoryError('');
+        setVersionHistoryBusy(false);
+        return;
       }
-      setVersionHistory(null); setVersionHistoryError(''); setVersionHistoryBusy(true);
+      setVersionHistory(null);
+      setVersionHistoryError('');
+      setVersionHistoryBusy(true);
       void getEvidenceVersionHistory(api, selectedEvidence.documentId, controller.signal)
-        .then(value => { if (!controller.signal.aborted) setVersionHistory(value); })
+        .then((value) => {
+          if (!controller.signal.aborted) setVersionHistory(value);
+        })
         .catch((failure: unknown) => {
           if (controller.signal.aborted) return;
           setVersionHistory(null);
-          setVersionHistoryError(failure instanceof AccessApiError && failure.status === 403
-            ? "You no longer have access to this document history."
-            : failure instanceof AccessApiError && failure.status === 404
-              ? "This document history isn't available in your current document access."
-              : "We couldn't refresh this document's version history.");
+          setVersionHistoryError(
+            failure instanceof AccessApiError && failure.status === 403
+              ? 'You no longer have access to this document history.'
+              : failure instanceof AccessApiError && failure.status === 404
+                ? "This document history isn't available in your current document access."
+                : "We couldn't refresh this document's version history.",
+          );
         })
-        .finally(() => { if (!controller.signal.aborted) setVersionHistoryBusy(false); });
+        .finally(() => {
+          if (!controller.signal.aborted) setVersionHistoryBusy(false);
+        });
     }, 0);
-    return () => { window.clearTimeout(start); controller.abort(); };
+    return () => {
+      window.clearTimeout(start);
+      controller.abort();
+    };
   }, [api, canRead, selectedEvidence]);
 
   useEffect(() => {
@@ -353,7 +443,7 @@ export default function EvidenceExperience() {
         if (controller.signal.aborted) return;
         setSourceFocusError(
           failure instanceof AccessApiError && failure.status === 403
-            ? "You no longer have access to this source document."
+            ? 'You no longer have access to this source document.'
             : failure instanceof AccessApiError && failure.status === 404
               ? "The source document version isn't available in your current document access."
               : "We couldn't open the source document. Try again.",
@@ -362,12 +452,23 @@ export default function EvidenceExperience() {
       .finally(() => {
         if (!controller.signal.aborted) setSourceFocusBusy(false);
       });
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [api, canRead]);
   const linkedFactsByVersion = useMemo(() => {
     const grouped = new Map<string, ProductFinancialFact[]>();
     for (const fact of financialProfile?.facts ?? []) {
-      if (fact.factType !== 'INCOME' && fact.factType !== 'EXPENSE' && fact.factType !== 'LOAN' && fact.factType !== 'ASSET' && fact.factType !== 'INVESTMENT' && fact.factType !== 'INSURANCE' && fact.factType !== 'TAX') continue;
+      if (
+        fact.factType !== 'INCOME' &&
+        fact.factType !== 'EXPENSE' &&
+        fact.factType !== 'LOAN' &&
+        fact.factType !== 'ASSET' &&
+        fact.factType !== 'INVESTMENT' &&
+        fact.factType !== 'INSURANCE' &&
+        fact.factType !== 'TAX'
+      )
+        continue;
       const current = grouped.get(fact.source.documentVersion) ?? [];
       current.push(fact);
       grouped.set(fact.source.documentVersion, current);
@@ -378,7 +479,16 @@ export default function EvidenceExperience() {
   const trustedFactsBySourceKey = useMemo(() => {
     const mapped = new Map<string, ProductFinancialFact>();
     for (const fact of financialProfile?.facts ?? []) {
-      if (fact.factType !== 'INCOME' && fact.factType !== 'EXPENSE' && fact.factType !== 'LOAN' && fact.factType !== 'ASSET' && fact.factType !== 'INVESTMENT' && fact.factType !== 'INSURANCE' && fact.factType !== 'TAX') continue;
+      if (
+        fact.factType !== 'INCOME' &&
+        fact.factType !== 'EXPENSE' &&
+        fact.factType !== 'LOAN' &&
+        fact.factType !== 'ASSET' &&
+        fact.factType !== 'INVESTMENT' &&
+        fact.factType !== 'INSURANCE' &&
+        fact.factType !== 'TAX'
+      )
+        continue;
       if (!fact.source.technicalSourceFactId || !fact.source.documentVersion) continue;
       mapped.set(
         financialSourceKey(fact.source.technicalSourceFactId, fact.source.documentVersion),
@@ -391,10 +501,18 @@ export default function EvidenceExperience() {
   useEffect(() => {
     if (!recoveredResult || trustedFactsBySourceKey.size === 0) return;
     const start = window.setTimeout(() => {
-      setRecoveredSelectedSourceFactIds((current) => current.filter((sourceFactId) =>
-        !trustedFactsBySourceKey.has(financialSourceKey(sourceFactId, recoveredResult.documentVersionId))));
+      setRecoveredSelectedSourceFactIds((current) =>
+        current.filter(
+          (sourceFactId) =>
+            !trustedFactsBySourceKey.has(
+              financialSourceKey(sourceFactId, recoveredResult.documentVersionId),
+            ),
+        ),
+      );
     }, 0);
-    return () => { window.clearTimeout(start); };
+    return () => {
+      window.clearTimeout(start);
+    };
   }, [recoveredResult, trustedFactsBySourceKey]);
 
   const visibleEvidence = useMemo(() => {
@@ -424,8 +542,8 @@ export default function EvidenceExperience() {
   const selectedLinkedFacts = useMemo(
     () =>
       selectedEvidence
-        ? [...(linkedFactsByVersion.get(selectedEvidence.documentVersionId) ?? [])].sort((left, right) =>
-            left.label.localeCompare(right.label),
+        ? [...(linkedFactsByVersion.get(selectedEvidence.documentVersionId) ?? [])].sort(
+            (left, right) => left.label.localeCompare(right.label),
           )
         : [],
     [linkedFactsByVersion, selectedEvidence],
@@ -442,7 +560,7 @@ export default function EvidenceExperience() {
     } catch (failure) {
       setVersionHistoryError(
         failure instanceof AccessApiError && failure.status === 403
-          ? "You no longer have access to this document version."
+          ? 'You no longer have access to this document version.'
           : failure instanceof AccessApiError && failure.status === 404
             ? "This document version isn't available in your current document access."
             : "We couldn't open this document version.",
@@ -511,7 +629,7 @@ export default function EvidenceExperience() {
     } catch (failure) {
       setRecoveredResultError(
         failure instanceof AccessApiError && failure.status === 403
-          ? "You no longer have access to this processing result."
+          ? 'You no longer have access to this processing result.'
           : failure instanceof AccessApiError && failure.status === 404
             ? "This processing result isn't available in your current access."
             : failure instanceof AccessApiError && failure.status === 409
@@ -553,7 +671,11 @@ export default function EvidenceExperience() {
       !canReadFinancial ||
       financialProfile === null ||
       Boolean(financialLinkError) ||
-      assetReviewIncomplete(recoveredResult.facts, recoveredSelectedSourceFactIds, recoveredAssetTypes)
+      assetReviewIncomplete(
+        recoveredResult.facts,
+        recoveredSelectedSourceFactIds,
+        recoveredAssetTypes,
+      )
     )
       return;
 
@@ -732,12 +854,23 @@ export default function EvidenceExperience() {
               href={'data:text/csv;charset=utf-8,' + encodeURIComponent(financialCsvTemplate)}
             >
               financial information template
-            </a>. Replace its example row with your own information.
-            {' '}Use Category, Description, Amount, Currency, Date and Source; up to 100 rows.
-            Values are copied as supplied and require your review. Use a unique description within each category.
+            </a>
+            . Replace its example row with your own information. Use Category, Description, Amount,
+            Currency, Date and Source; up to 100 rows. Values are copied as supplied and require
+            your review. Use a unique description within each category.
           </p>
-          <p>For Excel, download the <a href="/templates/monergy-financial-information.xlsx" download="monergy-financial-information.xlsx">Excel financial information template</a>.
-            Use one visible sheet and up to 100 rows. Keep dates as YYYY-MM-DD text and amounts as plain decimal values. Formulas, links and unsupported workbook layouts cannot be extracted.</p>
+          <p>
+            For Excel, download the{' '}
+            <a
+              href="/templates/monergy-financial-information.xlsx"
+              download="monergy-financial-information.xlsx"
+            >
+              Excel financial information template
+            </a>
+            . Use one visible sheet and up to 100 rows. Keep dates as YYYY-MM-DD text and amounts as
+            plain decimal values. Formulas, links and unsupported workbook layouts cannot be
+            extracted.
+          </p>
           <div className="product-trust-row">
             <span>
               <WorkspaceIcon name="shield" size={16} /> Linked to your customer account
@@ -780,7 +913,10 @@ export default function EvidenceExperience() {
         </aside>
       </section>
 
-      <DocumentVault onOpen={setSelectedEvidence} refreshKey={confirmation?.documentVersionId ?? ''} />
+      <DocumentVault
+        onOpen={setSelectedEvidence}
+        refreshKey={confirmation?.documentVersionId ?? ''}
+      />
       <section className="product-recent" aria-labelledby="evidence-library-title">
         <div className="product-section-heading">
           <div>
@@ -951,7 +1087,10 @@ export default function EvidenceExperience() {
         )}
       </section>
 
-      <section className="product-recent product-processing-activity" aria-labelledby="processing-activity-title">
+      <section
+        className="product-recent product-processing-activity"
+        aria-labelledby="processing-activity-title"
+      >
         <div className="product-section-heading">
           <div>
             <p className="workspace-eyebrow">PROCESSING ACTIVITY</p>
@@ -1094,43 +1233,101 @@ export default function EvidenceExperience() {
                     Extracted items <strong>{recoveredResult.facts.length}</strong>
                   </span>
                 </div>
-                {recoveredResult.facts.some((fact) => isVehicleExtraction(fact.extractionVersion)) && (
-                  <Alert showIcon type="info" title="Recognized as a vehicle purchase invoice"
-                    description="The purchase value was read as stated on the invoice date. Review it against your document before adding it. Registration date was not inferred. Ownership, authenticity and current vehicle value have not been verified." />
+                {recoveredResult.facts.some((fact) =>
+                  isVehicleExtraction(fact.extractionVersion),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as a vehicle purchase invoice"
+                    description="The purchase value was read as stated on the invoice date. Review it against your document before adding it. Registration date was not inferred. Ownership, authenticity and current vehicle value have not been verified."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => isRegistrationExtraction(fact.extractionVersion)) && (
-                  <Alert showIcon type="info" title="Recognized as a property registration document"
-                    description="The purchase value was read as stated on the registration date. Review it against your document before adding it. Registration date is not the purchase date. Ownership, authenticity and current property value have not been verified." />
+                {recoveredResult.facts.some((fact) =>
+                  isRegistrationExtraction(fact.extractionVersion),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as a property registration document"
+                    description="The purchase value was read as stated on the registration date. Review it against your document before adding it. Registration date is not the purchase date. Ownership, authenticity and current property value have not been verified."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => isPropertyExtraction(fact.extractionVersion)) && (
-                  <Alert showIcon type="info" title="Recognized as a property sale deed"
-                    description="The purchase value was read as stated on the deed date. Review it against your document before adding it. Ownership, authenticity and current property value have not been verified." />
+                {recoveredResult.facts.some((fact) =>
+                  isPropertyExtraction(fact.extractionVersion),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as a property sale deed"
+                    description="The purchase value was read as stated on the deed date. Review it against your document before adding it. Ownership, authenticity and current property value have not been verified."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => isSanctionExtraction(fact.extractionVersion)) && (
-                  <Alert showIcon type="info" title="Recognized as a loan sanction letter"
-                    description="Sanctioned amount and EMI were read as stated on the letter's date. Review each figure against your document. This does not verify the lender's offer, disbursement, current debt, repayment status or authenticity." />
+                {recoveredResult.facts.some((fact) =>
+                  isSanctionExtraction(fact.extractionVersion),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as a loan sanction letter"
+                    description="Sanctioned amount and EMI were read as stated on the letter's date. Review each figure against your document. This does not verify the lender's offer, disbursement, current debt, repayment status or authenticity."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => isInvestmentExtraction(fact.extractionVersion)) && (
-                  <Alert showIcon type="info" title="Recognized as an investment statement"
-                    description="Purchase value and current value were read as stated on the document's date. Review each figure against your document. This does not establish a live price, return, gain, verified position or asset valuation." />
+                {recoveredResult.facts.some((fact) =>
+                  isInvestmentExtraction(fact.extractionVersion),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as an investment statement"
+                    description="Purchase value and current value were read as stated on the document's date. Review each figure against your document. This does not establish a live price, return, gain, verified position or asset valuation."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => isInsuranceExtraction(fact.extractionVersion)) && (
-                  <Alert showIcon type="info" title="Recognized as an insurance policy"
-                    description="Sum assured and premium were read from the policy's date. Review each figure against your document. This does not verify active cover, cash value, authenticity or premium frequency." />
+                {recoveredResult.facts.some((fact) =>
+                  isInsuranceExtraction(fact.extractionVersion),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as an insurance policy"
+                    description="Sum assured and premium were read from the policy's date. Review each figure against your document. This does not verify active cover, cash value, authenticity or premium frequency."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => ['loan-statement-png-ocr/1.0.0', 'loan-statement-jpeg-ocr/1.0.0', 'loan-statement-pdf-ocr/1.0.0'].includes(fact.extractionVersion ?? '')) && (
-                  <Alert showIcon type="info" title="Recognized as a loan statement"
-                    description="This is the outstanding balance stated on the document's date. Check the amount, currency and statement date before adding it. It does not establish your current debt or verify the document's authenticity." />
+                {recoveredResult.facts.some((fact) =>
+                  [
+                    'loan-statement-png-ocr/1.0.0',
+                    'loan-statement-jpeg-ocr/1.0.0',
+                    'loan-statement-pdf-ocr/1.0.0',
+                  ].includes(fact.extractionVersion ?? ''),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as a loan statement"
+                    description="This is the outstanding balance stated on the document's date. Check the amount, currency and statement date before adding it. It does not establish your current debt or verify the document's authenticity."
+                  />
                 )}
-                {recoveredResult.facts.some((fact) => ['salary-slip-png-ocr/1.0.0', 'salary-slip-jpeg-ocr/1.0.0', 'salary-slip-pdf-ocr/1.0.0'].includes(fact.extractionVersion ?? '')) && (
-                  <Alert showIcon type="info" title="Recognized as a salary slip"
-                    description="Net pay was read from your document. Check the amount, currency and pay date against your document before adding it. Recognition does not verify the document's authenticity." />
+                {recoveredResult.facts.some((fact) =>
+                  [
+                    'salary-slip-png-ocr/1.0.0',
+                    'salary-slip-jpeg-ocr/1.0.0',
+                    'salary-slip-pdf-ocr/1.0.0',
+                  ].includes(fact.extractionVersion ?? ''),
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    title="Recognized as a salary slip"
+                    description="Net pay was read from your document. Check the amount, currency and pay date against your document before adding it. Recognition does not verify the document's authenticity."
+                  />
                 )}
                 <section className="product-facts" aria-labelledby="recovered-source-facts-title">
                   <div className="product-section-heading">
                     <div>
                       <p className="workspace-eyebrow">EXTRACTED INFORMATION</p>
-                      <h2 id="recovered-source-facts-title">Information found in this processing run</h2>
+                      <h2 id="recovered-source-facts-title">
+                        Information found in this processing run
+                      </h2>
                     </div>
                     <span>{recoveredResult.facts.length} items</span>
                   </div>
@@ -1160,23 +1357,56 @@ export default function EvidenceExperience() {
                             <Checkbox
                               checked={selected}
                               disabled={recoveredPromotionBusy || Boolean(recoveredPromotionResult)}
-                              onChange={(event) => { toggleRecoveredSourceFact(fact.sourceFactId, event.target.checked); }
-                              }
+                              onChange={(event) => {
+                                toggleRecoveredSourceFact(fact.sourceFactId, event.target.checked);
+                              }}
                               aria-label={'Add ' + fact.label + ' to financial information'}
                             />
                           )}
                           <div>
                             <span className="product-fact-tags">
-                              <Tag>{fact.factType === 'INCOME' ? 'Income' : fact.factType === 'LOAN' ? 'Loan information' : fact.factType === 'ASSET' ? 'Asset source figure' : fact.factType === 'INVESTMENT' ? 'Investment source figure' : fact.factType === 'INSURANCE' ? 'Insurance source figure' : fact.factType === 'TAX' ? 'Tax source figure' : 'Expense'}</Tag>
+                              <Tag>
+                                {fact.factType === 'INCOME'
+                                  ? 'Income'
+                                  : fact.factType === 'LOAN'
+                                    ? 'Loan information'
+                                    : fact.factType === 'ASSET'
+                                      ? 'Asset source figure'
+                                      : fact.factType === 'INVESTMENT'
+                                        ? 'Investment source figure'
+                                        : fact.factType === 'INSURANCE'
+                                          ? 'Insurance source figure'
+                                          : fact.factType === 'TAX'
+                                            ? 'Tax source figure'
+                                            : 'Expense'}
+                              </Tag>
                               {trusted && <Tag color="success">ALREADY TRUSTED</Tag>}
                             </span>
                             {reviewReady && !trusted && canChooseAssetType(fact) && (
                               <div>
-                                <Select aria-label={'Asset type for ' + fact.label} placeholder="Choose asset type" style={{ width: 180 }}
-                                  value={recoveredAssetTypes[fact.sourceFactId]} disabled={recoveredPromotionBusy || Boolean(recoveredPromotionResult)}
-                                  options={[{ value: 'PROPERTY', label: 'Property' }, { value: 'VEHICLE', label: 'Vehicle' }]}
-                                  onChange={(value: 'PROPERTY' | 'VEHICLE') => { setRecoveredAssetTypes((current) => ({ ...current, [fact.sourceFactId]: value })); }} />
-                                <p>Classify this source figure before adding it. Ownership and current value are not verified.</p>
+                                <Select
+                                  aria-label={'Asset type for ' + fact.label}
+                                  placeholder="Choose asset type"
+                                  style={{ width: 180 }}
+                                  value={recoveredAssetTypes[fact.sourceFactId]}
+                                  disabled={
+                                    recoveredPromotionBusy || Boolean(recoveredPromotionResult)
+                                  }
+                                  options={[
+                                    { value: 'PROPERTY', label: 'Property' },
+                                    { value: 'VEHICLE', label: 'Vehicle' },
+                                  ]}
+                                  onChange={(value: 'PROPERTY' | 'VEHICLE') => {
+                                    setRecoveredAssetTypes((current) => ({
+                                      ...current,
+                                      [fact.sourceFactId]: value,
+                                    }));
+                                  }}
+                                />
+                                <p>
+                                  Classify this source figure before adding it. Ownership and
+                                  current value are not verified.
+                                </p>
                               </div>
                             )}
                             <strong>{fact.label}</strong>
@@ -1186,7 +1416,9 @@ export default function EvidenceExperience() {
                             {trusted && (
                               <a
                                 className="product-fact-trust-link"
-                                href={'/finances?fact=' + encodeURIComponent(trusted.financialFactId)}
+                                href={
+                                  '/finances?fact=' + encodeURIComponent(trusted.financialFactId)
+                                }
                               >
                                 View trusted Financial information
                               </a>
@@ -1290,21 +1522,25 @@ export default function EvidenceExperience() {
                           financialSourceKey(fact.sourceFactId, recoveredResult.documentVersionId),
                         ),
                     ) && (
-                    <Button
-                      type="primary"
-                      loading={recoveredPromotionBusy}
-                      disabled={
-                        recoveredSelectedSourceFactIds.length === 0 ||
-                        assetReviewIncomplete(recoveredResult.facts, recoveredSelectedSourceFactIds, recoveredAssetTypes) ||
-                        Boolean(recoveredPromotionResult)
-                      }
-                      onClick={() => {
-                        void addRecoveredReviewedFacts();
-                      }}
-                    >
-                      Add selected information
-                    </Button>
-                  )}
+                      <Button
+                        type="primary"
+                        loading={recoveredPromotionBusy}
+                        disabled={
+                          recoveredSelectedSourceFactIds.length === 0 ||
+                          assetReviewIncomplete(
+                            recoveredResult.facts,
+                            recoveredSelectedSourceFactIds,
+                            recoveredAssetTypes,
+                          ) ||
+                          Boolean(recoveredPromotionResult)
+                        }
+                        onClick={() => {
+                          void addRecoveredReviewedFacts();
+                        }}
+                      >
+                        Add selected information
+                      </Button>
+                    )}
                   {evidenceByVersion.has(recoveredResult.documentVersionId) && (
                     <Button
                       disabled={recoveredPromotionBusy}
@@ -1417,7 +1653,22 @@ export default function EvidenceExperience() {
               <WorkspaceIcon name="check" size={25} />
             </span>
             <Tag color="success">UPLOADED</Tag>
-            {product && api && canRead && canProcess && ['image/png', 'image/jpeg', 'application/pdf'].includes(selectedEvidence.contentType) && <DocumentOcrView key={selectedEvidence.documentVersionId} api={api} tenantId={product.tenantId} customerId={product.customerId} versionId={selectedEvidence.documentVersionId} sourceHash={selectedEvidence.contentSha256} />}
+            {product &&
+              api &&
+              canRead &&
+              canProcess &&
+              ['image/png', 'image/jpeg', 'application/pdf'].includes(
+                selectedEvidence.contentType,
+              ) && (
+                <DocumentOcrView
+                  key={selectedEvidence.documentVersionId}
+                  api={api}
+                  tenantId={product.tenantId}
+                  customerId={product.customerId}
+                  versionId={selectedEvidence.documentVersionId}
+                  sourceHash={selectedEvidence.contentSha256}
+                />
+              )}
             <h3>{selectedEvidence.originalFileName}</h3>
             <p>
               {typeName(selectedEvidence.contentType)} ·{' '}
@@ -1445,7 +1696,10 @@ export default function EvidenceExperience() {
                 <dd>{selectedEvidence.sourceName}</dd>
               </div>
             </dl>
-            <section className="product-document-history" aria-labelledby="document-version-history-title">
+            <section
+              className="product-document-history"
+              aria-labelledby="document-version-history-title"
+            >
               <div className="product-document-history-heading">
                 <div>
                   <p className="workspace-eyebrow">VERSION HISTORY</p>
@@ -1465,7 +1719,8 @@ export default function EvidenceExperience() {
               ) : versionHistory ? (
                 <div className="product-document-history-list">
                   {versionHistory.versions.map((version) => {
-                    const selected = version.documentVersionId === selectedEvidence.documentVersionId;
+                    const selected =
+                      version.documentVersionId === selectedEvidence.documentVersionId;
                     return (
                       <article
                         key={version.documentVersionId}
@@ -1478,7 +1733,8 @@ export default function EvidenceExperience() {
                         <span className="product-document-history-copy">
                           <strong>{version.originalFileName}</strong>
                           <small>
-                            {typeName(version.contentType)} · Received {formatDate(version.receivedAt)}
+                            {typeName(version.contentType)} · Received{' '}
+                            {formatDate(version.receivedAt)}
                           </small>
                           <small>{version.sourceName}</small>
                         </span>
@@ -1502,10 +1758,15 @@ export default function EvidenceExperience() {
               </p>
             </section>
 
-            <section className="product-document-links" aria-labelledby="document-financial-links-title">
+            <section
+              className="product-document-links"
+              aria-labelledby="document-financial-links-title"
+            >
               <div>
                 <p className="workspace-eyebrow">RELATED FINANCIAL INFORMATION</p>
-                <h4 id="document-financial-links-title">Trusted information using this document version</h4>
+                <h4 id="document-financial-links-title">
+                  Trusted information using this document version
+                </h4>
               </div>
               {!canReadFinancial ? (
                 <p className="product-document-links-note">
@@ -1514,7 +1775,9 @@ export default function EvidenceExperience() {
               ) : financialLinkError ? (
                 <Alert showIcon type="warning" title={financialLinkError} />
               ) : financialProfile === null ? (
-                <p className="product-document-links-note">Refreshing linked financial information…</p>
+                <p className="product-document-links-note">
+                  Refreshing linked financial information…
+                </p>
               ) : selectedLinkedFacts.length > 0 ? (
                 <div className="product-document-links-list">
                   {selectedLinkedFacts.map((fact) => (
@@ -1529,7 +1792,17 @@ export default function EvidenceExperience() {
                             ? 'Income'
                             : fact.factType === 'EXPENSE'
                               ? 'Expense'
-                              : fact.factType === 'LOAN' ? 'Loan information' : fact.factType === 'ASSET' ? 'Asset source figure' : fact.factType === 'INVESTMENT' ? 'Investment source figure' : fact.factType === 'INSURANCE' ? 'Insurance source figure' : fact.factType === 'TAX' ? 'Tax source figure' : fact.factType}
+                              : fact.factType === 'LOAN'
+                                ? 'Loan information'
+                                : fact.factType === 'ASSET'
+                                  ? 'Asset source figure'
+                                  : fact.factType === 'INVESTMENT'
+                                    ? 'Investment source figure'
+                                    : fact.factType === 'INSURANCE'
+                                      ? 'Insurance source figure'
+                                      : fact.factType === 'TAX'
+                                        ? 'Tax source figure'
+                                        : fact.factType}
                         </small>
                       </span>
                       <strong>{formatFinancialValue(fact)}</strong>
@@ -1568,8 +1841,17 @@ export default function EvidenceExperience() {
               <div>
                 <strong>Extract details from this document</strong>
                 <p>
-                  {['text/plain', 'text/csv', financialXlsxType, 'image/png', 'image/jpeg', 'application/pdf'].includes(selectedEvidence.contentType)
-                    ? ['image/png', 'image/jpeg', 'application/pdf'].includes(selectedEvidence.contentType)
+                  {[
+                    'text/plain',
+                    'text/csv',
+                    financialXlsxType,
+                    'image/png',
+                    'image/jpeg',
+                    'application/pdf',
+                  ].includes(selectedEvidence.contentType)
+                    ? ['image/png', 'image/jpeg', 'application/pdf'].includes(
+                        selectedEvidence.contentType,
+                      )
                       ? 'For printed English salary slips, loan statements, loan sanction letters, insurance policies, investment statements or property sale deeds in PNG, upright JPEG or single-page PDF format. Each supported document needs clear labelled amounts, a supported currency and the required document date. Review the figures against your document.'
                       : 'Review supported financial source figures before adding them to Financial information.'
                     : 'Extracting details supports structured text, financial information CSV/Excel and printed English salary slips, loan statements, loan sanction letters, insurance policies, investment statements or property sale deeds in PNG, upright JPEG or single-page PDF format.'}
@@ -1577,7 +1859,17 @@ export default function EvidenceExperience() {
               </div>
               <Button
                 type="primary"
-                disabled={!canProcess || !['text/plain', 'text/csv', financialXlsxType, 'image/png', 'image/jpeg', 'application/pdf'].includes(selectedEvidence.contentType)}
+                disabled={
+                  !canProcess ||
+                  ![
+                    'text/plain',
+                    'text/csv',
+                    financialXlsxType,
+                    'image/png',
+                    'image/jpeg',
+                    'application/pdf',
+                  ].includes(selectedEvidence.contentType)
+                }
                 onClick={() => {
                   setProcessingEvidence(selectedEvidence);
                   setSelectedEvidence(null);
@@ -1622,7 +1914,17 @@ export default function EvidenceExperience() {
               <Button
                 type="primary"
                 loading={processingBusy}
-                disabled={!canProcess || !['text/plain', 'text/csv', financialXlsxType, 'image/png', 'image/jpeg', 'application/pdf'].includes(processingEvidence?.contentType ?? '')}
+                disabled={
+                  !canProcess ||
+                  ![
+                    'text/plain',
+                    'text/csv',
+                    financialXlsxType,
+                    'image/png',
+                    'image/jpeg',
+                    'application/pdf',
+                  ].includes(processingEvidence?.contentType ?? '')
+                }
                 onClick={() => void processDocument()}
               >
                 Extract details
@@ -1634,7 +1936,15 @@ export default function EvidenceExperience() {
                 <Button
                   type="primary"
                   loading={promotionBusy}
-                  disabled={!canUpdateFinancial || selectedSourceFactIds.length === 0 || assetReviewIncomplete(processing.facts, selectedSourceFactIds, selectedAssetTypesById)}
+                  disabled={
+                    !canUpdateFinancial ||
+                    selectedSourceFactIds.length === 0 ||
+                    assetReviewIncomplete(
+                      processing.facts,
+                      selectedSourceFactIds,
+                      selectedAssetTypesById,
+                    )
+                  }
                   onClick={() => void addReviewedFacts()}
                 >
                   Add selected information
@@ -1711,42 +2021,86 @@ export default function EvidenceExperience() {
                 showIcon
                 type="error"
                 title="We couldn't extract details from this document"
-                description={
-                  processingFailureMessage(processing.processing?.failureCode ?? processing.job.failureCode)
-                }
+                description={processingFailureMessage(
+                  processing.processing?.failureCode ?? processing.job.failureCode,
+                )}
               />
             )}
             {processing?.facts.some((fact) => isVehicleExtraction(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as a vehicle purchase invoice"
-                description="The purchase value was read as stated on the invoice date. Review it against your document before adding it. Registration date was not inferred. Ownership, authenticity and current vehicle value have not been verified." />
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as a vehicle purchase invoice"
+                description="The purchase value was read as stated on the invoice date. Review it against your document before adding it. Registration date was not inferred. Ownership, authenticity and current vehicle value have not been verified."
+              />
             )}
             {processing?.facts.some((fact) => isRegistrationExtraction(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as a property registration document"
-                description="The purchase value was read as stated on the registration date. Review it against your document before adding it. Registration date is not the purchase date. Ownership, authenticity and current property value have not been verified." />
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as a property registration document"
+                description="The purchase value was read as stated on the registration date. Review it against your document before adding it. Registration date is not the purchase date. Ownership, authenticity and current property value have not been verified."
+              />
             )}
             {processing?.facts.some((fact) => isPropertyExtraction(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as a property sale deed"
-                description="The purchase value was read as stated on the deed date. Review it against your document before adding it. Ownership, authenticity and current property value have not been verified." />
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as a property sale deed"
+                description="The purchase value was read as stated on the deed date. Review it against your document before adding it. Ownership, authenticity and current property value have not been verified."
+              />
             )}
             {processing?.facts.some((fact) => isSanctionExtraction(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as a loan sanction letter"
-                description="Sanctioned amount and EMI were read as stated on the letter's date. Review each figure against your document. This does not verify the lender's offer, disbursement, current debt, repayment status or authenticity." />
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as a loan sanction letter"
+                description="Sanctioned amount and EMI were read as stated on the letter's date. Review each figure against your document. This does not verify the lender's offer, disbursement, current debt, repayment status or authenticity."
+              />
             )}
             {processing?.facts.some((fact) => isInvestmentExtraction(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as an investment statement"
-                description="Purchase value and current value were read as stated on the document's date. Review each figure against your document. This does not establish a live price, return, gain, verified position or asset valuation." />
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as an investment statement"
+                description="Purchase value and current value were read as stated on the document's date. Review each figure against your document. This does not establish a live price, return, gain, verified position or asset valuation."
+              />
             )}
             {processing?.facts.some((fact) => isInsuranceExtraction(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as an insurance policy"
-                description="Sum assured and premium were read from the policy's date. Review each figure against your document. This does not verify active cover, cash value, authenticity or premium frequency." />
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as an insurance policy"
+                description="Sum assured and premium were read from the policy's date. Review each figure against your document. This does not verify active cover, cash value, authenticity or premium frequency."
+              />
             )}
-            {processing?.facts.some((fact) => ['loan-statement-png-ocr/1.0.0', 'loan-statement-jpeg-ocr/1.0.0', 'loan-statement-pdf-ocr/1.0.0'].includes(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as a loan statement"
-                description="This is the outstanding balance stated on the document's date. Check the amount, currency and statement date before adding it. It does not establish your current debt or verify the document's authenticity." />
+            {processing?.facts.some((fact) =>
+              [
+                'loan-statement-png-ocr/1.0.0',
+                'loan-statement-jpeg-ocr/1.0.0',
+                'loan-statement-pdf-ocr/1.0.0',
+              ].includes(fact.extractionVersion),
+            ) && (
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as a loan statement"
+                description="This is the outstanding balance stated on the document's date. Check the amount, currency and statement date before adding it. It does not establish your current debt or verify the document's authenticity."
+              />
             )}
-            {processing?.facts.some((fact) => ['salary-slip-png-ocr/1.0.0', 'salary-slip-jpeg-ocr/1.0.0', 'salary-slip-pdf-ocr/1.0.0'].includes(fact.extractionVersion)) && (
-              <Alert showIcon type="info" title="Recognized as a salary slip"
-                description="Net pay was read from your document. Check the amount, currency and pay date against your document before adding it. Recognition does not verify the document's authenticity." />
+            {processing?.facts.some((fact) =>
+              [
+                'salary-slip-png-ocr/1.0.0',
+                'salary-slip-jpeg-ocr/1.0.0',
+                'salary-slip-pdf-ocr/1.0.0',
+              ].includes(fact.extractionVersion),
+            ) && (
+              <Alert
+                showIcon
+                type="info"
+                title="Recognized as a salary slip"
+                description="Net pay was read from your document. Check the amount, currency and pay date against your document before adding it. Recognition does not verify the document's authenticity."
+              />
             )}
             {processing?.facts.length ? (
               <section className="product-facts" aria-labelledby="source-facts-title">
@@ -1770,8 +2124,9 @@ export default function EvidenceExperience() {
                       <Checkbox
                         checked={selectedSourceFactIds.includes(fact.sourceFactId)}
                         disabled={promotionBusy || Boolean(promotionResult)}
-                        onChange={(event) => { toggleSourceFact(fact.sourceFactId, event.target.checked); }
-                        }
+                        onChange={(event) => {
+                          toggleSourceFact(fact.sourceFactId, event.target.checked);
+                        }}
                         aria-label={'Add ' + fact.label + ' to financial information'}
                       />
                       <div>
@@ -1780,15 +2135,41 @@ export default function EvidenceExperience() {
                             ? 'Income'
                             : fact.factType === 'EXPENSE'
                               ? 'Expense'
-                              : fact.factType === 'LOAN' ? 'Loan information' : fact.factType === 'ASSET' ? 'Asset source figure' : fact.factType === 'INVESTMENT' ? 'Investment source figure' : fact.factType === 'INSURANCE' ? 'Insurance source figure' : fact.factType === 'TAX' ? 'Tax source figure' : fact.factType}
+                              : fact.factType === 'LOAN'
+                                ? 'Loan information'
+                                : fact.factType === 'ASSET'
+                                  ? 'Asset source figure'
+                                  : fact.factType === 'INVESTMENT'
+                                    ? 'Investment source figure'
+                                    : fact.factType === 'INSURANCE'
+                                      ? 'Insurance source figure'
+                                      : fact.factType === 'TAX'
+                                        ? 'Tax source figure'
+                                        : fact.factType}
                         </Tag>
                         {canChooseAssetType(fact) && (
                           <div>
-                            <Select aria-label={'Asset type for ' + fact.label} placeholder="Choose asset type" style={{ width: 180 }}
-                              value={selectedAssetTypesById[fact.sourceFactId]} disabled={promotionBusy || Boolean(promotionResult)}
-                              options={[{ value: 'PROPERTY', label: 'Property' }, { value: 'VEHICLE', label: 'Vehicle' }]}
-                              onChange={(value: 'PROPERTY' | 'VEHICLE') => { setSelectedAssetTypesById((current) => ({ ...current, [fact.sourceFactId]: value })); }} />
-                            <p>Classify this source figure before adding it. Ownership and current value are not verified.</p>
+                            <Select
+                              aria-label={'Asset type for ' + fact.label}
+                              placeholder="Choose asset type"
+                              style={{ width: 180 }}
+                              value={selectedAssetTypesById[fact.sourceFactId]}
+                              disabled={promotionBusy || Boolean(promotionResult)}
+                              options={[
+                                { value: 'PROPERTY', label: 'Property' },
+                                { value: 'VEHICLE', label: 'Vehicle' },
+                              ]}
+                              onChange={(value: 'PROPERTY' | 'VEHICLE') => {
+                                setSelectedAssetTypesById((current) => ({
+                                  ...current,
+                                  [fact.sourceFactId]: value,
+                                }));
+                              }}
+                            />
+                            <p>
+                              Classify this source figure before adding it. Ownership and current
+                              value are not verified.
+                            </p>
                           </div>
                         )}
                         <strong>{fact.label}</strong>
@@ -1810,7 +2191,8 @@ export default function EvidenceExperience() {
                 </div>
                 <p className="product-review-note">
                   Each item stays linked to the document location it came from. Review the details
-                  carefully. Select only the items you have reviewed, then use Add selected information. Nothing is added before that confirmation.
+                  carefully. Select only the items you have reviewed, then use Add selected
+                  information. Nothing is added before that confirmation.
                 </p>
               </section>
             ) : (
@@ -1871,7 +2253,8 @@ export default function EvidenceExperience() {
             </span>
             <h3>{candidate.name}</h3>
             <p>
-              {typeName(evidenceContentType(candidate) || 'Unknown type')} · {formatBytes(candidate.size)}
+              {typeName(evidenceContentType(candidate) || 'Unknown type')} ·{' '}
+              {formatBytes(candidate.size)}
             </p>
             {issue && <Alert showIcon type="error" title={issue} />}
             {error && <Alert showIcon type="error" title={error} />}

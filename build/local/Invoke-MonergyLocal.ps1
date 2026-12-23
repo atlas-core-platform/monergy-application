@@ -274,7 +274,7 @@ function Invoke-Prepare {
     $node = Get-Node
     if ((Invoke-ControlledProcess $dotnet @('--version') $RepositoryRoot).StandardOutput.Trim() -cne '10.0.401') { throw '.NET SDK 10.0.401 is required.' }
     if ((Invoke-ControlledProcess $node @('--version') $RepositoryRoot).StandardOutput.Trim().TrimStart('v') -cne '24.21.0') { throw 'Node.js 24.21.0 is required.' }
-    if ((Invoke-ControlledProcess $pnpm @('--version') $RepositoryRoot).StandardOutput.Trim() -cne '12.4.1') { throw 'pnpm 12.4.1 is required.' }
+    if ((Invoke-ControlledProcess $pnpm @('--version') $RepositoryRoot).StandardOutput.Trim() -cne '12.10.0') { throw 'pnpm 12.10.0 is required.' }
     $state = Get-RuntimeSecrets
     [void](Invoke-Compose @('up','-d','--wait') $state)
     Wait-TcpPort $ports.s3

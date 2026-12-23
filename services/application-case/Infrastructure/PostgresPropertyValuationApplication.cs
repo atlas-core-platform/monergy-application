@@ -138,8 +138,14 @@ public sealed class PostgresPropertyValuationApplication : IPropertyValuationApp
                 SET inspected_at=@Now,inspected_by=@Actor
                 WHERE tenant_id=@Tenant AND valuation_id=@Valuation AND evidence_code=@Evidence
                   AND assigned_version=current_version AND inspected_at IS NULL;
-                """, new { Now = now, Actor = before.ActorId, Tenant = before.TenantId,
-                    Valuation = valuationId, Evidence = evidenceCode }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Now = now,
+                Actor = before.ActorId,
+                Tenant = before.TenantId,
+                Valuation = valuationId,
+                Evidence = evidenceCode
+            }, transaction, ct)).ConfigureAwait(false);
             if (changed != 1)
             {
                 var exists = await connection.ExecuteScalarAsync<bool>(Command("""
@@ -179,10 +185,23 @@ public sealed class PostgresPropertyValuationApplication : IPropertyValuationApp
                     current_version,@Actor,@Now
                 FROM application_case.property_valuation_evidence
                 WHERE tenant_id=@Tenant AND valuation_id=@Valuation ORDER BY sequence;
-                """, new { Tenant = before.TenantId, Valuation = valuationId, Revision = valuationRevision,
-                    request!.MarketValue, request.Currency, request.EffectiveDate, request.Basis, request.Findings,
-                    Now = now, Actor = before.ActorId, authority.PolicyVersion, authority.SubjectVersion,
-                    authority.CustomerVersion, authority.ConsentVersion }, transaction, ct)).ConfigureAwait(false);
+                """, new
+            {
+                Tenant = before.TenantId,
+                Valuation = valuationId,
+                Revision = valuationRevision,
+                request!.MarketValue,
+                request.Currency,
+                request.EffectiveDate,
+                request.Basis,
+                request.Findings,
+                Now = now,
+                Actor = before.ActorId,
+                authority.PolicyVersion,
+                authority.SubjectVersion,
+                authority.CustomerVersion,
+                authority.ConsentVersion
+            }, transaction, ct)).ConfigureAwait(false);
         }
         var nextVersion = expectedVersion + 1;
         var state = action == "VALUATION" ? "Valued" : "Inspection in progress";
@@ -191,8 +210,15 @@ public sealed class PostgresPropertyValuationApplication : IPropertyValuationApp
             SET state=@State,version=@Version
             WHERE tenant_id=@Tenant AND valuation_id=@Valuation AND assigned_valuer_actor_id=@Actor
               AND version=@ExpectedVersion;
-            """, new { State = state, Version = nextVersion, Tenant = before.TenantId,
-                Valuation = valuationId, Actor = before.ActorId, ExpectedVersion = expectedVersion },
+            """, new
+        {
+            State = state,
+            Version = nextVersion,
+            Tenant = before.TenantId,
+            Valuation = valuationId,
+            Actor = before.ActorId,
+            ExpectedVersion = expectedVersion
+        },
                 transaction, ct)).ConfigureAwait(false);
         if (updated != 1) throw new ApplicationCaseException("PROPERTY_VALUATION_VERSION_CHANGED", 409);
         await connection.ExecuteAsync(Command("""
@@ -204,10 +230,24 @@ public sealed class PostgresPropertyValuationApplication : IPropertyValuationApp
             INSERT INTO application_case.property_valuation_operations(
                 tenant_id,valuer_actor_id,operation_id,valuation_id,action,request_fingerprint)
             VALUES(@Tenant,@Actor,@Operation,@Valuation,@Action,@Fingerprint);
-            """, new { Event = Guid.NewGuid(), Tenant = before.TenantId, Valuation = valuationId,
-                Actor = before.ActorId, Action = action, Evidence = evidenceCode, Revision = valuationRevision,
-                Version = nextVersion, authority.PolicyVersion, authority.SubjectVersion, Fingerprint = fingerprint,
-                authority.CustomerVersion, authority.ConsentVersion, Now = now, Operation = operationId },
+            """, new
+        {
+            Event = Guid.NewGuid(),
+            Tenant = before.TenantId,
+            Valuation = valuationId,
+            Actor = before.ActorId,
+            Action = action,
+            Evidence = evidenceCode,
+            Revision = valuationRevision,
+            Version = nextVersion,
+            authority.PolicyVersion,
+            authority.SubjectVersion,
+            Fingerprint = fingerprint,
+            authority.CustomerVersion,
+            authority.ConsentVersion,
+            Now = now,
+            Operation = operationId
+        },
                 transaction, ct)).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         var current = await AssignedAsync(connection, null, before, valuationId, false, ct).ConfigureAwait(false);
@@ -280,7 +320,7 @@ public sealed class PostgresPropertyValuationApplication : IPropertyValuationApp
         {
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=6)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
                   AND has_table_privilege(current_user,'application_case.property_valuation_assignments','SELECT')
                   AND has_column_privilege(current_user,'application_case.property_valuation_assignments','state','UPDATE')
                   AND has_column_privilege(current_user,'application_case.property_valuation_assignments','version','UPDATE')

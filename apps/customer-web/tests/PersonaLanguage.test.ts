@@ -7,7 +7,8 @@ import {
   readableMoney,
 } from '../src/ux/personaCopy';
 
-const technicalLanguage = /\b(?:tenant|actor|subject|capability|resource grant|policy version|authorization decision|owner service|runtime|adapter|persistence|postgresql|database|schema|migration|endpoint|http|payload|json|topology|dependency|container|docker|clamav|revision conflict|idempotent|operation receipt|platform control plane|technical acceptance)\b/iu;
+const technicalLanguage =
+  /\b(?:tenant|actor|subject|capability|resource grant|policy version|authorization decision|owner service|runtime|adapter|persistence|postgresql|database|schema|migration|endpoint|http|payload|json|topology|dependency|container|docker|clamav|revision conflict|idempotent|operation receipt|platform control plane|technical acceptance)\b/iu;
 
 it('keeps every persona entry message in business language', () => {
   expect(Object.keys(personaEntryCopy)).toHaveLength(10);

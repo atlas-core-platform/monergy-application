@@ -14,20 +14,20 @@ Date: 2026-10-17. Development GitHub Actions: **not run**.
 
 ## Executed checks
 
-| Check | Result |
-| --- | --- |
-| Search `ProductSearchProjectionSourceTests` | 5 passed, 0 failed |
-| Reporting `ProductFinancialProfileReportSourceReaderTests` | 3 passed, 0 failed |
-| Financial Profile test project | 39 passed, 0 failed |
-| VS-02 `StructuredTextLoanAmountRemainsNonAuthoritativeCandidateWithExactEvidence` | 1 passed, 0 failed; includes Loan/Asset/Investment/Insurance/Tax source candidates |
-| Consent, Passport, Action Centre, Reports, Search, workspace components | 50 unique tests passed across the combined and repaired Reports runs; Reports 7/7 independently passed |
-| System Expert delta/reconciliation/lifecycle tests | 40 passed, 0 failed |
-| Customer TypeScript | passed |
-| Lint on modified customer component tests | passed |
-| Evidence source lint baseline comparison | 15 existing findings, same rule/line signatures before and after this patch; no new finding; source lint debt remains open |
-| Evidence component suite | 29 passed, 0 failed |
-| Consent policy/materialization/tenant boundary | 32 passed, 0 failed |
-| UAT Gateway build | passed; 0 warnings, 0 errors; Search adapter return type matches immutable owner result |
+| Check                                                                             | Result                                                                                                                     |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Search `ProductSearchProjectionSourceTests`                                       | 5 passed, 0 failed                                                                                                         |
+| Reporting `ProductFinancialProfileReportSourceReaderTests`                        | 3 passed, 0 failed                                                                                                         |
+| Financial Profile test project                                                    | 39 passed, 0 failed                                                                                                        |
+| VS-02 `StructuredTextLoanAmountRemainsNonAuthoritativeCandidateWithExactEvidence` | 1 passed, 0 failed; includes Loan/Asset/Investment/Insurance/Tax source candidates                                         |
+| Consent, Passport, Action Centre, Reports, Search, workspace components           | 50 unique tests passed across the combined and repaired Reports runs; Reports 7/7 independently passed                     |
+| System Expert delta/reconciliation/lifecycle tests                                | 40 passed, 0 failed                                                                                                        |
+| Customer TypeScript                                                               | passed                                                                                                                     |
+| Lint on modified customer component tests                                         | passed                                                                                                                     |
+| Evidence source lint baseline comparison                                          | 15 existing findings, same rule/line signatures before and after this patch; no new finding; source lint debt remains open |
+| Evidence component suite                                                          | 29 passed, 0 failed                                                                                                        |
+| Consent policy/materialization/tenant boundary                                    | 32 passed, 0 failed                                                                                                        |
+| UAT Gateway build                                                                 | passed; 0 warnings, 0 errors; Search adapter return type matches immutable owner result                                    |
 
 Commands use .NET SDK 10.0.401, Node 24.19.0, the repository's installed package versions, `dotnet test ... --configuration Release -m:1 -p:UseSharedCompilation=false`, and local Vitest/TypeScript/ESLint binaries. No package or lockfile changes. Node differs from the declared 24.21.0 toolchain and is recorded as the actual test environment.
 

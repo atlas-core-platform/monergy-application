@@ -13,7 +13,7 @@ var connection = ResolveConnection(options);
 var repositoryRoot = Path.GetFullPath(Required(options, "repository-root"));
 var allowed = new HashSet<string>(StringComparer.Ordinal)
 {
-    "evidence", "financial-profile", "financial-rules", "reporting", "audit", "job-management", "customer-identity",
+    "evidence", "financial-profile", "financial-rules", "reporting", "audit", "job-management", "customer-identity", "consent",
 };
 if (!allowed.Contains(service))
 {

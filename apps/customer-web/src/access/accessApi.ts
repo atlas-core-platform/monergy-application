@@ -95,9 +95,13 @@ export class AccessApiError extends Error {
               : 'The request could not be completed. Review the details and try again.',
     );
     this.name = 'AccessApiError';
-    this.retryAfterSeconds = retryAfterSeconds !== undefined && Number.isInteger(retryAfterSeconds) && retryAfterSeconds >= 1 && retryAfterSeconds <= 900
-      ? retryAfterSeconds
-      : undefined;
+    this.retryAfterSeconds =
+      retryAfterSeconds !== undefined &&
+      Number.isInteger(retryAfterSeconds) &&
+      retryAfterSeconds >= 1 &&
+      retryAfterSeconds <= 900
+        ? retryAfterSeconds
+        : undefined;
   }
 }
 
@@ -129,9 +133,10 @@ async function read<T>(url: string, options: RequestInit): Promise<T> {
         ? data.error
         : 'REQUEST_FAILED';
     const retryAfter = response.headers.get('Retry-After');
-    const retryAfterSeconds = retryAfter && /^[1-9]\d{0,2}$/.test(retryAfter) && Number(retryAfter) <= 900
-      ? Number(retryAfter)
-      : undefined;
+    const retryAfterSeconds =
+      retryAfter && /^[1-9]\d{0,2}$/.test(retryAfter) && Number(retryAfter) <= 900
+        ? Number(retryAfter)
+        : undefined;
     throw new AccessApiError(response.status, code, retryAfterSeconds);
   }
   try {
@@ -142,11 +147,24 @@ async function read<T>(url: string, options: RequestInit): Promise<T> {
   }
 }
 
-export function sessionClientHeaders(userAgent: string = navigator.userAgent): Record<string, string> {
+export function sessionClientHeaders(
+  userAgent: string = navigator.userAgent,
+): Record<string, string> {
   const agent = userAgent.toLowerCase();
-  const device = /ipad|tablet|kindle|silk/.test(agent) ? 'Tablet' : /mobi|iphone|android/.test(agent) ? 'Mobile' : 'Desktop';
-  const client = agent.includes('edg/') ? 'Edge' : agent.includes('firefox/') ? 'Firefox' :
-    agent.includes('chrome/') || agent.includes('crios/') ? 'Chrome' : agent.includes('safari/') ? 'Safari' : 'Other';
+  const device = /ipad|tablet|kindle|silk/.test(agent)
+    ? 'Tablet'
+    : /mobi|iphone|android/.test(agent)
+      ? 'Mobile'
+      : 'Desktop';
+  const client = agent.includes('edg/')
+    ? 'Edge'
+    : agent.includes('firefox/')
+      ? 'Firefox'
+      : agent.includes('chrome/') || agent.includes('crios/')
+        ? 'Chrome'
+        : agent.includes('safari/')
+          ? 'Safari'
+          : 'Other';
   return { 'X-Monergy-Device-Class': device, 'X-Monergy-Client-Family': client };
 }
 
@@ -158,7 +176,11 @@ export async function establishSession(
   return read<TenantSession>('/identity-api/local/v1/tenant-sessions', {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json', 'X-Monergy-Reference-Authentication': key.trim(), ...sessionClientHeaders() },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Monergy-Reference-Authentication': key.trim(),
+      ...sessionClientHeaders(),
+    },
     body: JSON.stringify({ tenantId }),
   });
 }
@@ -190,54 +212,137 @@ export class AccessApi {
         !this.lifecycle?.signal.aborted &&
         failure instanceof AccessApiError &&
         (failure.status === 401 ||
-          failure.status === 403 &&
-          ['TENANT_ADMIN_REQUIRED', 'ADVISOR_ROLE_REQUIRED',
-           'PRODUCT_CUSTOMER_REQUIRED', 'CUSTOMER_CASE_ACCESS_REQUIRED',
-           'DSA_CASE_ACCESS_REQUIRED', 'KYC_REVIEW_DENIED', 'OPERATIONS_SUPPORT_REQUIRED',
-           'AUTHORITY_ENDED'].includes(failure.code))
+          (failure.status === 403 &&
+            [
+              'TENANT_ADMIN_REQUIRED',
+              'ADVISOR_ROLE_REQUIRED',
+              'PRODUCT_CUSTOMER_REQUIRED',
+              'CUSTOMER_CASE_ACCESS_REQUIRED',
+              'DSA_CASE_ACCESS_REQUIRED',
+              'KYC_REVIEW_DENIED',
+              'OPERATIONS_SUPPORT_REQUIRED',
+              'AUTHORITY_ENDED',
+            ].includes(failure.code)))
       )
         this.lifecycle?.onFailure(failure);
       throw failure;
     }
   }
   documentMonitoring<T>(path = '', signal?: AbortSignal): Promise<T> {
-    return this.guarded<T>('/evidence-api/local/v1/administration/documents' + path, { headers: { 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId }, signal });
+    return this.guarded<T>('/evidence-api/local/v1/administration/documents' + path, {
+      headers: {
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
+      signal,
+    });
   }
   classificationMonitoring<T>(path: string, signal?: AbortSignal): Promise<T> {
-    return this.guarded<T>('/classification-api/local/v1/administration/document-classifications' + path, { headers: { 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId }, signal });
+    return this.guarded<T>(
+      '/classification-api/local/v1/administration/document-classifications' + path,
+      {
+        headers: {
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        signal,
+      },
+    );
   }
   documentOcr<T>(customerId: string, versionId: string, signal?: AbortSignal): Promise<T> {
-    return this.guarded<T>('/ocr-api/local/v1/customers/' + encodeURIComponent(customerId) + '/documents/' + encodeURIComponent(versionId) + '/ocr', {
-      headers: { 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId }, signal,
-    });
+    return this.guarded<T>(
+      '/ocr-api/local/v1/customers/' +
+        encodeURIComponent(customerId) +
+        '/documents/' +
+        encodeURIComponent(versionId) +
+        '/ocr',
+      {
+        headers: {
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        signal,
+      },
+    );
   }
-  classificationReviews<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-    return this.guarded<T>('/classification-api/local/v1/administration/classification-reviews' + path, {
-      method, headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body), signal,
-    });
+  classificationReviews<T>(
+    path = '',
+    method = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    return this.guarded<T>(
+      '/classification-api/local/v1/administration/classification-reviews' + path,
+      {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+      },
+    );
   }
-  processingAdministration<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  processingAdministration<T>(
+    path = '',
+    method = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/jobs-api/local/v1/administration/processing' + path, {
-      method, headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body), signal,
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
   }
-  processingOperations<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  processingOperations<T>(
+    path = '',
+    method = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/jobs-api/local/v1/operations/processing' + path, {
-      method, headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body), signal,
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
   }
   operationsContext<T>(signal?: AbortSignal): Promise<T> {
     return this.guarded<T>('/jobs-api/local/v1/operations/context', {
-      headers: { 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId }, signal,
+      headers: {
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
+      signal,
     });
   }
-  customerAdministration<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  customerAdministration<T>(
+    path = '',
+    method = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/identity-api/local/v1/administration/customers' + path, {
-      method, headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body), signal,
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
   }
   forgetOperation(): void {
@@ -360,29 +465,63 @@ export class AccessApi {
   }
   // Consent is a separate owner: its LOCAL endpoint enforces the authenticated
   // customer/owner relationship. The browser may not supply actor or tenant scope.
-  selfAccountAgreements<T>(method: 'GET' | 'POST' = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  selfAccountAgreements<T>(
+    method: 'GET' | 'POST' = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/identity-api/local/v1/me/account-agreements', {
-      method, signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
+      method,
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   }
-  selfCustomerPan<T>(method: 'GET' | 'PUT' = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  selfCustomerPan<T>(
+    method: 'GET' | 'PUT' = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/identity-api/local/v1/me/pan', {
-      method, signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
+      method,
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   }
-  basicKyc<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  basicKyc<T>(
+    path: string,
+    method: 'GET' | 'POST' = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/identity-api/local/v1/basic-kyc/' + path, {
-      method, signal, headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
+      method,
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   }
-  selfCustomerProfile<T>(method: 'GET' | 'PUT' = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  selfCustomerProfile<T>(
+    method: 'GET' | 'PUT' = 'GET',
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/identity-api/local/v1/me/customer-profile', {
-      method, signal,
+      method,
+      signal,
       headers: {
         'Content-Type': 'application/json',
         'X-Monergy-Tenant': this.session.tenantId,
@@ -394,38 +533,86 @@ export class AccessApi {
   selfSessions<T>(after?: string, signal?: AbortSignal): Promise<T> {
     if (after !== undefined && !/^[0-9a-f]{64}$/.test(after))
       return Promise.reject(new AccessApiError(400, 'SESSION_CURSOR_INVALID'));
-    return this.guarded<T>('/identity-api/local/v1/me/sessions' + (after ? '?after=' + after : ''), {
-      method: 'GET', signal,
-      headers: { 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-    });
+    return this.guarded<T>(
+      '/identity-api/local/v1/me/sessions' + (after ? '?after=' + after : ''),
+      {
+        method: 'GET',
+        signal,
+        headers: {
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+      },
+    );
   }
-  revokeSelfSession<T>(operationId: string, sessionReference: string, signal?: AbortSignal): Promise<T> {
+  revokeSelfSession<T>(
+    operationId: string,
+    sessionReference: string,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.guarded<T>('/identity-api/local/v1/me/sessions/revoke', {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
       body: JSON.stringify({ operationId, sessionReference }),
     });
   }
-  googleDrive<T>(action: '' | 'authorize' | 'folders' | 'files' | 'folder' | 'import' | 'disconnect', body?: unknown, signal?: AbortSignal, page?: string): Promise<T> {
-    return this.guarded<T>('/connections-api/local/v1/google-drive' + (action ? '/' + action : '') +
-      (page ? '?page=' + encodeURIComponent(page) : ''), {
-      method: body === undefined ? 'GET' : 'POST', signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+  googleDrive<T>(
+    action: '' | 'authorize' | 'folders' | 'files' | 'folder' | 'import' | 'disconnect',
+    body?: unknown,
+    signal?: AbortSignal,
+    page?: string,
+  ): Promise<T> {
+    return this.guarded<T>(
+      '/connections-api/local/v1/google-drive' +
+        (action ? '/' + action : '') +
+        (page ? '?page=' + encodeURIComponent(page) : ''),
+      {
+        method: body === undefined ? 'GET' : 'POST',
+        signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+    );
   }
-  oneDrive<T>(action: '' | 'authorize' | 'folders' | 'files' | 'folder' | 'import' | 'disconnect', body?: unknown, signal?: AbortSignal, page?: string): Promise<T> {
-    return this.guarded<T>('/connections-api/local/v1/onedrive' + (action ? '/' + action : '') +
-      (page ? '?page=' + encodeURIComponent(page) : ''), {
-      method: body === undefined ? 'GET' : 'POST', signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+  oneDrive<T>(
+    action: '' | 'authorize' | 'folders' | 'files' | 'folder' | 'import' | 'disconnect',
+    body?: unknown,
+    signal?: AbortSignal,
+    page?: string,
+  ): Promise<T> {
+    return this.guarded<T>(
+      '/connections-api/local/v1/onedrive' +
+        (action ? '/' + action : '') +
+        (page ? '?page=' + encodeURIComponent(page) : ''),
+      {
+        method: body === undefined ? 'GET' : 'POST',
+        signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+    );
   }
   connectionsOverview<T>(signal?: AbortSignal): Promise<T> {
     return this.guarded<T>('/connections-api/local/v1/connections', {
-      method: 'GET', signal,
-      headers: { 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
+      method: 'GET',
+      signal,
+      headers: {
+        'X-Monergy-Tenant': this.session.tenantId,
+        'X-Monergy-Session': this.session.authenticationContextId,
+      },
     });
   }
   customerConsent<T>(customerId: string, signal?: AbortSignal): Promise<T> {
@@ -446,22 +633,47 @@ export class AccessApi {
   customerSharing<T>(customerId: string, body?: unknown, signal?: AbortSignal): Promise<T> {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerId))
       return Promise.reject(new AccessApiError(400, 'INVALID_CUSTOMER_ID'));
-    return this.guarded<T>('/consent-api/local/v1/consents/customers/' + encodeURIComponent(customerId) +
-      (body === undefined ? '/sharing-options' : '/sharing'), {
-      method: body === undefined ? 'GET' : 'POST', signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    return this.guarded<T>(
+      '/consent-api/local/v1/consents/customers/' +
+        encodeURIComponent(customerId) +
+        (body === undefined ? '/sharing-options' : '/sharing'),
+      {
+        method: body === undefined ? 'GET' : 'POST',
+        signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+    );
   }
-  replaceCustomerSharing<T>(customerId: string, grantId: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  replaceCustomerSharing<T>(
+    customerId: string,
+    grantId: string,
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerId) || !/^[A-Za-z0-9_-]{1,128}$/.test(grantId))
       return Promise.reject(new AccessApiError(400, 'INVALID_CONSENT'));
-    return this.guarded<T>('/consent-api/local/v1/consents/customers/' + encodeURIComponent(customerId) +
-      '/grants/' + encodeURIComponent(grantId) + (body === undefined ? '/sharing-options' : '/replacement'), {
-      method: body === undefined ? 'GET' : 'POST', signal,
-      headers: { 'Content-Type': 'application/json', 'X-Monergy-Tenant': this.session.tenantId, 'X-Monergy-Session': this.session.authenticationContextId },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    return this.guarded<T>(
+      '/consent-api/local/v1/consents/customers/' +
+        encodeURIComponent(customerId) +
+        '/grants/' +
+        encodeURIComponent(grantId) +
+        (body === undefined ? '/sharing-options' : '/replacement'),
+      {
+        method: body === undefined ? 'GET' : 'POST',
+        signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Monergy-Tenant': this.session.tenantId,
+          'X-Monergy-Session': this.session.authenticationContextId,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+    );
   }
   // Consent Service verifies owner, tenant and current session on every mutation.
   // The revision is the freshly loaded Consent owner's optimistic-concurrency token.
@@ -472,14 +684,19 @@ export class AccessApi {
     requestId: string,
     signal?: AbortSignal,
   ): Promise<T> {
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerId) ||
-        !/^[A-Za-z0-9_-]{1,128}$/.test(grantId) ||
-        !Number.isSafeInteger(expectedVersion) || expectedVersion < 1 ||
-        !/^[a-f0-9]{32}$/.test(requestId))
+    if (
+      !/^[A-Za-z0-9_-]{1,128}$/.test(customerId) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(grantId) ||
+      !Number.isSafeInteger(expectedVersion) ||
+      expectedVersion < 1 ||
+      !/^[a-f0-9]{32}$/.test(requestId)
+    )
       return Promise.reject(new AccessApiError(400, 'INVALID_CONSENT_REVOCATION'));
     return this.guarded<T>(
       '/consent-api/local/v1/consents/customers/' +
-        encodeURIComponent(customerId) + '/grants/' + encodeURIComponent(grantId),
+        encodeURIComponent(customerId) +
+        '/grants/' +
+        encodeURIComponent(grantId),
       {
         method: 'DELETE',
         signal,

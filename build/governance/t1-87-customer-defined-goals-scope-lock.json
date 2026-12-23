@@ -13,8 +13,6 @@
     "M2-WS04-E02-F03 READY authoritative goal records"
   ],
   "scope": "Current Self customer creates,lists,reads and changes named financial goals with explicit positive target amount,three-letter currency and target date. Append-only version history,exact receipts and replay. No source document required or fabricated. Goals are objectives,not actual financial positions.",
-  "migrations": [
-    "services/financial-profile/migrations/0021_customer_financial_goals.sql"
-  ],
+  "migrations": ["services/financial-profile/migrations/0021_customer_financial_goals.sql"],
   "remaining": "Current progress,contribution/allocation tracking,required-contribution calculations,achievement/lifecycle,planning/advice,Financial Rules methodology and OD-08/C-10 where applicable,source/calculation lineage,Search/Reports goal integration,central Audit and physical/full integrated UAT. No business-acceptance or source-phase changes."
 }

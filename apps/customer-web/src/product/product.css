@@ -821,8 +821,6 @@
   }
 }
 
-
-
 /* T1-09 — Financial Passport category drill-down. */
 .product-financial-category-filter {
   display: flex;
@@ -842,7 +840,6 @@
   justify-content: center;
   gap: 8px;
 }
-
 
 /* T1-10 — customer-bound basic financial summary and export. */
 .product-report-page {
@@ -939,7 +936,6 @@
   }
 }
 
-
 /* T1-11 — current-customer authorized lexical search. */
 .product-search-page {
   display: grid;
@@ -1028,7 +1024,6 @@
     padding-left: 50px;
   }
 }
-
 
 /* T1-12 — deterministic Action Centre over currently implemented journeys. */
 .product-action-centre {
@@ -1137,7 +1132,6 @@
   }
 }
 
-
 /* T1-13 — Document metadata and trusted Financial information links. */
 .product-document-links {
   display: grid;
@@ -1228,7 +1222,6 @@
   }
 }
 
-
 /* T1-14 — recoverable read-only customer document-processing activity. */
 .product-processing-activity {
   display: grid;
@@ -1292,7 +1285,6 @@
     padding-left: 0;
   }
 }
-
 
 /* T1-15 — exact Evidence-owned Document version history. */
 .product-document-history {
@@ -1386,7 +1378,6 @@
   }
 }
 
-
 /* T1-17 — read-only recovered processing-result drill-down. */
 .product-processing-activity-actions {
   display: flex;
@@ -1442,7 +1433,6 @@
     grid-template-columns: 1fr;
   }
 }
-
 
 /* T1-19 — reconcile recovered candidates with current trusted Financial facts. */
 .product-fact-card.trusted {

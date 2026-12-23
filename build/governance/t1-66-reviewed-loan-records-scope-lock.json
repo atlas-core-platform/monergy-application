@@ -5,7 +5,5 @@
   "status": "IMPLEMENTATION_CANDIDATE_LOCAL_CI",
   "stageGateAdvancement": false,
   "productionDeployment": false,
-  "migrations": [
-    "services/financial-profile/migrations/0003_reviewed_loan_records.sql"
-  ]
+  "migrations": ["services/financial-profile/migrations/0003_reviewed_loan_records.sql"]
 }

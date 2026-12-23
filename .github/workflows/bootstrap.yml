@@ -86,7 +86,7 @@ jobs:
   universal:
     name: Universal clean quality and security baseline
     needs: classify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Check out repository
@@ -108,7 +108,7 @@ jobs:
         shell: bash
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           pnpm --version
 
       - name: Install pinned security tools
@@ -133,13 +133,39 @@ jobs:
           chmod +x .toolcache/security/syft .toolcache/security/grype .toolcache/security/gitleaks
           echo "$GITHUB_WORKSPACE/.toolcache/security" >> "$GITHUB_PATH"
 
+      - name: Install pinned LOCAL OCR test dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends tesseract-ocr poppler-utils
+          test "$(tesseract --version | head -n 1)" = 'tesseract 5.3.4'
+          pdftoppm -v 2>&1 | grep --fixed-strings 'pdftoppm version 24.02.0'
+
       - name: Restore pinned dependencies
         shell: pwsh
         run: ./build/Invoke-Toolchain.ps1 -Task Restore
 
-      - name: Verify formatting
+      - name: Generate repository CycloneDX SBOM
+        if: needs.classify.outputs.run_dependency_security == 'true'
         shell: pwsh
-        run: ./build/Invoke-Toolchain.ps1 -Task FormatCheck
+        run: ./build/Invoke-Toolchain.ps1 -Task Sbom
+
+      - name: Run dependency and composition vulnerability checks
+        if: needs.classify.outputs.run_dependency_security == 'true'
+        shell: pwsh
+        run: ./build/Invoke-Toolchain.ps1 -Task VulnerabilityScan
+
+      - name: Verify changed-file formatting and governance negative tests
+        shell: pwsh
+        run: |
+          ./build/ci/Test-ChangedCSharpFormat.ps1
+          ./build/ci/Invoke-ChangedCSharpFormat.ps1 `
+            -BaseSha '${{ needs.classify.outputs.base_sha }}' `
+            -HeadSha '${{ needs.classify.outputs.head_sha }}'
+          pnpm run format:check
+          if ($LASTEXITCODE -ne 0) { throw 'Prettier formatting check failed.' }
+          git diff --check
+          if ($LASTEXITCODE -ne 0) { throw 'Git whitespace verification failed.' }
 
       - name: Lint and source security analysis
         shell: pwsh
@@ -174,16 +200,6 @@ jobs:
         shell: pwsh
         run: ./build/ci/Invoke-ImpactedVerification.ps1 -ClassificationPath .artifacts/ci/impact.json
 
-      - name: Generate repository CycloneDX SBOM
-        if: needs.classify.outputs.run_dependency_security == 'true'
-        shell: pwsh
-        run: ./build/Invoke-Toolchain.ps1 -Task Sbom
-
-      - name: Run dependency and composition vulnerability checks
-        if: needs.classify.outputs.run_dependency_security == 'true'
-        shell: pwsh
-        run: ./build/Invoke-Toolchain.ps1 -Task VulnerabilityScan
-
       - name: Verify whitespace
         if: always()
         shell: pwsh
@@ -196,6 +212,7 @@ jobs:
           name: impact-aware-universal-${{ github.run_id }}
           path: |
             .artifacts/ci/impact.json
+            .artifacts/ci/changed-csharp-format.json
             .artifacts/d16/*.json
             .artifacts/security/*.json
             .artifacts/tests/*.trx
@@ -220,7 +237,7 @@ jobs:
         shell: pwsh
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           ./build/Invoke-Toolchain.ps1 -Task Restore
           ./build/Invoke-Toolchain.ps1 -Task Build
       - name: Install Chromium
@@ -248,7 +265,7 @@ jobs:
         shell: pwsh
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           ./build/Invoke-Toolchain.ps1 -Task Restore
       - name: Verify PostgreSQL and S3-compatible persistence
         shell: pwsh
@@ -272,7 +289,7 @@ jobs:
         shell: pwsh
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           ./build/Invoke-Toolchain.ps1 -Task Restore
       - name: Verify durable Job Management and Audit propagation
         shell: pwsh
@@ -299,24 +316,21 @@ jobs:
         shell: bash
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
       - name: Prepare the clean pinned D11 profile
         shell: pwsh
         run: |
           ./build/local/Invoke-MonergyLocal.ps1 -Action Prepare
           ./build/local/Test-MonergyLocalPreparedIdentity.ps1
-      - name: Install Chromium for real D11 browser evidence
-        shell: bash
-        run: pnpm exec playwright install --with-deps chromium
+      # The retired demo UI is not the authenticated product reporting route.
+      # Current browser coverage is in the universal BrowserTest; real owner
+      # persistence, export and recovery remain mandatory below.
       - name: Start seed and verify the clean D11 profile
         shell: pwsh
         run: |
           ./build/local/Invoke-MonergyLocal.ps1 -Action Start
           ./build/local/Invoke-MonergyLocal.ps1 -Action Seed
           ./build/local/Invoke-MonergyLocal.ps1 -Action Verify
-      - name: Run persisted-reporting browser flow
-        shell: bash
-        run: pnpm exec playwright test --config build/local/playwright.d11.config.ts
       - name: Verify restart outage timeout and lost-acknowledgement recovery
         shell: pwsh
         run: ./build/local/Invoke-D11RuntimeEvidence.ps1
@@ -340,9 +354,6 @@ jobs:
             .artifacts/d11/remediation-r2/linux/*.json
             .artifacts/d11/hosted/controller-status.json
             .artifacts/d11/persisted-reporting/verification-latest.json
-            .artifacts/d11/playwright/results.json
-            .artifacts/d11/playwright/test-results/**/trace.zip
-            .artifacts/d11/playwright/test-results/**/*.png
           if-no-files-found: warn
           retention-days: 14
 
@@ -418,6 +429,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - name: Set up pinned .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
@@ -434,11 +447,12 @@ jobs:
             dotnet restore "$project" --locked-mode
             dotnet build "$project" --configuration Release --no-restore
           done
-      - name: Verify owner formatting
+      - name: Verify owner source format without inherited baseline debt
+        shell: pwsh
         run: |
-          for project in contracts/Monergy.Contracts shared/platform/Monergy.Platform services/customer-identity services/audit tests/persistence/Monergy.AccessIntegration.Tests build/local/Monergy.LocalAccessAuditHost; do
-            dotnet format "$project" --verify-no-changes --no-restore
-          done
+          ./build/ci/Invoke-ChangedCSharpFormat.ps1 `
+            -BaseSha '${{ needs.classify.outputs.base_sha }}' `
+            -HeadSha '${{ needs.classify.outputs.head_sha }}'
       - name: Create isolated databases and scoped credentials
         run: |
           bash .artifacts/am05/access-management/build/prepare-ci-databases.sh "${{ job.services.postgres.id }}"
@@ -502,17 +516,20 @@ jobs:
         run: python build/uat/collect-diagnostics.py --self-test
       - name: Start isolated Docker UAT profile
         shell: pwsh
-        run: ./build/uat/Invoke-MonergyUat.ps1 -Action Start -Profile ci -Port 4173 -EnableOnboarding
+        run: ./build/uat/Invoke-MonergyUat.ps1 -Action Start -Profile ci -Port 4173 -EnableOnboarding -EnablePersonaLogin -EnablePersonaTesterActivation
       - name: Verify actual owner boundaries, security, delivery and restarts
         shell: bash
         run: |
           export MONERGY_UAT_DISPOSABLE="$(python -c "import json; print(json.load(open('.artifacts/uat/ci/profile.json'))['instanceId'])")"
+          export MONERGY_UAT_PLATFORM_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$MONERGY_UAT_PLATFORM_PASSWORD"
+          printf '%s\n' "MONERGY_UAT_PLATFORM_PASSWORD=$MONERGY_UAT_PLATFORM_PASSWORD" >> "$GITHUB_ENV"
           python build/uat/verify-uat.py
           python build/uat/verify-onboarding.py
       - name: Install pinned browser toolchain
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           pnpm install --frozen-lockfile
           pnpm exec playwright install chromium
       - name: Verify real administration browser journeys

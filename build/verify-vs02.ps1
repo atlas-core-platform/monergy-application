@@ -262,7 +262,9 @@ if ($D09ForwardRegression -or $D10ForwardRegression) {
 }
 $migrationFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations })
 if ($D10ForwardRegression) {
-    Add-Check 'D10-bounded migrations' ($migrationFiles.Count -eq 12 -and @($migrationFiles | Where-Object { $_.FullName -notmatch '[/\\](evidence|financial-profile|financial-rules|reporting|audit|job-management)[/\\]migrations[/\\]' }).Count -eq 0) 'D09 cohort plus D10 Audit inbox and Job Management authority/lease migrations only'
+    $expectedMigrationPaths = @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1'))
+    $actualMigrationPaths = @($migrationFiles | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') })
+    Add-Check 'D10-bounded migrations' (Test-ExactSet $actualMigrationPaths $expectedMigrationPaths) 'Exact reviewed forward migration inventory; historical D09 checks and hash-verified overlays retained'
 } elseif ($D09ForwardRegression) {
     Add-Check 'D09-bounded migrations' ($migrationFiles.Count -eq 9 -and @($migrationFiles | Where-Object { $_.FullName -notmatch '[\\/](evidence|financial-profile|financial-rules|reporting|audit)[\\/]migrations[\\/]' }).Count -eq 0) 'Exact five-service D09 cohort only'
 } else {

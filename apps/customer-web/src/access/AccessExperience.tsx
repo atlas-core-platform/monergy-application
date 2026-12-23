@@ -137,7 +137,53 @@ function AuthenticatedAccess({ path, embedded }: { path: string; embedded: boole
           onExpired={fail}
         />
       )}
-      {path === '/access/connected-services' ? (<ConnectedServices key={session.tenantId + ':' + session.authenticationContextId} session={session} />) : path === '/access/requests' ? (<AccessRequests key={session.tenantId + ':' + session.authenticationContextId} api={api} tenantId={session.tenantId} actorId={session.actorId} />) : path === '/access/classifications' ? (<ClassificationReview key={session.tenantId + ':' + session.authenticationContextId} api={api} tenantId={session.tenantId} />) : path === '/access/audit' ? (<AuditLog key={session.tenantId + ':' + session.authenticationContextId} api={api} tenantId={session.tenantId} actorId={session.actorId} />) : path === '/access/documents' ? (<DocumentMonitoring key={session.tenantId + ':' + session.authenticationContextId} api={api} tenantId={session.tenantId} actorId={session.actorId} />) : path === '/access/processing' ? (<ProcessingStatus key={session.tenantId + ':' + session.authenticationContextId} api={api} tenantId={session.tenantId} actorId={session.actorId} />) : path === '/access/customers' ? (<CustomerManagement key={session.tenantId + ':' + session.authenticationContextId} api={api} tenantId={session.tenantId} actorId={session.actorId} />) : path === '/access' ? (
+      {path === '/access/connected-services' ? (
+        <ConnectedServices
+          key={session.tenantId + ':' + session.authenticationContextId}
+          session={session}
+        />
+      ) : path === '/access/requests' ? (
+        <AccessRequests
+          key={session.tenantId + ':' + session.authenticationContextId}
+          api={api}
+          tenantId={session.tenantId}
+          actorId={session.actorId}
+        />
+      ) : path === '/access/classifications' ? (
+        <ClassificationReview
+          key={session.tenantId + ':' + session.authenticationContextId}
+          api={api}
+          tenantId={session.tenantId}
+        />
+      ) : path === '/access/audit' ? (
+        <AuditLog
+          key={session.tenantId + ':' + session.authenticationContextId}
+          api={api}
+          tenantId={session.tenantId}
+          actorId={session.actorId}
+        />
+      ) : path === '/access/documents' ? (
+        <DocumentMonitoring
+          key={session.tenantId + ':' + session.authenticationContextId}
+          api={api}
+          tenantId={session.tenantId}
+          actorId={session.actorId}
+        />
+      ) : path === '/access/processing' ? (
+        <ProcessingStatus
+          key={session.tenantId + ':' + session.authenticationContextId}
+          api={api}
+          tenantId={session.tenantId}
+          actorId={session.actorId}
+        />
+      ) : path === '/access/customers' ? (
+        <CustomerManagement
+          key={session.tenantId + ':' + session.authenticationContextId}
+          api={api}
+          tenantId={session.tenantId}
+          actorId={session.actorId}
+        />
+      ) : path === '/access' ? (
         <AccessOverview api={api} onExpired={fail} />
       ) : area === 'resource-grants' ? (
         <CustomerRelationships

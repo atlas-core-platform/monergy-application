@@ -45,7 +45,7 @@ migration or development GitHub Actions.
 ## Verification
 
 547 VS02 checks pass:58 new vehicle cases and3 owner HTTP formats. Final
- t63-verified TRX records547 passed/0 failed. Real pinned Tesseract5.3.4,
+t63-verified TRX records547 passed/0 failed. Real pinned Tesseract5.3.4,
 hash-pinned English data and Poppler24.02.0 read synthetic PNG/JPEG/image-only PDF
 and reject incomplete/mixed sources. The positive fixture contains a distinct
 registration date and market value, neither of which replaces invoice date or

@@ -46,28 +46,49 @@ export default function ConsentExperience() {
   const activeMutation = useRef<AbortController | null>(null);
   const [revokeIntent, setRevokeIntent] = useState<RevokeIntent | null>(null);
   const [revokeConfirmed, setRevokeConfirmed] = useState(false);
-  const [revokeActivity, setRevokeActivity] = useState<{ api: AccessApi; scope: string } | null>(null);
+  const [revokeActivity, setRevokeActivity] = useState<{ api: AccessApi; scope: string } | null>(
+    null,
+  );
   const revokeBusy = revokeActivity?.api === api && revokeActivity.scope === scope;
-  const [grantIntent, setGrantIntent] = useState<{ api: AccessApi; scope: string; grant?: DelegatedConsent } | null>(null);
-  const [grantOutcome, setGrantOutcome] = useState<{ api: AccessApi; scope: string; warning: boolean; text: string } | null>(null);
+  const [grantIntent, setGrantIntent] = useState<{
+    api: AccessApi;
+    scope: string;
+    grant?: DelegatedConsent;
+  } | null>(null);
+  const [grantOutcome, setGrantOutcome] = useState<{
+    api: AccessApi;
+    scope: string;
+    warning: boolean;
+    text: string;
+  } | null>(null);
   const [revokeOutcome, setRevokeOutcome] = useState<{
-    api: AccessApi; scope: string; level: 'info' | 'warning'; text: string;
+    api: AccessApi;
+    scope: string;
+    level: 'info' | 'warning';
+    text: string;
   } | null>(null);
   const currentContext = useRef({ api, scope });
-  useLayoutEffect(() => { currentContext.current = { api, scope }; }, [api, scope]);
-  const revokeMessage = revokeOutcome?.api === api && revokeOutcome.scope === scope &&
-    revokeOutcome.level === 'info' ? revokeOutcome.text : '';
-  const revokeError = revokeOutcome?.api === api && revokeOutcome.scope === scope &&
-    revokeOutcome.level === 'warning' ? revokeOutcome.text : '';
+  useLayoutEffect(() => {
+    currentContext.current = { api, scope };
+  }, [api, scope]);
+  const revokeMessage =
+    revokeOutcome?.api === api && revokeOutcome.scope === scope && revokeOutcome.level === 'info'
+      ? revokeOutcome.text
+      : '';
+  const revokeError =
+    revokeOutcome?.api === api && revokeOutcome.scope === scope && revokeOutcome.level === 'warning'
+      ? revokeOutcome.text
+      : '';
   // Scope the rendered data as well as the request: effects run after rendering.
   const current = state?.api === api && state.scope === scope ? state : null;
   const overview = current?.overview ?? null;
   const busy = current?.busy ?? Boolean(api && customerId);
   const error = current?.error ?? '';
-  const selectedRevoke = revokeIntent?.api === api && revokeIntent.scope === scope
-    ? revokeIntent : null;
+  const selectedRevoke =
+    revokeIntent?.api === api && revokeIntent.scope === scope ? revokeIntent : null;
   const sharing = grantIntent?.api === api && grantIntent.scope === scope;
-  const sharingOutcome = grantOutcome?.api === api && grantOutcome.scope === scope ? grantOutcome : null;
+  const sharingOutcome =
+    grantOutcome?.api === api && grantOutcome.scope === scope ? grantOutcome : null;
 
   const refresh = useCallback(async () => {
     activeRequest.current?.abort();
@@ -104,9 +125,11 @@ export default function ConsentExperience() {
   }, [refresh]);
 
   const revoke = async () => {
-    if (!api || !selectedRevoke || !revokeConfirmed || !overview || busy || revokeBusy || sharing) return;
-    const grant = overview.items.find((item) =>
-      item.id === selectedRevoke.grantId && item.actorId === selectedRevoke.actorId);
+    if (!api || !selectedRevoke || !revokeConfirmed || !overview || busy || revokeBusy || sharing)
+      return;
+    const grant = overview.items.find(
+      (item) => item.id === selectedRevoke.grantId && item.actorId === selectedRevoke.actorId,
+    );
     if (!grant || grant.revokedAt || Date.parse(grant.expiresAt) <= Date.now()) return;
     const controller = new AbortController();
     activeMutation.current = controller;
@@ -115,27 +138,55 @@ export default function ConsentExperience() {
     const operationId = crypto.randomUUID().replaceAll('-', '');
     try {
       const receipt = await api.revokeCustomerConsent<unknown>(
-        customerId, grant.id, overview.version, operationId, controller.signal,
+        customerId,
+        grant.id,
+        overview.version,
+        operationId,
+        controller.signal,
       );
-      if (controller.signal.aborted || activeMutation.current !== controller ||
-          currentContext.current.api !== api || currentContext.current.scope !== scope) return;
-      if (!validRevocationReceipt(receipt) || receipt.id !== grant.id || receipt.customerId !== customerId ||
-          receipt.actorId !== grant.actorId || receipt.version !== overview.version + 1) {
+      if (
+        controller.signal.aborted ||
+        activeMutation.current !== controller ||
+        currentContext.current.api !== api ||
+        currentContext.current.scope !== scope
+      )
+        return;
+      if (
+        !validRevocationReceipt(receipt) ||
+        receipt.id !== grant.id ||
+        receipt.customerId !== customerId ||
+        receipt.actorId !== grant.actorId ||
+        receipt.version !== overview.version + 1
+      ) {
         throw new Error('CONSENT_RECEIPT_INVALID');
       }
       setRevokeIntent(null);
       setRevokeConfirmed(false);
       setState({ api, scope, overview: null, busy: true, error: '' });
-      setRevokeOutcome({ api, scope, level: 'info', text: 'The Consent Service confirmed your revocation. Refreshing recorded permissions.' });
+      setRevokeOutcome({
+        api,
+        scope,
+        level: 'info',
+        text: 'The Consent Service confirmed your revocation. Refreshing recorded permissions.',
+      });
       await refresh();
     } catch {
-      if (!controller.signal.aborted && activeMutation.current === controller &&
-          currentContext.current.api === api && currentContext.current.scope === scope) {
+      if (
+        !controller.signal.aborted &&
+        activeMutation.current === controller &&
+        currentContext.current.api === api &&
+        currentContext.current.scope === scope
+      ) {
         // A lost response can follow a committed mutation. Never guess or
         // automatically submit a new revocation operation.
         setRevokeIntent(null);
         setRevokeConfirmed(false);
-        setRevokeOutcome({ api, scope, level: 'warning', text: "The revocation outcome couldn't be confirmed. Refresh permissions before attempting anything else." });
+        setRevokeOutcome({
+          api,
+          scope,
+          level: 'warning',
+          text: "The revocation outcome couldn't be confirmed. Refresh permissions before attempting anything else.",
+        });
         setState({ api, scope, overview: null, busy: false, error: '' });
       }
     } finally {
@@ -159,7 +210,9 @@ export default function ConsentExperience() {
         </div>
         <Tag>TEST ENVIRONMENT · TEMPORARY DATA</Tag>
       </div>
-      <p><a href="/connections/google-drive">Manage Google Drive permission and connection</a></p>
+      <p>
+        <a href="/connections/google-drive">Manage Google Drive permission and connection</a>
+      </p>
       <Alert
         showIcon
         type="info"
@@ -177,12 +230,39 @@ export default function ConsentExperience() {
         >
           Refresh permissions
         </Button>
-        <Button type="primary" disabled={!api || !overview || busy || revokeBusy || sharing || !!selectedRevoke}
-          onClick={() => { if (api) { setGrantOutcome(null); setRevokeOutcome(null); setGrantIntent({ api, scope }); } }}>Share information</Button>
+        <Button
+          type="primary"
+          disabled={!api || !overview || busy || revokeBusy || sharing || !!selectedRevoke}
+          onClick={() => {
+            if (api) {
+              setGrantOutcome(null);
+              setRevokeOutcome(null);
+              setGrantIntent({ api, scope });
+            }
+          }}
+        >
+          Share information
+        </Button>
       </div>
-      {sharingOutcome && <Alert showIcon type={sharingOutcome.warning ? 'warning' : 'success'} title={sharingOutcome.warning ? 'Sharing needs verification' : 'Sharing permission recorded'} description={sharingOutcome.text} />}
+      {sharingOutcome && (
+        <Alert
+          showIcon
+          type={sharingOutcome.warning ? 'warning' : 'success'}
+          title={
+            sharingOutcome.warning ? 'Sharing needs verification' : 'Sharing permission recorded'
+          }
+          description={sharingOutcome.text}
+        />
+      )}
       {revokeMessage && <Alert showIcon type="info" title={revokeMessage} />}
-      {revokeError && <Alert showIcon type="warning" title="Revocation needs verification" description={revokeError} />}
+      {revokeError && (
+        <Alert
+          showIcon
+          type="warning"
+          title="Revocation needs verification"
+          description={revokeError}
+        />
+      )}
       {!customerId ? (
         <Alert showIcon type="warning" title="Customer ownership could not be established" />
       ) : busy && overview === null && !error ? (
@@ -217,9 +297,14 @@ export default function ConsentExperience() {
                     </span>
                     <strong>Customer-advice permission</strong>
                     {item.recipientLabel ? (
-                      <p>Recipient: <strong>{item.recipientLabel}</strong></p>
+                      <p>
+                        Recipient: <strong>{item.recipientLabel}</strong>
+                      </p>
                     ) : (
-                      <p>Recipient label not available. Permission is recorded for one exact recipient, not the organization.</p>
+                      <p>
+                        Recipient label not available. Permission is recorded for one exact
+                        recipient, not the organization.
+                      </p>
                     )}
                     <p>
                       {item.capabilityIds.length} operations recorded in this grant; current access
@@ -227,17 +312,40 @@ export default function ConsentExperience() {
                     </p>
                     <p>Expires: {formatted(item.expiresAt)}</p>
                     {item.revokedAt && <p>Revoked: {formatted(item.revokedAt)}</p>}
-                    {item.revokedAt === null && <Button disabled={busy || revokeBusy || sharing || !!selectedRevoke} onClick={() => {
-                      if (api) { setGrantOutcome(null); setRevokeOutcome(null); setGrantIntent({ api, scope, grant: item }); }
-                    }}>{current === 'Expired' ? 'Renew sharing' : 'Change sharing'}</Button>}
+                    {item.revokedAt === null && (
+                      <Button
+                        disabled={busy || revokeBusy || sharing || !!selectedRevoke}
+                        onClick={() => {
+                          if (api) {
+                            setGrantOutcome(null);
+                            setRevokeOutcome(null);
+                            setGrantIntent({ api, scope, grant: item });
+                          }
+                        }}
+                      >
+                        {current === 'Expired' ? 'Renew sharing' : 'Change sharing'}
+                      </Button>
+                    )}
                     {current === 'Unexpired record' && (
-                      <Button danger disabled={busy || revokeBusy || sharing} onClick={() => {
-                        if (!api) return;
-                        setGrantOutcome(null);
-                        setRevokeIntent({ api, scope, grantId: item.id, actorId: item.actorId, recipientLabel: item.recipientLabel });
-                        setRevokeConfirmed(false);
-                        setRevokeOutcome(null);
-                      }}>Stop sharing</Button>
+                      <Button
+                        danger
+                        disabled={busy || revokeBusy || sharing}
+                        onClick={() => {
+                          if (!api) return;
+                          setGrantOutcome(null);
+                          setRevokeIntent({
+                            api,
+                            scope,
+                            grantId: item.id,
+                            actorId: item.actorId,
+                            recipientLabel: item.recipientLabel,
+                          });
+                          setRevokeConfirmed(false);
+                          setRevokeOutcome(null);
+                        }}
+                      >
+                        Stop sharing
+                      </Button>
                     )}
                     <details>
                       <summary>Technical details</summary>
@@ -261,37 +369,82 @@ export default function ConsentExperience() {
         okText="Stop sharing"
         okButtonProps={{ danger: true, disabled: !revokeConfirmed || revokeBusy }}
         confirmLoading={revokeBusy}
-        onOk={() => { void revoke(); }}
-        onCancel={() => { if (!revokeBusy) { setRevokeIntent(null); setRevokeConfirmed(false); } }}
+        onOk={() => {
+          void revoke();
+        }}
+        onCancel={() => {
+          if (!revokeBusy) {
+            setRevokeIntent(null);
+            setRevokeConfirmed(false);
+          }
+        }}
         closable={!revokeBusy}
         mask={{ closable: !revokeBusy }}
       >
         {selectedRevoke?.recipientLabel ? (
-          <p>Recipient: <strong>{selectedRevoke.recipientLabel}</strong></p>
+          <p>
+            Recipient: <strong>{selectedRevoke.recipientLabel}</strong>
+          </p>
         ) : (
-          <Alert showIcon type="warning" title="Recipient label not available"
-            description="Monergy only has a recipient reference for this recorded grant. Do not proceed unless you recognize the exact recipient and grant below." />
+          <Alert
+            showIcon
+            type="warning"
+            title="Recipient label not available"
+            description="Monergy only has a recipient reference for this recorded grant. Do not proceed unless you recognize the exact recipient and grant below."
+          />
         )}
-        <p>Recipient reference: <code>{selectedRevoke?.actorId}</code></p>
-        <p>Grant reference: <code>{selectedRevoke?.grantId}</code></p>
+        <p>
+          Recipient reference: <code>{selectedRevoke?.actorId}</code>
+        </p>
+        <p>
+          Grant reference: <code>{selectedRevoke?.grantId}</code>
+        </p>
         <p>Re-authorization requires a separate customer action.</p>
-        <Checkbox checked={revokeConfirmed} onChange={(event) => { setRevokeConfirmed(event.target.checked); }}>
+        <Checkbox
+          checked={revokeConfirmed}
+          onChange={(event) => {
+            setRevokeConfirmed(event.target.checked);
+          }}
+        >
           I recognize this recipient reference and confirm that I want to stop sharing.
         </Checkbox>
       </Modal>
-      {sharing && <CustomerSharingDialog replacement={grantIntent.grant} api={api} tenant={session?.tenantId ?? ''} actor={session?.actorId ?? ''} customer={customerId}
-        onClose={() => { setGrantIntent(null); }}
-        onVerified={(result, email) => {
-          setGrantIntent(null); setState({ api, scope, overview: result, busy: false, error: '' });
-          setGrantOutcome({ api, scope, warning: false, text: `Your sharing permission for ${email} is recorded. Current organization access is evaluated separately.` });
-        }}
-        onUncertain={() => {
-          setGrantIntent(null); setState({ api, scope, overview: null, busy: false, error: '' });
-          setGrantOutcome({ api, scope, warning: true, text: 'The sharing outcome could not be confirmed. Refresh permissions before attempting another change.' });
-        }} />}
+      {sharing && (
+        <CustomerSharingDialog
+          replacement={grantIntent.grant}
+          api={api}
+          tenant={session?.tenantId ?? ''}
+          actor={session?.actorId ?? ''}
+          customer={customerId}
+          onClose={() => {
+            setGrantIntent(null);
+          }}
+          onVerified={(result, email) => {
+            setGrantIntent(null);
+            setState({ api, scope, overview: result, busy: false, error: '' });
+            setGrantOutcome({
+              api,
+              scope,
+              warning: false,
+              text: `Your sharing permission for ${email} is recorded. Current organization access is evaluated separately.`,
+            });
+          }}
+          onUncertain={() => {
+            setGrantIntent(null);
+            setState({ api, scope, overview: null, busy: false, error: '' });
+            setGrantOutcome({
+              api,
+              scope,
+              warning: true,
+              text: 'The sharing outcome could not be confirmed. Refresh permissions before attempting another change.',
+            });
+          }}
+        />
+      )}
       <p>
         Sharing permissions are purpose-bound. You can record a new permission for an existing
-        organization recipient, change its scope or expiry, renew an expired permission, or stop sharing. Changes and renewals replace the selected record after your explicit confirmation.
+        organization recipient, change its scope or expiry, renew an expired permission, or stop
+        sharing. Changes and renewals replace the selected record after your explicit confirmation.
       </p>
     </main>
   );

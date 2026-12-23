@@ -6,9 +6,17 @@ import { PersonaCredentialEntry } from '../src/access/PersonaCredentialEntry';
 
 const password = 'a secure test password 2026';
 function renderEntry(onSignIn = vi.fn(() => Promise.resolve())) {
-  render(<FoundationProvider appearance="midnight"><PersonaCredentialEntry
-    tenantId="T001" organizationName="Reference organization"
-    busy={false} onSignIn={onSignIn} onCancel={() => undefined} /></FoundationProvider>);
+  render(
+    <FoundationProvider appearance="midnight">
+      <PersonaCredentialEntry
+        tenantId="T001"
+        organizationName="Reference organization"
+        busy={false}
+        onSignIn={onSignIn}
+        onCancel={() => undefined}
+      />
+    </FoundationProvider>,
+  );
   return onSignIn;
 }
 async function emailAndTenant(user: ReturnType<typeof userEvent.setup>) {
@@ -36,11 +44,18 @@ it('submits email/password without asking for an actor ID or LOCAL access key', 
 
 it('activates a pre-provisioned account through a purpose-bound email challenge without issuing a session', async () => {
   const signIn = renderEntry();
-  const fetch = vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(
-    url.endsWith('/activation/request')
-      ? { challengeId: 'a'.repeat(64), expiresAt: '2099-01-01T00:00:00Z' }
-      : { activated: true }),
-  { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  const fetch = vi.fn((url: string) =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify(
+          url.endsWith('/activation/request')
+            ? { challengeId: 'a'.repeat(64), expiresAt: '2099-01-01T00:00:00Z' }
+            : { activated: true },
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    ),
+  );
   vi.stubGlobal('fetch', fetch);
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Activate account' }));
@@ -59,13 +74,21 @@ it('reuses the exact recovery operation after a committed response is lost', asy
   renderEntry();
   let confirmations = 0;
   const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>((url) => {
-    if (url.endsWith('/recovery/request')) return Promise.resolve(new Response(JSON.stringify(
-      { challengeId: 'a'.repeat(64), expiresAt: '2099-01-01T00:00:00Z' }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    if (url.endsWith('/recovery/request'))
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ challengeId: 'a'.repeat(64), expiresAt: '2099-01-01T00:00:00Z' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
     confirmations++;
     if (confirmations === 1) return Promise.reject(new TypeError('lost acknowledgement'));
-    return Promise.resolve(new Response(JSON.stringify({ recovered: true }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    return Promise.resolve(
+      new Response(JSON.stringify({ recovered: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
   });
   vi.stubGlobal('fetch', fetch);
   const user = userEvent.setup();
@@ -81,7 +104,10 @@ it('reuses the exact recovery operation after a committed response is lost', asy
   expect(calls[0]?.[1]?.body).toBe(calls[1]?.[1]?.body);
   const firstBody = calls[0]?.[1]?.body;
   expect(JSON.parse(typeof firstBody === 'string' ? firstBody : '')).toMatchObject({
-    tenantId: 'T001', challengeId: 'a'.repeat(64), code: '123456', newPassword: password,
+    tenantId: 'T001',
+    challengeId: 'a'.repeat(64),
+    code: '123456',
+    newPassword: password,
     operationId: expect.stringMatching(/^[0-9a-f]{32}$/),
   });
 });

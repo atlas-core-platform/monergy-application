@@ -9,6 +9,7 @@ Current ID-01 provides a LOCAL tester-protected, purpose-bound, single-use five-
 ## Unit ID-02A (this PR)
 
 After AM returns an `Activated` People onboarding receipt, `ImportDrawer` explicitly distinguishes:
+
 - **Organization membership and assigned role: active**
 - **Credentials/password and signed-in session: not created**
 - **Next actor:** the invited person self-activates using protected LOCAL tester welcome in DEV/UAT, or verified emailed invitation in higher environments.
@@ -23,7 +24,7 @@ The current ID-01 tester secret must never be exposed through a browser accessib
 
 ## Further ID-02C
 
-Connect the Access Management onboarding receipt to a durable invitation state with verified delivery/retry/cancel/resend semantics, no duplicate active grants, consistent actor ID and tenant. Keep the distinction between activated *membership* and activated *credential* visible in UI and audit. Provide administrator non-sensitive invitation status, but never activation bearer secrets or passwords.
+Connect the Access Management onboarding receipt to a durable invitation state with verified delivery/retry/cancel/resend semantics, no duplicate active grants, consistent actor ID and tenant. Keep the distinction between activated _membership_ and activated _credential_ visible in UI and audit. Provide administrator non-sensitive invitation status, but never activation bearer secrets or passwords.
 
 ## Acceptance before merge
 

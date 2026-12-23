@@ -188,12 +188,11 @@ export function ImportDrawer({
         throw new AccessApiError(503, 'INVITATION_CANCEL_RESPONSE_INVALID');
       const cancelled = outcome.state === 'Cancelled';
       if (cancelled) {
-        setInvitations((current) =>
-          current?.map((candidate) =>
-            candidate.actorId === item.actorId
-              ? { ...candidate, state: 'Cancelled' }
-              : candidate,
-          ) ?? current,
+        setInvitations(
+          (current) =>
+            current?.map((candidate) =>
+              candidate.actorId === item.actorId ? { ...candidate, state: 'Cancelled' } : candidate,
+            ) ?? current,
         );
         setInvitationNotice(
           `Credential invitation for ${item.email} was cancelled. Organization membership and assigned access remain active.`,
@@ -211,10 +210,7 @@ export function ImportDrawer({
             ? 'The credential invitation was cancelled, but its current status could not be refreshed.'
             : 'Cancellation was not confirmed because the invitation was no longer pending, and its current status could not be refreshed.',
         );
-        if (
-          refreshFailure instanceof AccessApiError &&
-          [401, 403].includes(refreshFailure.status)
-        )
+        if (refreshFailure instanceof AccessApiError && [401, 403].includes(refreshFailure.status))
           onExpired(refreshFailure);
       }
     } catch (failure) {
@@ -933,8 +929,10 @@ export function ImportDrawer({
                             render: (_: unknown, item: InvitationStatus) => {
                               if (invitationRequestedActors.has(item.actorId))
                                 return <span className="access-form-hint">Delivery requested</span>;
-                              if (item.state === 'Pending' ||
-                                  (!invitationDeliveryEnabled && item.state === 'Not sent'))
+                              if (
+                                item.state === 'Pending' ||
+                                (!invitationDeliveryEnabled && item.state === 'Not sent')
+                              )
                                 return (
                                   <Space wrap>
                                     {!invitationDeliveryEnabled && (
@@ -950,28 +948,32 @@ export function ImportDrawer({
                                         Open LOCAL welcome
                                       </Button>
                                     )}
-                                    {item.state === 'Pending' && <Popconfirm
-                                      title="Cancel credential invitation?"
-                                      description="This revokes only the pending credential invitation. Organization membership and assigned access remain active."
-                                      okText="Cancel invitation"
-                                      cancelText="Keep invitation"
-                                      okButtonProps={{
-                                        danger: true,
-                                        loading: invitationActionActor === item.actorId,
-                                      }}
-                                      onConfirm={() => {
-                                        void cancelInvitation(item);
-                                      }}
-                                    >
-                                      <Button
-                                        danger
-                                        size="small"
-                                        aria-label={`Cancel invitation for ${item.email}`}
-                                        disabled={invitationBusy || invitationActionActor !== null}
+                                    {item.state === 'Pending' && (
+                                      <Popconfirm
+                                        title="Cancel credential invitation?"
+                                        description="This revokes only the pending credential invitation. Organization membership and assigned access remain active."
+                                        okText="Cancel invitation"
+                                        cancelText="Keep invitation"
+                                        okButtonProps={{
+                                          danger: true,
+                                          loading: invitationActionActor === item.actorId,
+                                        }}
+                                        onConfirm={() => {
+                                          void cancelInvitation(item);
+                                        }}
                                       >
-                                        Cancel invitation
-                                      </Button>
-                                    </Popconfirm>}
+                                        <Button
+                                          danger
+                                          size="small"
+                                          aria-label={`Cancel invitation for ${item.email}`}
+                                          disabled={
+                                            invitationBusy || invitationActionActor !== null
+                                          }
+                                        >
+                                          Cancel invitation
+                                        </Button>
+                                      </Popconfirm>
+                                    )}
                                   </Space>
                                 );
                               if (invitationDeliveryEnabled && item.state !== 'Completed') {
@@ -1025,9 +1027,20 @@ export function ImportDrawer({
                   title="Next step: the person activates their own account"
                   description={
                     <div>
-                      <p>Organization access is ready. No password or signed-in session has been created for this person.</p>
-                      <p>In the LOCAL/UAT test environment, an authenticated Organization Administrator can open the protected LOCAL welcome for the invited person without seeing any tester authorization. In higher environments, the person follows their own verified email invitation.</p>
-                      <p>Do not use your administrator session to activate the person’s account. Sign-in and workspace authorization remain separate.</p>
+                      <p>
+                        Organization access is ready. No password or signed-in session has been
+                        created for this person.
+                      </p>
+                      <p>
+                        In the LOCAL/UAT test environment, an authenticated Organization
+                        Administrator can open the protected LOCAL welcome for the invited person
+                        without seeing any tester authorization. In higher environments, the person
+                        follows their own verified email invitation.
+                      </p>
+                      <p>
+                        Do not use your administrator session to activate the person’s account.
+                        Sign-in and workspace authorization remain separate.
+                      </p>
                     </div>
                   }
                 />

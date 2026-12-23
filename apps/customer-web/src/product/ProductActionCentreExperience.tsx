@@ -29,24 +29,29 @@ export default function ProductActionCentreExperience() {
   const canReadProcessingActivity = capabilities.has('job-management.job.read');
   const [documentCount, setDocumentCount] = useState<number | null>(null);
   const [profile, setProfile] = useState<ProductFinancialProfile | null>(null);
-  const [processingActivity, setProcessingActivity] =
-    useState<ProductProcessingActivityItem[] | null>(null);
+  const [processingActivity, setProcessingActivity] = useState<
+    ProductProcessingActivityItem[] | null
+  >(null);
   const [busy, setBusy] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
 
   useEffect(() => {
     if (!api || (!canReadDocuments && !canReadFinancial && !canReadProcessingActivity)) return;
     const controller = new AbortController();
-    void Promise.resolve().then(() => {
-      if (controller.signal.aborted) return null;
-      setBusy(true);
-      setWarnings([]);
-      return Promise.allSettled([
-        canReadDocuments ? listEvidence(api, controller.signal) : Promise.resolve(null),
-        canReadFinancial ? getFinancialProfile(api, controller.signal) : Promise.resolve(null),
-        canReadProcessingActivity ? getProcessingActivity(api, controller.signal) : Promise.resolve(null),
-      ]);
-    }).then((results) => {
+    void Promise.resolve()
+      .then(() => {
+        if (controller.signal.aborted) return null;
+        setBusy(true);
+        setWarnings([]);
+        return Promise.allSettled([
+          canReadDocuments ? listEvidence(api, controller.signal) : Promise.resolve(null),
+          canReadFinancial ? getFinancialProfile(api, controller.signal) : Promise.resolve(null),
+          canReadProcessingActivity
+            ? getProcessingActivity(api, controller.signal)
+            : Promise.resolve(null),
+        ]);
+      })
+      .then((results) => {
         if (controller.signal.aborted || results === null) return;
         const [documents, financial, processing] = results;
 
@@ -79,7 +84,9 @@ export default function ProductActionCentreExperience() {
         if (!controller.signal.aborted) setBusy(false);
       });
 
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [api, canReadDocuments, canReadFinancial, canReadProcessingActivity]);
 
   const state = useMemo(() => {
@@ -91,7 +98,14 @@ export default function ProductActionCentreExperience() {
     const investment = facts.filter((fact) => fact.factType === 'INVESTMENT').length;
     const insurance = facts.filter((fact) => fact.factType === 'INSURANCE').length;
     const tax = facts.filter((fact) => fact.factType === 'TAX').length;
-    const covered = Number(income > 0) + Number(expenses > 0) + Number(loan > 0) + Number(asset > 0) + Number(investment > 0) + Number(insurance > 0) + Number(tax > 0);
+    const covered =
+      Number(income > 0) +
+      Number(expenses > 0) +
+      Number(loan > 0) +
+      Number(asset > 0) +
+      Number(investment > 0) +
+      Number(insurance > 0) +
+      Number(tax > 0);
     return {
       trusted: facts.length,
       income,
@@ -217,7 +231,8 @@ export default function ProductActionCentreExperience() {
         items.push({
           id: 'asset-source-missing',
           title: 'No trusted Asset source figure is currently represented.',
-          description: 'No reviewed Asset source figure appears in your current Financial Passport. This does not mean you own no assets or establish a current market valuation.',
+          description:
+            'No reviewed Asset source figure appears in your current Financial Passport. This does not mean you own no assets or establish a current market valuation.',
           href: canReadDocuments ? '/evidence' : undefined,
           action: canReadDocuments ? 'Review Documents' : undefined,
         });
@@ -226,7 +241,8 @@ export default function ProductActionCentreExperience() {
         items.push({
           id: 'investment-source-missing',
           title: 'No trusted Investment source figure is currently represented.',
-          description: 'No reviewed Investment source figure appears in the current Financial Passport. This does not imply you have no investments, securities positions or portfolio value.',
+          description:
+            'No reviewed Investment source figure appears in the current Financial Passport. This does not imply you have no investments, securities positions or portfolio value.',
           href: canReadDocuments ? '/evidence' : undefined,
           action: canReadDocuments ? 'Review Documents' : undefined,
         });
@@ -235,7 +251,8 @@ export default function ProductActionCentreExperience() {
         items.push({
           id: 'insurance-source-missing',
           title: 'No trusted Insurance source figure is currently represented.',
-          description: 'No reviewed Insurance source figure appears in your current Financial Passport. This does not imply you have no insurance coverage, claim entitlement or policy cash value.',
+          description:
+            'No reviewed Insurance source figure appears in your current Financial Passport. This does not imply you have no insurance coverage, claim entitlement or policy cash value.',
           href: canReadDocuments ? '/evidence' : undefined,
           action: canReadDocuments ? 'Review Documents' : undefined,
         });
@@ -244,7 +261,8 @@ export default function ProductActionCentreExperience() {
         items.push({
           id: 'tax-source-missing',
           title: 'No trusted Tax source figure is currently represented.',
-          description: 'No reviewed Tax source figure appears in your current Financial Passport. This does not establish tax owed, a refund, filing status or a filing deadline.',
+          description:
+            'No reviewed Tax source figure appears in your current Financial Passport. This does not establish tax owed, a refund, filing status or a filing deadline.',
           href: canReadDocuments ? '/evidence' : undefined,
           action: canReadDocuments ? 'Review Documents' : undefined,
         });
@@ -288,9 +306,10 @@ export default function ProductActionCentreExperience() {
           <p className="workspace-eyebrow">ACTION CENTRE</p>
           <h1>See what needs attention in the journeys Monergy supports today.</h1>
           <p>
-            These attention items are derived only from your current Documents, trusted Income, Expense or
-            Loan, Asset, Investment, Insurance or Tax source information, and durable document-processing status. They are not ranked
-            recommendations, a financial-health score, or a persistent task list.
+            These attention items are derived only from your current Documents, trusted Income,
+            Expense or Loan, Asset, Investment, Insurance or Tax source information, and durable
+            document-processing status. They are not ranked recommendations, a financial-health
+            score, or a persistent task list.
           </p>
         </div>
         <Tag className="product-environment">
@@ -327,7 +346,10 @@ export default function ProductActionCentreExperience() {
         </section>
       ) : hasReadableState ? (
         <>
-          <section className="product-action-summary" aria-label="Current supported workspace state">
+          <section
+            className="product-action-summary"
+            aria-label="Current supported workspace state"
+          >
             <div className="product-panel product-summary-card">
               <span className="product-icon">
                 <WorkspaceIcon name="evidence" size={20} />
@@ -352,7 +374,9 @@ export default function ProductActionCentreExperience() {
               </span>
               <div>
                 <span>Supported coverage</span>
-                <strong>{canReadFinancial && profile !== null ? String(state.covered) + ' of 7' : '—'}</strong>
+                <strong>
+                  {canReadFinancial && profile !== null ? String(state.covered) + ' of 7' : '—'}
+                </strong>
               </div>
             </div>
             <div className="product-panel product-summary-card">
@@ -399,9 +423,7 @@ export default function ProductActionCentreExperience() {
                       <h3>{item.title}</h3>
                       <p>{item.description}</p>
                     </div>
-                    {item.href && item.action && (
-                      <Button href={item.href}>{item.action}</Button>
-                    )}
+                    {item.href && item.action && <Button href={item.href}>{item.action}</Button>}
                   </article>
                 ))}
               </div>
@@ -421,11 +443,14 @@ export default function ProductActionCentreExperience() {
               <div className="product-action-clear">
                 <WorkspaceIcon name="check" size={23} />
                 <div>
-                  <strong>No attention items are visible in the currently loaded supported state.</strong>
+                  <strong>
+                    No attention items are visible in the currently loaded supported state.
+                  </strong>
                   <p>
                     This does not mean your overall finances are complete, and it is not a lifetime
-                    processing-history claim. It reflects the current Documents, supported Income, Expense, Loan, Asset, Investment, Insurance and Tax source information, and recent processing activity returned by the bounded
-                    product APIs.
+                    processing-history claim. It reflects the current Documents, supported Income,
+                    Expense, Loan, Asset, Investment, Insurance and Tax source information, and
+                    recent processing activity returned by the bounded product APIs.
                   </p>
                 </div>
                 <Button href="/finances">View Financial information</Button>
@@ -441,7 +466,8 @@ export default function ProductActionCentreExperience() {
               <p>
                 Monergy does not infer urgency, financial risk, missing life goals, or recommended
                 actions here. Future tasks, information requests, lending steps, professional
-                reviews, and provider issues require their own implemented owners and governed rules.
+                reviews, and provider issues require their own implemented owners and governed
+                rules.
               </p>
             </div>
           </section>

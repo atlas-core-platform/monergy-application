@@ -64,6 +64,8 @@ def main():
         raise SystemExit('Diagnostic collection requires a readable, valid private UAT profile.') from None
     command = ['docker', 'compose', '--env-file', str(folder / 'compose.env'), '-f', str(root / 'build/uat/compose.yml'),
                '--project-name', 'monergy-uat-' + instance[:8]]
+    if profile.get('onboarding') is True:
+        command += ['--profile', 'document-security', '--profile', 'onboarding']
     sections = []
     for label, arguments in [('Container status', ['ps', '--all']), ('Container output', ['logs', '--no-color', '--timestamps', '--tail', '160'])]:
         try:

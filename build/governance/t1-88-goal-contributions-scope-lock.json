@@ -13,8 +13,6 @@
     "M2-WS04-E02-F03 READY authoritative goal records"
   ],
   "scope": "Customer-reported positive contribution amount/date against an owned exact goal version;create/list/read/corrections/history,immutable original goal/currency snapshot and exact receipts. No bank transfer,payment verification,allocation,progress/required-contribution calculation,aggregation,FX or achievement inference.",
-  "migrations": [
-    "services/financial-profile/migrations/0022_goal_contributions.sql"
-  ],
+  "migrations": ["services/financial-profile/migrations/0022_goal_contributions.sql"],
   "remaining": "Progress,required-contribution calculation,allocation/reconciliation,cancellation/reversal,achievement lifecycle,Financial Rules methodology/OD-08/C-10,Search/Reports,central Audit and physical/full UAT."
 }

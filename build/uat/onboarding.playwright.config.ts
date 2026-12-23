@@ -13,7 +13,7 @@ export default defineConfig({
     ['json', { outputFile: resolve('.artifacts/onboarding-browser-results.json') }],
   ],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://t001.localhost:4173',
     browserName: 'chromium',
     headless: true,
     viewport: { width: 1440, height: 1000 },

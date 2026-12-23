@@ -8,7 +8,10 @@ export default defineConfig({
   timeout: 120000,
   expect: { timeout: 15000 },
   outputDir: resolve('.artifacts/persona-login-test-results'),
-  reporter: [['list'], ['json', { outputFile: resolve('.artifacts/persona-login-browser-results.json') }]],
+  reporter: [
+    ['list'],
+    ['json', { outputFile: resolve('.artifacts/persona-login-browser-results.json') }],
+  ],
   use: {
     baseURL: process.env.MONERGY_PERSONA_UAT_URL ?? 'http://127.0.0.1:4193',
     browserName: 'chromium',

@@ -20,7 +20,7 @@ test.beforeAll(() => {
     throw new Error('Protected Persona UAT password and tester secret are required.');
 });
 
-async function activate(page: Page, person: typeof people[number]) {
+async function activate(page: Page, person: (typeof people)[number]) {
   const requestId = randomUUID().replaceAll('-', '');
   const welcomeRequest = {
     headers: { 'X-Monergy-Tester-Activation': testerSecret },
@@ -31,7 +31,7 @@ async function activate(page: Page, person: typeof people[number]) {
     welcomeRequest,
   );
   expect(issued.status(), `${person.actor} welcome link`).toBe(200);
-  const result = await issued.json() as { welcomePath: string; expiresAt: string };
+  const result = (await issued.json()) as { welcomePath: string; expiresAt: string };
   const retried = await page.request.post(
     '/identity-api/local/v1/persona-credentials/tester/welcome-link',
     welcomeRequest,
@@ -47,14 +47,17 @@ async function activate(page: Page, person: typeof people[number]) {
   await page.getByLabel('Password (15–128 characters)').fill(password);
   await page.getByLabel('Confirm password').fill(password);
   const confirmation = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith('/tester/activation/confirm'));
+    new URL(response.url()).pathname.endsWith('/tester/activation/confirm'),
+  );
   await page.getByRole('button', { name: 'Set password' }).click();
   const activated = await confirmation;
   expect(activated.status(), `${person.actor} activation`).toBe(200);
   await expect(page.getByText('Your password is set.')).toBeVisible();
   await expect(page.locator('.mw-shell')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Continue to sign in' }))
-    .toHaveAttribute('href', person.path);
+  await expect(page.getByRole('link', { name: 'Continue to sign in' })).toHaveAttribute(
+    'href',
+    person.path,
+  );
   const replay = await page.request.post(
     '/identity-api/local/v1/persona-credentials/tester/activation/confirm',
     { data: { tenantId, ticket, password } },
@@ -71,7 +74,8 @@ async function signIn(page: Page, path: string, email: string) {
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password').fill(password);
   const signedIn = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith('/persona-credentials/sign-in'));
+    new URL(response.url()).pathname.endsWith('/persona-credentials/sign-in'),
+  );
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   return await signedIn;
 }
@@ -81,59 +85,85 @@ async function passwordSession(request: APIRequestContext, email: string) {
     data: { tenantId, email, password },
   });
   expect(response.status()).toBe(200);
-  return await response.json() as {
-    tenantId: string; actorId: string; authenticationContextId: string; subjectVersion: number;
+  return (await response.json()) as {
+    tenantId: string;
+    actorId: string;
+    authenticationContextId: string;
+    subjectVersion: number;
   };
 }
 
-test('Development profile exposes tester activation without an email server', async ({ request }) => {
+test('Development profile exposes tester activation without an email server', async ({
+  request,
+}) => {
   const persona = await request.get('/identity-api/local/v1/persona-credentials');
   expect(await persona.json()).toEqual({ enabled: true, activation: 'tester-link' });
   const email = await request.get('/identity-api/local/v1/customer-email-access');
   expect(await email.json()).toEqual({ enabled: false });
-  const denied = await request.post('/identity-api/local/v1/persona-credentials/tester/welcome-link', {
-    data: {
-      tenantId, email: 'a300@example.test', returnPath: '/advisor',
-      requestId: randomUUID().replaceAll('-', ''),
+  const denied = await request.post(
+    '/identity-api/local/v1/persona-credentials/tester/welcome-link',
+    {
+      data: {
+        tenantId,
+        email: 'a300@example.test',
+        returnPath: '/advisor',
+        requestId: randomUUID().replaceAll('-', ''),
+      },
     },
-  });
+  );
   expect(denied.status()).toBe(403);
-  const incorrect = await request.post('/identity-api/local/v1/persona-credentials/tester/welcome-link', {
-    headers: { 'X-Monergy-Tester-Activation': 'incorrect-tester-authorization' },
-    data: {
-      tenantId, email: 'a300@example.test', returnPath: '/advisor',
-      requestId: randomUUID().replaceAll('-', ''),
+  const incorrect = await request.post(
+    '/identity-api/local/v1/persona-credentials/tester/welcome-link',
+    {
+      headers: { 'X-Monergy-Tester-Activation': 'incorrect-tester-authorization' },
+      data: {
+        tenantId,
+        email: 'a300@example.test',
+        returnPath: '/advisor',
+        requestId: randomUUID().replaceAll('-', ''),
+      },
     },
-  });
+  );
   expect(incorrect.status()).toBe(403);
   const invalidRequestId = await request.post(
     '/identity-api/local/v1/persona-credentials/tester/welcome-link',
     {
       headers: { 'X-Monergy-Tester-Activation': testerSecret },
       data: {
-        tenantId, email: 'a300@example.test', returnPath: '/advisor',
+        tenantId,
+        email: 'a300@example.test',
+        returnPath: '/advisor',
         requestId: 'not-a-valid-request-id',
       },
     },
   );
   expect(invalidRequestId.status()).toBe(400);
-  const arbitrary = await request.post('/identity-api/local/v1/persona-credentials/tester/welcome-link', {
-    headers: { 'X-Monergy-Tester-Activation': testerSecret },
-    data: {
-      tenantId, email: 'not-provisioned@example.test', returnPath: '/advisor',
-      requestId: randomUUID().replaceAll('-', ''),
+  const arbitrary = await request.post(
+    '/identity-api/local/v1/persona-credentials/tester/welcome-link',
+    {
+      headers: { 'X-Monergy-Tester-Activation': testerSecret },
+      data: {
+        tenantId,
+        email: 'not-provisioned@example.test',
+        returnPath: '/advisor',
+        requestId: randomUUID().replaceAll('-', ''),
+      },
     },
-  });
+  );
   expect(arbitrary.status()).toBe(409);
 });
 
-test('invited users choose their own password from a stripped, single-use welcome link', async ({ page }) => {
+test('invited users choose their own password from a stripped, single-use welcome link', async ({
+  page,
+}) => {
   for (const person of people) await activate(page, person);
 });
 
 test('A900 signs in normally and reaches Organization Settings only', async ({ page }) => {
   expect((await signIn(page, '/access', 'a900@example.test')).status()).toBe(200);
-  const setup = page.getByRole('heading', { name: 'Welcome to Monergy — Set up your organization' });
+  const setup = page.getByRole('heading', {
+    name: 'Welcome to Monergy — Set up your organization',
+  });
   const shell = page.locator('.mw-shell');
   await expect(setup.or(shell)).toBeVisible();
   if (await setup.isVisible()) {
@@ -159,7 +189,10 @@ test('A300 signs in normally and reaches the Financial Advisor workspace', async
   await expect(page.getByText('Financial Advisor', { exact: true }).first()).toBeVisible();
 });
 
-test('wrong password, wrong tenant, and wrong persona routes deny without a protected shell', async ({ page, request }) => {
+test('wrong password, wrong tenant, and wrong persona routes deny without a protected shell', async ({
+  page,
+  request,
+}) => {
   const wrongPassword = await request.post('/identity-api/local/v1/persona-credentials/sign-in', {
     data: { tenantId, email: 'a300@example.test', password: 'incorrect password value' },
   });
@@ -170,13 +203,19 @@ test('wrong password, wrong tenant, and wrong persona routes deny without a prot
   expect(wrongTenant.status()).toBe(401);
 
   expect((await signIn(page, '/access', 'a300@example.test')).status()).toBe(200);
-  await expect(page.getByRole('alert').filter({ hasText: 'Organization Administrator access is required' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Organization Administrator access is required' }),
+  ).toBeVisible();
   await expect(page.locator('.mw-shell')).toHaveCount(0);
   expect((await signIn(page, '/', 'a300@example.test')).status()).toBe(200);
-  await expect(page.getByRole('alert').filter({ hasText: 'customer workspace and product role are required' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'customer workspace and product role are required' }),
+  ).toBeVisible();
   await expect(page.locator('.mw-shell')).toHaveCount(0);
   expect((await signIn(page, '/advisor', 'a100@example.test')).status()).toBe(200);
-  await expect(page.getByRole('alert').filter({ hasText: 'active Financial Advisor' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'active Financial Advisor' }),
+  ).toBeVisible();
   await expect(page.locator('.mw-shell')).toHaveCount(0);
 });
 
@@ -195,18 +234,27 @@ test('revoked sessions cannot be replayed', async ({ request }) => {
   expect(replay.status()).toBe(401);
 });
 
-test('disabled membership and removed Advisor role deny, and restoration reestablishes current authority', async ({ request }) => {
+test('disabled membership and removed Advisor role deny, and restoration reestablishes current authority', async ({
+  request,
+}) => {
   const admin = await passwordSession(request, 'a900@example.test');
   const headers = {
     'X-Monergy-Tenant': tenantId,
     'X-Monergy-Session': admin.authenticationContextId,
   };
   const readMember = async () => {
-    const response = await request.get('/access-api/v1/administration/members?limit=100', { headers });
+    const response = await request.get('/access-api/v1/administration/members?limit=100', {
+      headers,
+    });
     expect(response.status()).toBe(200);
-    const body = await response.json() as {
+    const body = (await response.json()) as {
       policyVersion: number;
-      items: { actorId: string; businessRoleId: string | null; active: boolean; tenantAdmin: boolean }[];
+      items: {
+        actorId: string;
+        businessRoleId: string | null;
+        active: boolean;
+        tenantAdmin: boolean;
+      }[];
     };
     const member = body.items.find((value) => value.actorId === 'A300');
     expect(member).toBeTruthy();
@@ -238,7 +286,7 @@ test('disabled membership and removed Advisor role deny, and restoration reestab
       data: { tenantId, email: 'a300@example.test', password },
     });
     if (roleless.status() === 200) {
-      const session = await roleless.json() as { authenticationContextId: string };
+      const session = (await roleless.json()) as { authenticationContextId: string };
       const advisor = await request.get('/access-api/v1/advisor/context', {
         headers: {
           'X-Monergy-Tenant': tenantId,

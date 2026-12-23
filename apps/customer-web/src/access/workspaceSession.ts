@@ -1,9 +1,16 @@
 import { createContext, useContext } from 'react';
 import type { AccessApi, TenantSession } from './accessApi';
 export interface CustomerWorkspaceSetup {
-  tenantId: string; actorId: string; customerId: string; required: boolean;
-  emailVerified: boolean; profileReviewed: boolean; agreementsPublished: boolean;
-  agreementsAccepted: boolean; ready: boolean; revision: string | null;
+  tenantId: string;
+  actorId: string;
+  customerId: string;
+  required: boolean;
+  emailVerified: boolean;
+  profileReviewed: boolean;
+  agreementsPublished: boolean;
+  agreementsAccepted: boolean;
+  ready: boolean;
+  revision: string | null;
 }
 export interface ProductWorkspaceContext {
   tenantId: string;
@@ -17,8 +24,17 @@ export interface ProductWorkspaceContext {
   productionAccepted: boolean;
   setup?: CustomerWorkspaceSetup;
 }
-export type WorkspaceArea = 'administration' | 'product' | 'kyc-review' | 'advisor' | 'dsa' |
-  'lender' | 'financial-professional' | 'property-valuer' | 'legal-advisor' | 'operations-support';
+export type WorkspaceArea =
+  | 'administration'
+  | 'product'
+  | 'kyc-review'
+  | 'advisor'
+  | 'dsa'
+  | 'lender'
+  | 'financial-professional'
+  | 'property-valuer'
+  | 'legal-advisor'
+  | 'operations-support';
 export interface AuthorizedWorkspace {
   area: WorkspaceArea;
   label: string;
@@ -28,13 +44,44 @@ export interface AuthorizedWorkspace {
 export type WorkspaceAuthorization =
   | { area: 'kyc-review'; authority: 'KycReviewer' }
   | { area: 'administration'; authority: 'TenantAdmin'; policyVersion: number }
-  | { area: 'advisor'; authority: 'FinancialAdvisor'; policyVersion: number; subjectVersion: number; recordedRelationshipCount: number }
+  | {
+      area: 'advisor';
+      authority: 'FinancialAdvisor';
+      policyVersion: number;
+      subjectVersion: number;
+      recordedRelationshipCount: number;
+    }
   | { area: 'dsa'; authority: 'DsaCaseManager'; policyVersion: number; subjectVersion: number }
-  | { area: 'lender'; authority: 'LenderProfessional'; policyVersion: number; subjectVersion: number }
-  | { area: 'financial-professional'; authority: 'FinancialProfessional'; policyVersion: number; subjectVersion: number }
-  | { area: 'property-valuer'; authority: 'PropertyValuer'; policyVersion: number; subjectVersion: number }
-  | { area: 'legal-advisor'; authority: 'LegalAdvisor'; policyVersion: number; subjectVersion: number }
-  | { area: 'operations-support'; authority: 'OperationsSupport'; policyVersion: number; subjectVersion: number }
+  | {
+      area: 'lender';
+      authority: 'LenderProfessional';
+      policyVersion: number;
+      subjectVersion: number;
+    }
+  | {
+      area: 'financial-professional';
+      authority: 'FinancialProfessional';
+      policyVersion: number;
+      subjectVersion: number;
+    }
+  | {
+      area: 'property-valuer';
+      authority: 'PropertyValuer';
+      policyVersion: number;
+      subjectVersion: number;
+    }
+  | {
+      area: 'legal-advisor';
+      authority: 'LegalAdvisor';
+      policyVersion: number;
+      subjectVersion: number;
+    }
+  | {
+      area: 'operations-support';
+      authority: 'OperationsSupport';
+      policyVersion: number;
+      subjectVersion: number;
+    }
   | { area: 'product'; context: ProductWorkspaceContext };
 export interface WorkspaceSessionState {
   status: 'public' | 'connecting' | 'verifying' | 'choosing' | 'authorized' | 'disconnected';

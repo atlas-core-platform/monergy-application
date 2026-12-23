@@ -6,7 +6,7 @@
 
 The retained onboarding (`t105`) Compose project has four named volumes: PostgreSQL tenant/control data, Drive, onboarding configuration and ClamAV signatures. The default launcher sets `Monergy:ReferenceAdapters=true` for **Evidence** and **Financial Profile**. Those services register `InMemoryEvidenceRepository`, `ReferenceEvidenceContentStore` and `InMemoryFinancialProfileRepository`. They store customer Evidence and reviewed facts in the service process. Docker recreating those processes necessarily loses their temporary state even while the four named volumes survive.
 
-Therefore: `/health/ready=200`, healthy PostgreSQL and retained named volumes **do not prove retention** of Evidence or Financial Profile. The lost salary-slip document/fact is consistent with the configured ephemeral reference adapters; it is *not evidence that a retained SQL row or volume was erased*.
+Therefore: `/health/ready=200`, healthy PostgreSQL and retained named volumes **do not prove retention** of Evidence or Financial Profile. The lost salary-slip document/fact is consistent with the configured ephemeral reference adapters; it is _not evidence that a retained SQL row or volume was erased_.
 
 ## Opt-in retained two-owner mode
 
@@ -16,7 +16,9 @@ An operator can provision **both** supported physical owner stores on a **new na
 2. Financial Profile: prepare a migrated, least-privilege PostgreSQL Financial Profile database for the existing `PostgresFinancialProfileRepository` using its existing migrations. Store the runtime connection in a private JSON document matching this **shape**:
 
 ```json
-{ "RuntimeConnection": "Host=YOUR_DB;Database=YOUR_FINANCIAL_PROFILE_DATABASE;Username=YOUR_RUNTIME_USER;Password=YOUR_SECRET" }
+{
+  "RuntimeConnection": "Host=YOUR_DB;Database=YOUR_FINANCIAL_PROFILE_DATABASE;Username=YOUR_RUNTIME_USER;Password=YOUR_SECRET"
+}
 ```
 
 These are placeholders, **not** functioning credentials or a migration instruction. Use only a database that has been explicitly provisioned for the LOCAL UAT profile, not the retained business/control database without its own approved schema/grants. The existing financial repository uses a single configured runtime database, so a full multitenant/multiregion production-isolation design is still separate.
@@ -30,7 +32,7 @@ These are placeholders, **not** functioning credentials or a migration instructi
   -RequireRetainedEvidenceAndFinancialProfile
 ```
 
-4. Run Start and Verify with the *same* named profile and guard after provisioning and checking owner readiness:
+4. Run Start and Verify with the _same_ named profile and guard after provisioning and checking owner readiness:
 
 ```powershell
 .\build\uat\Invoke-MonergyUat.ps1 -Action Start -Profile retained-test -RequireRetainedEvidenceAndFinancialProfile
@@ -46,7 +48,7 @@ The launcher stores selected configurations in the protected profile directory, 
 - Run `build/uat/Test-LegacyProfiles.ps1` (no actual Docker required) to verify temporary-mode fail-closed, rejection of in-place conversions, correct protected physical configuration and subsequent non-fallback.
 - Run both owner migrations and least-privilege checks against explicitly provided backing stores; confirm Evidence scanner/metadata and bucket versioning. Confirm Financial Profile repository can write/read through its runtime grant.
 - In the **new** profile, perform genuine customer upload → ClamAV → OCR → explicit reviewed profile promotion. Record exact customer, document version, SHA-256, financial fact ID/revision and source.
-- Recreate only the applicable Docker service containers (without `down -v`, volume removal or reset). Verify the *same* Evidence bytes/version and *same* financial fact/revision are retrievable, plus Advisor read under current permissions, relationship and newly granted customer Consent.
+- Recreate only the applicable Docker service containers (without `down -v`, volume removal or reset). Verify the _same_ Evidence bytes/version and _same_ financial fact/revision are retrievable, plus Advisor read under current permissions, relationship and newly granted customer Consent.
 - Test expiry/revocation/tenant/customer mismatch and no financial disclosure; check 13/13 aggregate readiness and ClamAV active.
 - Preserve the current `t105` as a **temporary** profile. Any new durable-profile test fixtures must be clearly synthetic and recorded as test business history. Review/audit acceptance remains separate.
 

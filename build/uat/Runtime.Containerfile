@@ -1,7 +1,7 @@
 FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS frontend
 WORKDIR /source
 COPY . .
-RUN npm install --global pnpm@12.4.1 && pnpm install --frozen-lockfile
+RUN npm install --global pnpm@12.10.0 && pnpm install --frozen-lockfile
 RUN node build/uat/restore-source.mjs build/uat/dependencies /access-management
 ENV VITE_MONERGY_LOCAL_UAT=true
 ARG VITE_MONERGY_ASSISTANT_ENABLED=false
@@ -26,7 +26,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr=5
 COPY build/uat/prepare-ocr.sh /prepare-ocr.sh
 RUN sh /prepare-ocr.sh
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.13-noble-chiseled@sha256:84def277556c2843a44fdeefbd3145d0a2e32d8f736d0c1a7b0a96b2880b0187
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
+# Npgsql's PostgreSQL authentication path loads GSSAPI even when the LOCAL
+# connection itself uses a password. Keep the shell-free chiseled runtime and
+# copy only its pinned Noble runtime dependencies from the existing SDK stage.
+COPY --from=build /usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libkrb5.so.3* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libk5crypto.so.3* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libcom_err.so.2* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libkrb5support.so.0* /usr/lib/x86_64-linux-gnu/
+COPY --from=build /usr/lib/x86_64-linux-gnu/libkeyutils.so.1* /usr/lib/x86_64-linux-gnu/
 COPY --from=ocr /opt/monergy-ocr /opt/monergy-ocr
 COPY --from=build /out /app
 COPY --from=build /source/services/customer-identity/migrations /source/services/customer-identity/migrations

@@ -4,289 +4,685 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AccessApi, AccessApiError } from '../src/access/accessApi';
 import LiabilityRecordsExperience from '../src/product/LiabilityRecordsExperience';
-import type { ProductFinancialFact, ProductLiabilityDraft, ProductLiabilityRecord } from '../src/product/productApi';
-const session = { tenantId: 'T001', actorId: 'A100', authenticationContextId: 'customer-session', subjectVersion: 2, expiresAt: '2027-01-01T00:00:00Z' };
-const source: ProductFinancialFact = { financialFactId: 'ff-liability', factType: 'LOAN', label: 'Loan balance stated in source', value: 500000,
-  currency: 'USD', effectiveDate: '2026-01-01', revision: 2, source: { sourceName: 'liability.txt', documentVersion: 'document-v2',
-    recordedAt: '2026-10-01T00:00:00Z', technicalSourceFactId: 'source-liability-2', technicalProvenanceId: 'provenance-2' } };
-const liability: ProductLiabilityDraft = {name:'September debt',creditor:'Example lender',outstandingAmount:400000,
-  balanceAsOfDate:'2026-09-30',sourceFinancialFactId:'ff-liability',sourceRevision:2};
-const record: ProductLiabilityRecord = {liabilityRecordId:'liability-saved',operationId:'a'.repeat(32),customerId:'reference-customer',liability,currency:'USD',
-  sourceProvenanceId:'provenance-2',documentVersionId:'document-v2',evidenceId:'evidence-liability',recordedBy:'A100',recordedAt:'2026-10-19T00:00:00Z',verificationStatus:'CUSTOMER_REVIEWED',revision:1};
-function mount(api: AccessApi, canCreate = true, canRead = true, facts: ProductFinancialFact[] = [source]) {
-  return render(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={api} canCreate={canCreate} canRead={canRead} facts={facts} /></FoundationProvider>);
+import type {
+  ProductFinancialFact,
+  ProductLiabilityDraft,
+  ProductLiabilityRecord,
+} from '../src/product/productApi';
+const session = {
+  tenantId: 'T001',
+  actorId: 'A100',
+  authenticationContextId: 'customer-session',
+  subjectVersion: 2,
+  expiresAt: '2027-01-01T00:00:00Z',
+};
+const source: ProductFinancialFact = {
+  financialFactId: 'ff-liability',
+  factType: 'LOAN',
+  label: 'Loan balance stated in source',
+  value: 500000,
+  currency: 'USD',
+  effectiveDate: '2026-01-01',
+  revision: 2,
+  source: {
+    sourceName: 'liability.txt',
+    documentVersion: 'document-v2',
+    recordedAt: '2026-10-01T00:00:00Z',
+    technicalSourceFactId: 'source-liability-2',
+    technicalProvenanceId: 'provenance-2',
+  },
+};
+const liability: ProductLiabilityDraft = {
+  name: 'September debt',
+  creditor: 'Example lender',
+  outstandingAmount: 400000,
+  balanceAsOfDate: '2026-09-30',
+  sourceFinancialFactId: 'ff-liability',
+  sourceRevision: 2,
+};
+const record: ProductLiabilityRecord = {
+  liabilityRecordId: 'liability-saved',
+  operationId: 'a'.repeat(32),
+  customerId: 'reference-customer',
+  liability,
+  currency: 'USD',
+  sourceProvenanceId: 'provenance-2',
+  documentVersionId: 'document-v2',
+  evidenceId: 'evidence-liability',
+  recordedBy: 'A100',
+  recordedAt: '2026-10-19T00:00:00Z',
+  verificationStatus: 'CUSTOMER_REVIEWED',
+  revision: 1,
+};
+function mount(
+  api: AccessApi,
+  canCreate = true,
+  canRead = true,
+  facts: ProductFinancialFact[] = [source],
+) {
+  return render(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={api} canCreate={canCreate} canRead={canRead} facts={facts} />
+    </FoundationProvider>,
+  );
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Add liability record' }));
   const drawer = screen.getByRole('dialog', { name: 'Add liability record' });
   await user.click(within(drawer).getByRole('combobox', { name: 'Reviewed debt source' }));
-  await user.click(screen.getByText(/Loan balance stated in source ·/, { selector: '.ant-select-item-option-content' }));
+  await user.click(
+    screen.getByText(/Loan balance stated in source ·/, {
+      selector: '.ant-select-item-option-content',
+    }),
+  );
   expect(within(drawer).getByLabelText('Outstanding balance')).toHaveValue(null);
-  for(const [label,value] of [['Liability name','September debt'],['Creditor','Example lender'],['Outstanding balance','400000']] as const)
-    await user.type(within(drawer).getByLabelText(label),value);
-  for(const [label,value] of [['Balance as of','2026-09-30']] as const) fireEvent.change(within(drawer).getByLabelText(label),{target:{value}});
+  for (const [label, value] of [
+    ['Liability name', 'September debt'],
+    ['Creditor', 'Example lender'],
+    ['Outstanding balance', '400000'],
+  ] as const)
+    await user.type(within(drawer).getByLabelText(label), value);
+  for (const [label, value] of [['Balance as of', '2026-09-30']] as const)
+    fireEvent.change(within(drawer).getByLabelText(label), { target: { value } });
   return drawer;
 }
 it('requires explicit reviewed terms, preserves the source revision and shows owner-confirmed readback', async () => {
-  const api = new AccessApi(session); let stored = false;
-  const request = vi.spyOn(api,'product').mockImplementation((path,method,body) => {
-    if (path === 'v1/liability-records' && method === 'GET') return Promise.resolve({ items: stored ? [record] : [], hasMore: false, dataDurability: 'Temporary data' });
-    if (path === 'v1/liability-records' && method === 'POST') { expect(body).toEqual({ operationId: 'a'.repeat(32), liability }); stored = true; return Promise.resolve(record); }
+  const api = new AccessApi(session);
+  let stored = false;
+  const request = vi.spyOn(api, 'product').mockImplementation((path, method, body) => {
+    if (path === 'v1/liability-records' && method === 'GET')
+      return Promise.resolve({
+        items: stored ? [record] : [],
+        hasMore: false,
+        dataDurability: 'Temporary data',
+      });
+    if (path === 'v1/liability-records' && method === 'POST') {
+      expect(body).toEqual({ operationId: 'a'.repeat(32), liability });
+      stored = true;
+      return Promise.resolve(record);
+    }
     return Promise.reject(new Error('unexpected route'));
   });
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'); mount(api);
-  const user=userEvent.setup(); const drawer=await fill(user);
-  expect(request.mock.calls.filter(([,method]) => method === 'POST')).toHaveLength(0);
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  expect(request.mock.calls.filter(([, method]) => method === 'POST')).toHaveLength(0);
   expect(drawer).toHaveTextContent('Enter the outstanding balance separately.');
-  await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
   expect(await screen.findByText('Liability record saved: September debt')).toBeVisible();
-  await user.click(await screen.findByRole('button',{name:'View liability record: September debt'}));
-  const details=screen.getByRole('dialog',{name:'Liability record details'});
-  expect(details).toHaveTextContent('$400,000.00'); expect(details).toHaveTextContent('2026-09-30');
-  expect(within(details).getByRole('link',{name:'View exact liability source history'})).toHaveAttribute('href','/finances?fact=ff-liability');
+  await user.click(
+    await screen.findByRole('button', { name: 'View liability record: September debt' }),
+  );
+  const details = screen.getByRole('dialog', { name: 'Liability record details' });
+  expect(details).toHaveTextContent('$400,000.00');
+  expect(details).toHaveTextContent('2026-09-30');
+  expect(
+    within(details).getByRole('link', { name: 'View exact liability source history' }),
+  ).toHaveAttribute('href', '/finances?fact=ff-liability');
   expect(details).toHaveTextContent('have not been independently verified');
 });
 it('retries an uncertain save with exactly the same operation and reviewed terms', async () => {
-  const api=new AccessApi(session); let attempts=0;
-  const request=vi.spyOn(api,'product').mockImplementation((_path,method) => {
-    if(method==='GET') return Promise.resolve({items:[],hasMore:false,dataDurability:'Temporary data'});
-    attempts++; return attempts===1 ? Promise.reject(new AccessApiError(503,'unavailable')) : Promise.resolve(record);
+  const api = new AccessApi(session);
+  let attempts = 0;
+  const request = vi.spyOn(api, 'product').mockImplementation((_path, method) => {
+    if (method === 'GET')
+      return Promise.resolve({ items: [], hasMore: false, dataDurability: 'Temporary data' });
+    attempts++;
+    return attempts === 1
+      ? Promise.reject(new AccessApiError(503, 'unavailable'))
+      : Promise.resolve(record);
   });
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');mount(api);const user=userEvent.setup();const drawer=await fill(user);
-  await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
   expect(await within(drawer).findByText(/The save has not been confirmed/)).toBeVisible();
   expect(within(drawer).getByLabelText('Outstanding balance')).toBeDisabled();
-  await user.click(within(drawer).getByRole('button',{name:'Retry save confirmation'}));
+  await user.click(within(drawer).getByRole('button', { name: 'Retry save confirmation' }));
   expect(await screen.findByText('Liability record saved: September debt')).toBeVisible();
-  const calls=request.mock.calls.filter(([,method])=>method==='POST'); expect(calls).toHaveLength(2);expect(calls.at(0)?.at(2)).toEqual(calls.at(1)?.at(2));
+  const calls = request.mock.calls.filter(([, method]) => method === 'POST');
+  expect(calls).toHaveLength(2);
+  expect(calls.at(0)?.at(2)).toEqual(calls.at(1)?.at(2));
 });
 it('leaves the form editable after a confirmed validation rejection', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ? Promise.resolve({items:[],hasMore:false,dataDurability:'Temporary data'}) : Promise.reject(new AccessApiError(400,'invalid')));
-  mount(api);const user=userEvent.setup();const drawer=await fill(user);await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));
-  expect(await within(drawer).findByText(/Check the balance, as-of date/)).toBeVisible();expect(within(drawer).getByLabelText('Outstanding balance')).toBeEnabled();
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockImplementation((_path, method) =>
+    method === 'GET'
+      ? Promise.resolve({ items: [], hasMore: false, dataDurability: 'Temporary data' })
+      : Promise.reject(new AccessApiError(400, 'invalid')),
+  );
+  mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
+  expect(await within(drawer).findByText(/Check the balance, as-of date/)).toBeVisible();
+  expect(within(drawer).getByLabelText('Outstanding balance')).toBeEnabled();
   expect(screen.queryByText(/Liability record saved:/)).not.toBeInTheDocument();
 });
 it('keeps read-only records visible and hides creation without update access', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockResolvedValue({items:[record],hasMore:false,dataDurability:'Temporary data'});mount(api,false);
-  expect(await screen.findByRole('button',{name:'View liability record: September debt'})).toBeVisible();expect(screen.queryByRole('button',{name:'Add liability record'})).not.toBeInTheDocument();
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockResolvedValue({
+    items: [record],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  mount(api, false);
+  expect(
+    await screen.findByRole('button', { name: 'View liability record: September debt' }),
+  ).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Add liability record' })).not.toBeInTheDocument();
 });
 it('makes no record request without document access', () => {
-  const api=new AccessApi(session);const request=vi.spyOn(api,'product');mount(api,true,false);
-  expect(screen.getByText(/Document access is required/)).toBeVisible();expect(request).not.toHaveBeenCalled();
+  const api = new AccessApi(session);
+  const request = vi.spyOn(api, 'product');
+  mount(api, true, false);
+  expect(screen.getByText(/Document access is required/)).toBeVisible();
+  expect(request).not.toHaveBeenCalled();
 });
 it('requires a previously reviewed liability source and does not accept another source creditor', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockResolvedValue({items:[],hasMore:false,dataDurability:'Temporary data'});mount(api,true,true,[{...source,factType:'INCOME'}]);
-  expect(screen.getByRole('button',{name:'Add liability record'})).toBeDisabled();await screen.findByText(/No liability records added yet/);
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockResolvedValue({
+    items: [],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  mount(api, true, true, [{ ...source, factType: 'INCOME' }]);
+  expect(screen.getByRole('button', { name: 'Add liability record' })).toBeDisabled();
+  await screen.findByText(/No liability records added yet/);
 });
 it('shows unavailable data explicitly rather than presenting an empty liability position', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockRejectedValue(new AccessApiError(503,'unavailable'));mount(api);
-  expect(await screen.findByText('Liability records are unavailable. Try again.')).toBeVisible();expect(screen.queryByText(/No liability records added yet/)).not.toBeInTheDocument();
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockRejectedValue(new AccessApiError(503, 'unavailable'));
+  mount(api);
+  expect(await screen.findByText('Liability records are unavailable. Try again.')).toBeVisible();
+  expect(screen.queryByText(/No liability records added yet/)).not.toBeInTheDocument();
 });
 it('hides prior records immediately after an API/session scope change', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockResolvedValue({items:[record],hasMore:false,dataDurability:'Temporary data'});const view=mount(api,false);
-  await screen.findByRole('button',{name:'View liability record: September debt'});const nextApi=new AccessApi({...session,actorId:'A200'});
-  vi.spyOn(nextApi,'product').mockResolvedValue({items:[],hasMore:false,dataDurability:'Temporary data'});
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={nextApi} canCreate={false} canRead facts={[source]} /></FoundationProvider>);
-  expect(screen.queryByRole('button',{name:'View liability record: September debt'})).not.toBeInTheDocument();
-  await waitFor(()=>expect(screen.getByText(/No liability records added yet/)).toBeVisible());
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockResolvedValue({
+    items: [record],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  const view = mount(api, false);
+  await screen.findByRole('button', { name: 'View liability record: September debt' });
+  const nextApi = new AccessApi({ ...session, actorId: 'A200' });
+  vi.spyOn(nextApi, 'product').mockResolvedValue({
+    items: [],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={nextApi} canCreate={false} canRead facts={[source]} />
+    </FoundationProvider>,
+  );
+  expect(
+    screen.queryByRole('button', { name: 'View liability record: September debt' }),
+  ).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText(/No liability records added yet/)).toBeVisible());
 });
 
 it('requires a new explicit source choice when its current revision changes during review', async () => {
-  const api=new AccessApi(session);
-  const request=vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ? Promise.resolve({items:[],hasMore:false,dataDurability:'Temporary data'})
-    : Promise.resolve({...record,liability:{...liability,sourceRevision:3}}));
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');const view=mount(api);const user=userEvent.setup();const drawer=await fill(user);
-  const changed={...source,revision:3,value:550000};
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={api} canCreate canRead facts={[changed]} /></FoundationProvider>);
+  const api = new AccessApi(session);
+  const request = vi
+    .spyOn(api, 'product')
+    .mockImplementation((_path, method) =>
+      method === 'GET'
+        ? Promise.resolve({ items: [], hasMore: false, dataDurability: 'Temporary data' })
+        : Promise.resolve({ ...record, liability: { ...liability, sourceRevision: 3 } }),
+    );
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  const view = mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  const changed = { ...source, revision: 3, value: 550000 };
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={api} canCreate canRead facts={[changed]} />
+    </FoundationProvider>,
+  );
   expect(within(drawer).getByText(/The source revision has changed/)).toBeVisible();
-  expect(within(drawer).getByRole('button',{name:'Save reviewed liability record'})).toBeDisabled();
-  expect(request.mock.calls.filter(([,method])=>method==='POST')).toHaveLength(0);
-  await user.click(within(drawer).getByRole('combobox',{name:'Reviewed debt source'}));
-  await user.click(screen.getByText(/Loan balance stated in source ·/, {selector:'.ant-select-item-option-content'}));
-  await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));
+  expect(
+    within(drawer).getByRole('button', { name: 'Save reviewed liability record' }),
+  ).toBeDisabled();
+  expect(request.mock.calls.filter(([, method]) => method === 'POST')).toHaveLength(0);
+  await user.click(within(drawer).getByRole('combobox', { name: 'Reviewed debt source' }));
+  await user.click(
+    screen.getByText(/Loan balance stated in source ·/, {
+      selector: '.ant-select-item-option-content',
+    }),
+  );
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
   await screen.findByText('Liability record saved: September debt');
-  expect(request.mock.calls.find(([,method])=>method==='POST')?.at(2)).toEqual({operationId:'a'.repeat(32),liability:{...liability,sourceRevision:3}});
+  expect(request.mock.calls.find(([, method]) => method === 'POST')?.at(2)).toEqual({
+    operationId: 'a'.repeat(32),
+    liability: { ...liability, sourceRevision: 3 },
+  });
 });
 it('preserves an unconfirmed submission when the review drawer is closed and reopened', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ? Promise.resolve({items:[],hasMore:false,dataDurability:'Temporary data'}) : Promise.reject(new AccessApiError(503,'unavailable')));
-  mount(api);const user=userEvent.setup();const drawer=await fill(user);await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockImplementation((_path, method) =>
+    method === 'GET'
+      ? Promise.resolve({ items: [], hasMore: false, dataDurability: 'Temporary data' })
+      : Promise.reject(new AccessApiError(503, 'unavailable')),
+  );
+  mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
   await within(drawer).findByText(/The save has not been confirmed/);
-  await user.click(within(drawer).getByRole('button',{name:'Close'}));
-  await user.click(screen.getByRole('button',{name:'Continue save confirmation'}));
-  expect(within(screen.getByRole('dialog',{name:'Add liability record'})).getByLabelText('Outstanding balance')).toBeDisabled();
-  expect(screen.getByRole('button',{name:'Retry save confirmation'})).toBeVisible();
+  await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+  await user.click(screen.getByRole('button', { name: 'Continue save confirmation' }));
+  expect(
+    within(screen.getByRole('dialog', { name: 'Add liability record' })).getByLabelText(
+      'Outstanding balance',
+    ),
+  ).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Retry save confirmation' })).toBeVisible();
 });
-
 
 it('keeps uncertain confirmation available when the reviewed source disappears', async () => {
-  const api=new AccessApi(session);let attempts=0;
-  const request=vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ?Promise.resolve({items:[],hasMore:false,dataDurability:'Temporary data'})
-    :++attempts===1?Promise.reject(new AccessApiError(503,'unavailable')):Promise.resolve(record));
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');const view=mount(api);const user=userEvent.setup();const drawer=await fill(user);
-  await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));await within(drawer).findByText(/The save has not been confirmed/);
-  await user.click(within(drawer).getByRole('button',{name:'Close'}));
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={api} canCreate canRead facts={[]} /></FoundationProvider>);
-  await user.click(screen.getByRole('button',{name:'Continue save confirmation'}));await user.click(screen.getByRole('button',{name:'Retry save confirmation'}));
+  const api = new AccessApi(session);
+  let attempts = 0;
+  const request = vi
+    .spyOn(api, 'product')
+    .mockImplementation((_path, method) =>
+      method === 'GET'
+        ? Promise.resolve({ items: [], hasMore: false, dataDurability: 'Temporary data' })
+        : ++attempts === 1
+          ? Promise.reject(new AccessApiError(503, 'unavailable'))
+          : Promise.resolve(record),
+    );
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  const view = mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
+  await within(drawer).findByText(/The save has not been confirmed/);
+  await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={api} canCreate canRead facts={[]} />
+    </FoundationProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Continue save confirmation' }));
+  await user.click(screen.getByRole('button', { name: 'Retry save confirmation' }));
   expect(await screen.findByText('Liability record saved: September debt')).toBeVisible();
-  const writes=request.mock.calls.filter(([,method])=>method==='POST');expect(writes).toHaveLength(2);expect(writes[0]?.[2]).toEqual(writes[1]?.[2]);
+  const writes = request.mock.calls.filter(([, method]) => method === 'POST');
+  expect(writes).toHaveLength(2);
+  expect(writes[0]?.[2]).toEqual(writes[1]?.[2]);
 });
 it('discards a late previous-session list even when transport ignores cancellation', async () => {
-  const api=new AccessApi(session);let finish:(value:unknown)=>void=()=>undefined;
-  const request=vi.spyOn(api,'product').mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));const view=mount(api,false);
-  await waitFor(()=>{expect(request).toHaveBeenCalled();});
-  const nextApi=new AccessApi({...session,actorId:'A200'});vi.spyOn(nextApi,'product').mockResolvedValue({items:[],hasMore:false,dataDurability:'Temporary data'});
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={nextApi} canCreate={false} canRead facts={[]} /></FoundationProvider>);
-  await screen.findByText(/No liability records added yet/);finish({items:[record],hasMore:false,dataDurability:'Temporary data'});
-  await waitFor(()=>expect(screen.queryByText('September debt')).not.toBeInTheDocument());
+  const api = new AccessApi(session);
+  let finish: (value: unknown) => void = () => undefined;
+  const request = vi.spyOn(api, 'product').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const view = mount(api, false);
+  await waitFor(() => {
+    expect(request).toHaveBeenCalled();
+  });
+  const nextApi = new AccessApi({ ...session, actorId: 'A200' });
+  vi.spyOn(nextApi, 'product').mockResolvedValue({
+    items: [],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={nextApi} canCreate={false} canRead facts={[]} />
+    </FoundationProvider>,
+  );
+  await screen.findByText(/No liability records added yet/);
+  finish({ items: [record], hasMore: false, dataDurability: 'Temporary data' });
+  await waitFor(() => expect(screen.queryByText('September debt')).not.toBeInTheDocument());
 });
 it('does not restore sensitive records after document access is removed', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockResolvedValue({items:[record],hasMore:false,dataDurability:'Temporary data'});const view=mount(api,false);
-  await screen.findByRole('button',{name:'View liability record: September debt'});
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={api} canCreate={false} canRead={false} facts={[source]} /></FoundationProvider>);
-  expect(screen.queryByText('September debt')).not.toBeInTheDocument();expect(screen.getByText(/Document access is required/)).toBeVisible();
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockResolvedValue({
+    items: [record],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  const view = mount(api, false);
+  await screen.findByRole('button', { name: 'View liability record: September debt' });
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={api} canCreate={false} canRead={false} facts={[source]} />
+    </FoundationProvider>,
+  );
+  expect(screen.queryByText('September debt')).not.toBeInTheDocument();
+  expect(screen.getByText(/Document access is required/)).toBeVisible();
 });
 
-it('keeps a non-customer-reviewed confirmation unconfirmed',async()=>{
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ?Promise.resolve({items:[],hasMore:false,dataDurability:'Temporary data'}):Promise.resolve({...record,verificationStatus:'VERIFIED'}));
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');mount(api);const user=userEvent.setup();const drawer=await fill(user);
-  await user.click(within(drawer).getByRole('button',{name:'Save reviewed liability record'}));
-  expect(await within(drawer).findByText(/The save has not been confirmed/)).toBeVisible();expect(screen.queryByText('Liability record saved: September debt')).not.toBeInTheDocument();
+it('keeps a non-customer-reviewed confirmation unconfirmed', async () => {
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockImplementation((_path, method) =>
+    method === 'GET'
+      ? Promise.resolve({ items: [], hasMore: false, dataDurability: 'Temporary data' })
+      : Promise.resolve({ ...record, verificationStatus: 'VERIFIED' }),
+  );
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  mount(api);
+  const user = userEvent.setup();
+  const drawer = await fill(user);
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed liability record' }));
+  expect(await within(drawer).findByText(/The save has not been confirmed/)).toBeVisible();
+  expect(screen.queryByText('Liability record saved: September debt')).not.toBeInTheDocument();
 });
-it('rejects unsupported review status in a returned list',async()=>{
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockResolvedValue({items:[{...record,verificationStatus:'VERIFIED'}],hasMore:false,dataDurability:'Temporary data'});mount(api,false);
-  expect(await screen.findByText('Liability records are unavailable. Try again.')).toBeVisible();expect(screen.queryByText('September debt')).not.toBeInTheDocument();
+it('rejects unsupported review status in a returned list', async () => {
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockResolvedValue({
+    items: [{ ...record, verificationStatus: 'VERIFIED' }],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  mount(api, false);
+  expect(await screen.findByText('Liability records are unavailable. Try again.')).toBeVisible();
+  expect(screen.queryByText('September debt')).not.toBeInTheDocument();
 });
 
 it('edits the saved terms explicitly using the exact record version and immutable historical source', async () => {
-  const api=new AccessApi(session);let current=record;
-  const corrected={...record,revision:2,liability:{...liability,outstandingAmount:390000}};
-  const request=vi.spyOn(api,'product').mockImplementation((path,method,body)=>{
-    if(method==='GET') return Promise.resolve({items:[current],hasMore:false,dataDurability:'Temporary data'});
+  const api = new AccessApi(session);
+  let current = record;
+  const corrected = {
+    ...record,
+    revision: 2,
+    liability: { ...liability, outstandingAmount: 390000 },
+  };
+  const request = vi.spyOn(api, 'product').mockImplementation((path, method, body) => {
+    if (method === 'GET')
+      return Promise.resolve({
+        items: [current],
+        hasMore: false,
+        dataDurability: 'Temporary data',
+      });
     expect(path).toBe('v1/liability-records/liability-saved/corrections');
-    expect(body).toEqual({operationId:'a'.repeat(32),expectedRevision:1,liability:corrected.liability});current=corrected;return Promise.resolve(corrected);
+    expect(body).toEqual({
+      operationId: 'a'.repeat(32),
+      expectedRevision: 1,
+      liability: corrected.liability,
+    });
+    current = corrected;
+    return Promise.resolve(corrected);
   });
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');mount(api,true,true,[]);
-  const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'Edit liability record: September debt'}));
-  const drawer=screen.getByRole('dialog',{name:'Edit liability record'});
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  mount(api, true, true, []);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Edit liability record: September debt' }),
+  );
+  const drawer = screen.getByRole('dialog', { name: 'Edit liability record' });
   expect(within(drawer).getByText(/Editing version 1 · USD · Source revision 2/)).toBeVisible();
-  expect(within(drawer).queryByRole('combobox',{name:'Reviewed debt source'})).not.toBeInTheDocument();
+  expect(
+    within(drawer).queryByRole('combobox', { name: 'Reviewed debt source' }),
+  ).not.toBeInTheDocument();
   expect(within(drawer).getByLabelText('Outstanding balance')).toHaveValue(400000);
-  fireEvent.change(within(drawer).getByLabelText('Outstanding balance'),{target:{value:'390000'}});
-  expect(request.mock.calls.filter(([,method])=>method==='POST')).toHaveLength(0);
-  await user.click(within(drawer).getByRole('button',{name:'Save reviewed corrections'}));
-  await screen.findByText('Liability record saved: September debt');expect(screen.getByText(/Outstanding balance: \$390,000.00/)).toBeVisible();
+  fireEvent.change(within(drawer).getByLabelText('Outstanding balance'), {
+    target: { value: '390000' },
+  });
+  expect(request.mock.calls.filter(([, method]) => method === 'POST')).toHaveLength(0);
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed corrections' }));
+  await screen.findByText('Liability record saved: September debt');
+  expect(screen.getByText(/Outstanding balance: \$390,000.00/)).toBeVisible();
 });
 
 it('blocks a stale correction and requires review of the refreshed version', async () => {
-  const api=new AccessApi(session);let current=record;
-  const request=vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ? Promise.resolve({items:[current],hasMore:false,dataDurability:'Temporary data'})
-    : Promise.reject(new AccessApiError(409,'LIABILITY_REVISION_CONFLICT')));
-  mount(api);const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'Edit liability record: September debt'}));
-  const drawer=screen.getByRole('dialog',{name:'Edit liability record'});await user.click(within(drawer).getByRole('button',{name:'Save reviewed corrections'}));
+  const api = new AccessApi(session);
+  let current = record;
+  const request = vi
+    .spyOn(api, 'product')
+    .mockImplementation((_path, method) =>
+      method === 'GET'
+        ? Promise.resolve({ items: [current], hasMore: false, dataDurability: 'Temporary data' })
+        : Promise.reject(new AccessApiError(409, 'LIABILITY_REVISION_CONFLICT')),
+    );
+  mount(api);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Edit liability record: September debt' }),
+  );
+  const drawer = screen.getByRole('dialog', { name: 'Edit liability record' });
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed corrections' }));
   expect(await within(drawer).findByText(/A newer version has been saved/)).toBeVisible();
-  expect(within(drawer).getByRole('button',{name:'Save reviewed corrections'})).toBeDisabled();expect(within(drawer).getByLabelText('Outstanding balance')).toBeDisabled();
-  await user.click(within(drawer).getByRole('button',{name:'Close'}));current={...record,revision:2,liability:{...liability,outstandingAmount:380000}};
-  await user.click(screen.getByRole('button',{name:'Refresh liability records'}));await screen.findByText(/Outstanding balance: \$380,000.00/);
-  await user.click(screen.getByRole('button',{name:'Edit liability record: September debt'}));
-  expect(within(screen.getByRole('dialog',{name:'Edit liability record'})).getByText(/Editing version 2/)).toBeVisible();
-  expect(request.mock.calls.filter(([,method])=>method==='POST')).toHaveLength(1);
+  expect(within(drawer).getByRole('button', { name: 'Save reviewed corrections' })).toBeDisabled();
+  expect(within(drawer).getByLabelText('Outstanding balance')).toBeDisabled();
+  await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+  current = { ...record, revision: 2, liability: { ...liability, outstandingAmount: 380000 } };
+  await user.click(screen.getByRole('button', { name: 'Refresh liability records' }));
+  await screen.findByText(/Outstanding balance: \$380,000.00/);
+  await user.click(screen.getByRole('button', { name: 'Edit liability record: September debt' }));
+  expect(
+    within(screen.getByRole('dialog', { name: 'Edit liability record' })).getByText(
+      /Editing version 2/,
+    ),
+  ).toBeVisible();
+  expect(request.mock.calls.filter(([, method]) => method === 'POST')).toHaveLength(1);
 });
 
 it('retains an uncertain correction and its expected version after closing with no current source figures', async () => {
-  const api=new AccessApi(session);let attempts=0;
-  const request=vi.spyOn(api,'product').mockImplementation((_path,method)=>{
-    if(method==='GET')return Promise.resolve({items:[record],hasMore:false,dataDurability:'Temporary data'});
-    attempts++;return attempts===1?Promise.reject(new AccessApiError(503,'unavailable')):Promise.resolve({...record,revision:2});
+  const api = new AccessApi(session);
+  let attempts = 0;
+  const request = vi.spyOn(api, 'product').mockImplementation((_path, method) => {
+    if (method === 'GET')
+      return Promise.resolve({ items: [record], hasMore: false, dataDurability: 'Temporary data' });
+    attempts++;
+    return attempts === 1
+      ? Promise.reject(new AccessApiError(503, 'unavailable'))
+      : Promise.resolve({ ...record, revision: 2 });
   });
-  vi.spyOn(crypto,'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');mount(api,true,true,[]);
-  const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'Edit liability record: September debt'}));
-  const drawer=screen.getByRole('dialog',{name:'Edit liability record'});await user.click(within(drawer).getByRole('button',{name:'Save reviewed corrections'}));
-  await within(drawer).findByText(/The save has not been confirmed/);expect(within(drawer).getByLabelText('Creditor')).toBeDisabled();
-  await user.click(within(drawer).getByRole('button',{name:'Close'}));await user.click(screen.getByRole('button',{name:'Continue save confirmation'}));
-  const reopened=screen.getByRole('dialog',{name:'Edit liability record'});await user.click(within(reopened).getByRole('button',{name:'Retry save confirmation'}));
-  await screen.findByText('Liability record saved: September debt');const calls=request.mock.calls.filter(([,method])=>method==='POST');
-  expect(calls).toHaveLength(2);expect(calls[0]?.[2]).toEqual(calls[1]?.[2]);expect(calls[0]?.[2]).toMatchObject({expectedRevision:1});
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  mount(api, true, true, []);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Edit liability record: September debt' }),
+  );
+  const drawer = screen.getByRole('dialog', { name: 'Edit liability record' });
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed corrections' }));
+  await within(drawer).findByText(/The save has not been confirmed/);
+  expect(within(drawer).getByLabelText('Creditor')).toBeDisabled();
+  await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+  await user.click(screen.getByRole('button', { name: 'Continue save confirmation' }));
+  const reopened = screen.getByRole('dialog', { name: 'Edit liability record' });
+  await user.click(within(reopened).getByRole('button', { name: 'Retry save confirmation' }));
+  await screen.findByText('Liability record saved: September debt');
+  const calls = request.mock.calls.filter(([, method]) => method === 'POST');
+  expect(calls).toHaveLength(2);
+  expect(calls[0]?.[2]).toEqual(calls[1]?.[2]);
+  expect(calls[0]?.[2]).toMatchObject({ expectedRevision: 1 });
 });
 
 it('allows correction after confirmed validation rejection and keeps uncertain conflicts frozen', async () => {
-  const api=new AccessApi(session);let conflict=false;
-  vi.spyOn(api,'product').mockImplementation((_path,method)=>method==='GET'
-    ?Promise.resolve({items:[record],hasMore:false,dataDurability:'Temporary data'})
-    :Promise.reject(new AccessApiError(conflict?409:400,conflict?'LIABILITY_OPERATION_CONFLICT':'invalid')));
-  mount(api);const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'Edit liability record: September debt'}));
-  const drawer=screen.getByRole('dialog',{name:'Edit liability record'});await user.click(within(drawer).getByRole('button',{name:'Save reviewed corrections'}));
-  await within(drawer).findByText(/Check the balance, as-of date/);expect(within(drawer).getByLabelText('Creditor')).toBeEnabled();
-  conflict=true;await user.click(within(drawer).getByRole('button',{name:'Save reviewed corrections'}));
-  await within(drawer).findByText(/The save has not been confirmed/);expect(within(drawer).getByLabelText('Creditor')).toBeDisabled();
+  const api = new AccessApi(session);
+  let conflict = false;
+  vi.spyOn(api, 'product').mockImplementation((_path, method) =>
+    method === 'GET'
+      ? Promise.resolve({ items: [record], hasMore: false, dataDurability: 'Temporary data' })
+      : Promise.reject(
+          new AccessApiError(
+            conflict ? 409 : 400,
+            conflict ? 'LIABILITY_OPERATION_CONFLICT' : 'invalid',
+          ),
+        ),
+  );
+  mount(api);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Edit liability record: September debt' }),
+  );
+  const drawer = screen.getByRole('dialog', { name: 'Edit liability record' });
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed corrections' }));
+  await within(drawer).findByText(/Check the balance, as-of date/);
+  expect(within(drawer).getByLabelText('Creditor')).toBeEnabled();
+  conflict = true;
+  await user.click(within(drawer).getByRole('button', { name: 'Save reviewed corrections' }));
+  await within(drawer).findByText(/The save has not been confirmed/);
+  expect(within(drawer).getByLabelText('Creditor')).toBeDisabled();
 });
 
 it('reads original and corrected terms in bounded history pages without enabling edits for read-only access', async () => {
-  const api=new AccessApi(session);const latest={...record,revision:51,liability:{...liability,outstandingAmount:300000}};
-  const request=vi.spyOn(api,'product').mockImplementation((path)=>{
-    if(path==='v1/liability-records')return Promise.resolve({items:[latest],hasMore:false,dataDurability:'Temporary data'});
-    if(path==='v1/liability-records/liability-saved/history')return Promise.resolve({items:[latest],hasMore:true,nextBeforeRevision:2});
-    if(path==='v1/liability-records/liability-saved/history?beforeRevision=2')return Promise.resolve({items:[record],hasMore:false,nextBeforeRevision:null});
+  const api = new AccessApi(session);
+  const latest = {
+    ...record,
+    revision: 51,
+    liability: { ...liability, outstandingAmount: 300000 },
+  };
+  const request = vi.spyOn(api, 'product').mockImplementation((path) => {
+    if (path === 'v1/liability-records')
+      return Promise.resolve({ items: [latest], hasMore: false, dataDurability: 'Temporary data' });
+    if (path === 'v1/liability-records/liability-saved/history')
+      return Promise.resolve({ items: [latest], hasMore: true, nextBeforeRevision: 2 });
+    if (path === 'v1/liability-records/liability-saved/history?beforeRevision=2')
+      return Promise.resolve({ items: [record], hasMore: false, nextBeforeRevision: null });
     return Promise.reject(new Error('unexpected route'));
-  });mount(api,false);const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'View liability history: September debt'}));
-  expect(screen.queryByRole('button',{name:'Edit liability record: September debt'})).not.toBeInTheDocument();
-  const drawer=screen.getByRole('dialog',{name:'Liability record history'});await user.click(await within(drawer).findByRole('button',{name:'Earlier versions'}));
-  await user.click(await within(drawer).findByRole('button',{name:'View version 1'}));
-  const version=within(drawer).getByRole('region',{name:'Saved liability version 1'});expect(version).toHaveTextContent('$400,000.00');expect(version).toHaveTextContent('2026-09-30');expect(version).toHaveTextContent('Customer reviewed');
-  expect(within(version).getByRole('link',{name:'View exact liability source history'})).toHaveAttribute('href','/finances?fact=ff-liability');
-  await user.click(within(drawer).getByRole('button',{name:'Latest versions'}));await within(drawer).findByRole('button',{name:'View version 51'});
-  expect(request.mock.calls.every(([,method])=>method==='GET')).toBe(true);
+  });
+  mount(api, false);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'View liability history: September debt' }),
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Edit liability record: September debt' }),
+  ).not.toBeInTheDocument();
+  const drawer = screen.getByRole('dialog', { name: 'Liability record history' });
+  await user.click(await within(drawer).findByRole('button', { name: 'Earlier versions' }));
+  await user.click(await within(drawer).findByRole('button', { name: 'View version 1' }));
+  const version = within(drawer).getByRole('region', { name: 'Saved liability version 1' });
+  expect(version).toHaveTextContent('$400,000.00');
+  expect(version).toHaveTextContent('2026-09-30');
+  expect(version).toHaveTextContent('Customer reviewed');
+  expect(
+    within(version).getByRole('link', { name: 'View exact liability source history' }),
+  ).toHaveAttribute('href', '/finances?fact=ff-liability');
+  await user.click(within(drawer).getByRole('button', { name: 'Latest versions' }));
+  await within(drawer).findByRole('button', { name: 'View version 51' });
+  expect(request.mock.calls.every(([, method]) => method === 'GET')).toBe(true);
 });
 
 it('shows history failure and hides prior history immediately after a session scope change', async () => {
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockImplementation(path=>path==='v1/liability-records'
-    ?Promise.resolve({items:[record],hasMore:false,dataDurability:'Temporary data'}):Promise.reject(new AccessApiError(403,'denied')));
-  const view=mount(api);const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'View liability history: September debt'}));
-  await screen.findByText('Liability history is unavailable.');expect(screen.queryByRole('button',{name:'View version 1'})).not.toBeInTheDocument();
-  const other=new AccessApi({...session,actorId:'A200'});vi.spyOn(other,'product').mockResolvedValue({items:[],hasMore:false,dataDurability:'Temporary data'});
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={other} facts={[]} canRead canCreate={false} /></FoundationProvider>);
-  expect(screen.queryByRole('dialog',{name:'Liability record history'})).not.toBeInTheDocument();await screen.findByText(/No liability records added yet/);
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockImplementation((path) =>
+    path === 'v1/liability-records'
+      ? Promise.resolve({ items: [record], hasMore: false, dataDurability: 'Temporary data' })
+      : Promise.reject(new AccessApiError(403, 'denied')),
+  );
+  const view = mount(api);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'View liability history: September debt' }),
+  );
+  await screen.findByText('Liability history is unavailable.');
+  expect(screen.queryByRole('button', { name: 'View version 1' })).not.toBeInTheDocument();
+  const other = new AccessApi({ ...session, actorId: 'A200' });
+  vi.spyOn(other, 'product').mockResolvedValue({
+    items: [],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={other} facts={[]} canRead canCreate={false} />
+    </FoundationProvider>,
+  );
+  expect(
+    screen.queryByRole('dialog', { name: 'Liability record history' }),
+  ).not.toBeInTheDocument();
+  await screen.findByText(/No liability records added yet/);
 });
 
-it('aborts pending history and rejects a late previous-session response',async()=>{
-  const api=new AccessApi(session);let complete:(value:unknown)=>void=()=>undefined;
-  const request=vi.spyOn(api,'product').mockImplementation(path=>path==='v1/liability-records'
-    ?Promise.resolve({items:[record],hasMore:false,dataDurability:'Temporary data'})
-    :new Promise(resolve=>{complete=resolve;}));
-  const view=mount(api);const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'View liability history: September debt'}));
+it('aborts pending history and rejects a late previous-session response', async () => {
+  const api = new AccessApi(session);
+  let complete: (value: unknown) => void = () => undefined;
+  const request = vi.spyOn(api, 'product').mockImplementation((path) =>
+    path === 'v1/liability-records'
+      ? Promise.resolve({ items: [record], hasMore: false, dataDurability: 'Temporary data' })
+      : new Promise((resolve) => {
+          complete = resolve;
+        }),
+  );
+  const view = mount(api);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'View liability history: September debt' }),
+  );
   await screen.findByText('Loading liability history…');
-  const signal=request.mock.calls.find(([path])=>path.endsWith('/history'))?.[3];expect(signal).toBeDefined();
-  const next=new AccessApi({...session,actorId:'A200'});vi.spyOn(next,'product').mockResolvedValue({items:[],hasMore:false,dataDurability:'Temporary data'});
-  view.rerender(<FoundationProvider appearance="midnight"><LiabilityRecordsExperience api={next} facts={[]} canRead canCreate={false} /></FoundationProvider>);
-  expect(signal?.aborted).toBe(true);complete({items:[record],hasMore:false,nextBeforeRevision:null});
-  await screen.findByText(/No liability records added yet/);expect(screen.queryByRole('dialog',{name:'Liability record history'})).not.toBeInTheDocument();
+  const signal = request.mock.calls.find(([path]) => path.endsWith('/history'))?.[3];
+  expect(signal).toBeDefined();
+  const next = new AccessApi({ ...session, actorId: 'A200' });
+  vi.spyOn(next, 'product').mockResolvedValue({
+    items: [],
+    hasMore: false,
+    dataDurability: 'Temporary data',
+  });
+  view.rerender(
+    <FoundationProvider appearance="midnight">
+      <LiabilityRecordsExperience api={next} facts={[]} canRead canCreate={false} />
+    </FoundationProvider>,
+  );
+  expect(signal?.aborted).toBe(true);
+  complete({ items: [record], hasMore: false, nextBeforeRevision: null });
+  await screen.findByText(/No liability records added yet/);
+  expect(
+    screen.queryByRole('dialog', { name: 'Liability record history' }),
+  ).not.toBeInTheDocument();
 });
 
-it('rejects a history page claiming independent liability verification',async()=>{
-  const api=new AccessApi(session);vi.spyOn(api,'product').mockImplementation(path=>path==='v1/liability-records'
-    ?Promise.resolve({items:[record],hasMore:false,dataDurability:'Temporary data'})
-    :Promise.resolve({items:[{...record,verificationStatus:'VERIFIED'}],hasMore:false,nextBeforeRevision:null}));
-  mount(api,false);const user=userEvent.setup();await user.click(await screen.findByRole('button',{name:'View liability history: September debt'}));
-  expect(await screen.findByText('Liability history is unavailable.')).toBeVisible();expect(screen.queryByRole('button',{name:'View version 1'})).not.toBeInTheDocument();
+it('rejects a history page claiming independent liability verification', async () => {
+  const api = new AccessApi(session);
+  vi.spyOn(api, 'product').mockImplementation((path) =>
+    path === 'v1/liability-records'
+      ? Promise.resolve({ items: [record], hasMore: false, dataDurability: 'Temporary data' })
+      : Promise.resolve({
+          items: [{ ...record, verificationStatus: 'VERIFIED' }],
+          hasMore: false,
+          nextBeforeRevision: null,
+        }),
+  );
+  mount(api, false);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'View liability history: September debt' }),
+  );
+  expect(await screen.findByText('Liability history is unavailable.')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'View version 1' })).not.toBeInTheDocument();
 });
 
 it('pages beyond 200 liability records and refreshes from the newest page', async () => {
- const api = new AccessApi(session); const first = Array.from({ length: 200 }, (_, i) => ({ ...record, liabilityRecordId: 'liability-page-' + String(i), liability: { ...record.liability, name: 'Paged record ' + String(i) } }));
- const request = vi.spyOn(api, 'product').mockImplementation(async path => {
-  await Promise.resolve();
-  if (path === 'v1/liability-records') return { items: first, hasMore: true, dataDurability: 'Temporary data' };
-  if (path === 'v1/liability-records?afterId=liability-page-199') return { items: [record], hasMore: false, dataDurability: 'Temporary data' };
-  throw new Error('Unexpected page');
- });
- mount(api, false); const earlier = await screen.findByText('Earlier liability records'); expect(earlier.closest('button')).not.toBeNull(); fireEvent.click(earlier);
- expect(await screen.findByText(record.liability.name)).toBeVisible();
- expect(screen.queryByText('Earlier liability records')).not.toBeInTheDocument();
- expect(request.mock.calls.some(([path]) => path === 'v1/liability-records?afterId=liability-page-199')).toBe(true);
- const refresh = screen.getByText('Refresh liability records'); expect(refresh.closest('button')).not.toBeNull(); fireEvent.click(refresh); expect(await screen.findByText('Earlier liability records')).toBeVisible();
+  const api = new AccessApi(session);
+  const first = Array.from({ length: 200 }, (_, i) => ({
+    ...record,
+    liabilityRecordId: 'liability-page-' + String(i),
+    liability: { ...record.liability, name: 'Paged record ' + String(i) },
+  }));
+  const request = vi.spyOn(api, 'product').mockImplementation(async (path) => {
+    await Promise.resolve();
+    if (path === 'v1/liability-records')
+      return { items: first, hasMore: true, dataDurability: 'Temporary data' };
+    if (path === 'v1/liability-records?afterId=liability-page-199')
+      return { items: [record], hasMore: false, dataDurability: 'Temporary data' };
+    throw new Error('Unexpected page');
+  });
+  mount(api, false);
+  const earlier = await screen.findByText('Earlier liability records');
+  expect(earlier.closest('button')).not.toBeNull();
+  fireEvent.click(earlier);
+  expect(await screen.findByText(record.liability.name)).toBeVisible();
+  expect(screen.queryByText('Earlier liability records')).not.toBeInTheDocument();
+  expect(
+    request.mock.calls.some(([path]) => path === 'v1/liability-records?afterId=liability-page-199'),
+  ).toBe(true);
+  const refresh = screen.getByText('Refresh liability records');
+  expect(refresh.closest('button')).not.toBeNull();
+  fireEvent.click(refresh);
+  expect(await screen.findByText('Earlier liability records')).toBeVisible();
 });

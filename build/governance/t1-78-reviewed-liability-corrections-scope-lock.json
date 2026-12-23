@@ -12,7 +12,5 @@
     "MON-FIN-001/011/012/014",
     "M2-WS04-E01-F03"
   ],
-  "migrations": [
-    "0012_reviewed_liability_corrections.sql"
-  ]
+  "migrations": ["0012_reviewed_liability_corrections.sql"]
 }

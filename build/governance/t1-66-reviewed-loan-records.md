@@ -64,7 +64,7 @@ foreign/wrong-category/missing sources, replay/payload conflicts, competing
 creation and actual owner+Gateway HTTP routes. Current session/customer/PDP
 services are explicit HTTP doubles; Financial Profile routing/repositories and
 Gateway/client code execute natively. Authority denial/unavailability, missing
-headers, mismatched tenant, readonly/delegated access, unknown/duplicate JSON and
+missing request metadata, tenant mismatch, readonly/delegated permissions, unknown/duplicate JSON and
 lost confirmation after commit are covered. Reauthorization then replays exactly
 one original record. Native OCR/extraction/reprocessing/source-projection
 regressions remain green.

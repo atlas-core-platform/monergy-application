@@ -1,3 +1,4 @@
+import { fixtureWorkspaceDiscovery } from './workspace-discovery-fixture';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -113,6 +114,7 @@ async function fixture(page: Page, initiallyActive = false) {
         : [];
     await route.fulfill({ json: { policyVersion, items, nextCursor: null, capabilities: [] } });
   });
+  await fixtureWorkspaceDiscovery(page, ['administration'], { setupProvidedByJourney: true });
   return writes;
 }
 async function connect(page: Page, path = '/access') {
@@ -348,6 +350,7 @@ test('customer entry stays isolated from administration and confirms reviewed ev
     }
     await route.fulfill({ status: 404, json: { error: 'NOT_FOUND' } });
   });
+  await fixtureWorkspaceDiscovery(page, ['product']);
   await page.goto('/');
   await expect(page.locator('.mw-shell')).toHaveCount(0);
   await expect(page.getByRole('navigation')).toHaveCount(0);
@@ -380,7 +383,10 @@ test('customer entry stays isolated from administration and confirms reviewed ev
   await expect(details).toContainText('document-version-');
   await details.getByRole('button', { name: 'Extract details' }).click();
   const processing = page.getByRole('dialog', { name: 'Extract and review details' });
-  await expect(processing).toContainText('Review before adding anything to your financial profile');
+  await expect(processing).toContainText(
+    'Review before adding anything to your financial information',
+  );
+  await expect(processing).toContainText('Your financial information is not changed by this step.');
   await processing.getByRole('button', { name: 'Extract details' }).click();
   await expect(processing).toContainText('Employment income');
   await expect(processing).toContainText('98% confidence');

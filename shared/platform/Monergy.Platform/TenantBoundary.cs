@@ -18,6 +18,7 @@ public sealed class TenantBoundaryOptions
     public required IReadOnlyDictionary<string, string> CustomerTenants { get; init; }
     public required string ProbeUrl { get; init; }
     public bool CustomerRelationships { get; init; }
+    public string? DsaDelegationToken { get; init; }
 
     // In relationship mode an unknown customer is resolved by the mandatory
     // owner decision that follows. Known contradictory bindings still fail closed.
@@ -59,7 +60,10 @@ public sealed class TenantBoundaryOptions
             CapabilityPrefix = service == "search-retrieval" ? "search." : service + ".",
             CustomerTenants = customers,
             ProbeUrl = address,
-            CustomerRelationships = configuration["Monergy:TenantBoundary:CustomerRelationships"] == "true"
+            CustomerRelationships = configuration["Monergy:TenantBoundary:CustomerRelationships"] == "true",
+            DsaDelegationToken = service == "evidence"
+                ? TenantAccessIntegration.Required(configuration, "Monergy:ProductIntake:EvidenceToken")
+                : null
         };
     }
 }
@@ -105,11 +109,11 @@ public sealed class TenantBoundaryMiddleware(RequestDelegate next, TenantBoundar
                 rule = ("evidence.document.read", "document", "documentVersionId");
             if (rule is null) throw new TenantBoundaryException("CONTRACT_TENANT_ADAPTER_REQUIRED", 503);
             var security = body.RootElement.GetProperty("security");
-            if(security.TryGetProperty("workload",out var workload)&&workload.TryGetProperty("workloadIdentityId",out var identity))
+            if (security.TryGetProperty("workload", out var workload) && workload.TryGetProperty("workloadIdentityId", out var identity))
             {
-                var workloadIdentity=identity.GetString()??"";
-                if(workloadIdentity.StartsWith("local-uat-workspace:",StringComparison.Ordinal)&&workloadIdentity!="local-uat-workspace:"+tenant)
-                    throw new TenantBoundaryException("WORKLOAD_TENANT_MISMATCH",403);
+                var workloadIdentity = identity.GetString() ?? "";
+                if (workloadIdentity.StartsWith("local-uat-workspace:", StringComparison.Ordinal) && workloadIdentity != "local-uat-workspace:" + tenant)
+                    throw new TenantBoundaryException("WORKLOAD_TENANT_MISMATCH", 403);
             }
             var actor = security.GetProperty("actor");
             var customer = Text(security.GetProperty("access"), "customerId");
@@ -127,7 +131,26 @@ public sealed class TenantBoundaryMiddleware(RequestDelegate next, TenantBoundar
             };
             string authorizedActor;
             string decisionId;
-            if (options.CustomerRelationships)
+            var accessContext = security.GetProperty("access");
+            var purpose = accessContext.TryGetProperty("purpose", out var purposeValue) && purposeValue.ValueKind == JsonValueKind.String
+                ? purposeValue.GetString() : null;
+            var delegatedCase = options.Service == "evidence" && path == "/contracts/cid-020/v1" &&
+                purpose?.StartsWith("dsa-document-submission:", StringComparison.Ordinal) == true
+                ? purpose["dsa-document-submission:".Length..] : null;
+            if (delegatedCase is not null)
+            {
+                var delegationToken = options.DsaDelegationToken;
+                if (!TenantAccessClient.Identifier(delegatedCase, 64) ||
+                    accessContext.TryGetProperty("consentReferenceId", out var consentReference) && consentReference.GetString() != purpose ||
+                    delegationToken is null ||
+                    !LocalControlToken.IsValid(http.Request.Headers["X-Monergy-Product-Token"].ToString(), delegationToken))
+                    throw new TenantBoundaryException("DSA_DOCUMENT_DELEGATION_REQUIRED", 403);
+                var result = await access.EvaluateAsync(http,
+                    new("application-case.case.accept", null, null)).ConfigureAwait(false);
+                if (result.Outcome != "Allow") throw new TenantBoundaryException("ACCESS_DENIED", 403);
+                authorizedActor = result.ActorId; decisionId = result.DecisionId;
+            }
+            else if (options.CustomerRelationships)
             {
                 var result = await access.EvaluateCustomerAsync(http, rule.Value.Capability, customer).ConfigureAwait(false);
                 if (result.Outcome != "Allow") throw new TenantBoundaryException("ACCESS_DENIED", 403);

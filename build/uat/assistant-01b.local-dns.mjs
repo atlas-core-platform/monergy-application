@@ -1,6 +1,11 @@
 import dns from 'node:dns';
 
-const localHosts = new Set(['platform.localhost', 't001.localhost', 't002.localhost', 'unknown.localhost']);
+const localHosts = new Set([
+  'platform.localhost',
+  't001.localhost',
+  't002.localhost',
+  'unknown.localhost',
+]);
 
 /**
  * Resolve only the four Gate D HTTP hostnames to this machine. The request URL,
@@ -12,12 +17,16 @@ export function createAssistantLocalLookup(original) {
   /** @param {string} hostname @param {import('node:dns').LookupOptions|number} [options] */
   return async (hostname, options) => {
     if (!localHosts.has(hostname)) return original(hostname, options);
-    const family = typeof options === 'number' ? options : options?.family ?? 0;
+    const family = typeof options === 'number' ? options : (options?.family ?? 0);
     if (family !== 0 && family !== 4 && family !== 6 && family !== 'IPv4' && family !== 'IPv6')
       return original(hostname, options);
     // LOCAL publishes only IPv4 loopback. Do not invent a reachable IPv6 service.
     if (family === 6 || family === 'IPv6')
-      throw Object.assign(new Error('No IPv6 address for the isolated LOCAL test host.'), { code: 'ENOTFOUND', syscall: 'getaddrinfo', hostname });
+      throw Object.assign(new Error('No IPv6 address for the isolated LOCAL test host.'), {
+        code: 'ENOTFOUND',
+        syscall: 'getaddrinfo',
+        hostname,
+      });
     const address = { address: '127.0.0.1', family: 4 };
     return typeof options === 'object' && options.all ? [address] : address;
   };
@@ -25,10 +34,14 @@ export function createAssistantLocalLookup(original) {
 
 // The launcher scopes these flags and NODE_OPTIONS to one explicitly authorized
 // physical phase. Import/discovery alone never changes process DNS behavior.
-if (process.env.MONERGY_ASSISTANT_GATE_D_AUTHORIZED === 'true' &&
-    process.env.MONERGY_ASSISTANT_LOCAL_DNS === 'true' && !process.argv.includes('--list')) {
+if (
+  process.env.MONERGY_ASSISTANT_GATE_D_AUTHORIZED === 'true' &&
+  process.env.MONERGY_ASSISTANT_LOCAL_DNS === 'true' &&
+  !process.argv.includes('--list')
+) {
   const original = dns.promises.lookup;
   const lookup = createAssistantLocalLookup((hostname, options) =>
-    Reflect.apply(original, dns.promises, options === undefined ? [hostname] : [hostname, options]));
+    Reflect.apply(original, dns.promises, options === undefined ? [hostname] : [hostname, options]),
+  );
   dns.promises.lookup = /** @type {typeof original} */ (lookup);
 }

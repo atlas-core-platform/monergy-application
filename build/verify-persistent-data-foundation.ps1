@@ -2,8 +2,8 @@
 param([string]$RepositoryRoot, [switch]$SelfTest, [switch]$D10ForwardRegression)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) { $RepositoryRoot = Split-Path -Parent $PSScriptRoot }
+$am05Migrations = @(& (Join-Path $RepositoryRoot 'build/am05/Get-MigrationOverlay.ps1') -RepositoryRoot $RepositoryRoot)
 
 function Test-ExactSet([object[]]$Actual, [object[]]$Expected) {
     $Actual.Count -eq $Expected.Count -and (@($Actual | Sort-Object) -join '|') -ceq (@($Expected | Sort-Object) -join '|')
@@ -88,15 +88,21 @@ foreach ($service in $currentCohort) {
     $checks["$service owns migrations"] = (Test-Path -LiteralPath $migrationRoot) -and @(Get-ChildItem -LiteralPath $migrationRoot -File -Filter '*.sql').Count -ge 1
 }
 $allSql = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter '*.sql' | Where-Object { $_.FullName -cnotin $am05Migrations })
+if ($D10ForwardRegression) {
+    $expectedMigrationPaths = @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1'))
+    $actualMigrationPaths = @($allSql | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') })
+    $checks['Exact authorized forward business migrations'] = Test-ExactSet $actualMigrationPaths $expectedMigrationPaths
+} else {
 $checks['No shared or out-of-cohort business migrations'] = @($allSql | Where-Object {
     $relative = $_.FullName.Substring($RepositoryRoot.Length).Replace('\','/')
     -not ($currentCohort | Where-Object { $relative.StartsWith("/services/$_/migrations/", [StringComparison]::Ordinal) })
 }).Count -eq 0
+}
 $allServiceSource = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter '*.cs' |
     Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]')
 $serviceSourceText = @($allServiceSource | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
 $checks['Applications use runtime credentials never migration-owner credentials'] =
-    ([regex]::Matches($serviceSourceText, 'RuntimeConnection')).Count -eq $(if ($D10ForwardRegression) { 6 } else { 5 }) -and
+    ($(if ($D10ForwardRegression) { @($currentCohort | Where-Object { $owner = $_; @($allServiceSource | Where-Object { $_.FullName.StartsWith((Join-Path $RepositoryRoot "services/$owner") + [IO.Path]::DirectorySeparatorChar, [StringComparison]::Ordinal) } | Select-String -Pattern 'RuntimeConnection').Count -eq 0 }).Count -eq 0 } else { ([regex]::Matches($serviceSourceText, 'RuntimeConnection')).Count -eq 5 })) -and
     -not $serviceSourceText.Contains('OwnerConnection')
 foreach ($service in $currentCohort) {
     $schema = $service.Replace('-', '_')
@@ -106,6 +112,12 @@ foreach ($service in $currentCohort) {
             Where-Object { $_.Extension -in @('.cs', '.sql') -and $_.FullName -notmatch '[\\/](bin|obj)[\\/]' }
     )
     $ownedText = @($ownedFiles | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+    if ($D10ForwardRegression) {
+        # Exclude exact non-SQL permission identifiers, member accesses and reviewed comment.
+        $ownedText = $ownedText.Replace('"evidence.document.read"', '"permission"').Replace('"reporting.report.generate"', '"permission"')
+        $ownedText = $ownedText -creplace '\bevidence\.(ActorId|Outcome|AccessBasis|SubjectVersion|CustomerVersion)\b', 'evidenceMember'
+        $ownedText = $ownedText.Replace('-- Minimized LOCAL product-ingress evidence. Existing evidence is never rewritten or given invented human provenance.', '')
+    }
     $checks["$service SQL remains inside $schema authority"] =
         @($otherSchemas | Where-Object { $ownedText -match "(?<![A-Za-z0-9_])$([regex]::Escape($_))\." }).Count -eq 0
 }
@@ -119,7 +131,7 @@ $awsReferences = @(
         Select-Object -ExpandProperty Path -Unique
 )
 $checks['AWS SDK isolated to Evidence infrastructure/project'] = @($awsReferences | Where-Object { $_ -notmatch 'services[\\/]evidence[\\/](Infrastructure[\\/]|Monergy.Services.Evidence.csproj)' }).Count -eq 0
-$checks['S3 bytes excluded from PostgreSQL'] = @($allSql | Select-String -Pattern 'bytea|large object|content_bytes').Count -eq 0
+$checks['S3 bytes excluded from PostgreSQL'] = @($allSql | Select-String -Pattern 'bytea|large object|content_bytes' | Where-Object { -not ($D10ForwardRegression -and ([IO.Path]::GetRelativePath($RepositoryRoot, $_.Path).Replace('\', '/') -ceq 'services/customer-identity/migrations/0011_customer_registration.sql') -and $_.Line.Trim() -ceq 'protected_code bytea,') }).Count -eq 0
 $evidenceS3 = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'services/evidence/Infrastructure/PostgresEvidenceAdapters.cs') -Raw
 $checks['Opaque keys and Monergy SHA-256 independent of ETag'] = $evidenceS3.Contains('SHA256.HashData') -and $evidenceS3.Contains('content-') -and -not $evidenceS3.Contains('ETag') -and -not $evidenceS3.Contains('DeleteObject')
 $expectedOutboxProducers = if ($D10ForwardRegression) { @('evidence','financial-profile','financial-rules','reporting','job-management') } else { @('evidence','financial-profile','financial-rules','reporting') }

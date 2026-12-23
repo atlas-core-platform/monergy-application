@@ -7,10 +7,12 @@ The existing customer Action Centre derives supported financial-source coverage 
 This remains a current-customer deterministic read-only view, not a durable task, score, advice, insurance policy verification or provider connection. Existing Evidence and Job Management owner states remain fail-closed when unknown. No new endpoint, table, RBAC, consent or financial calculation.
 
 Required focused tests **not executed in this environment**:
+
 ```powershell
 pnpm --dir apps/customer-web exec vitest run tests/ProductActionCentreExperience.test.tsx
 pnpm --dir apps/customer-web exec tsc --noEmit -p tsconfig.json
 ```
+
 LOCAL UAT must verify a source-reviewed INSURANCE fact updates n-of-6 coverage, while unauthorised/unavailable owner data never yields false zero or all-clear. No development GitHub Actions.
 
 System Expert: pair `work/t1-37-insurance-action-expert` to preserve Insurance source-only semantics, exact source head, Financial Profile ownership and source-versus-runtime evidence boundary.

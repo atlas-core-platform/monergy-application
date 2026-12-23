@@ -29,7 +29,7 @@ function Test-ExactDependencyPins {
 
 function Test-ProhibitedStyle {
     param([string]$Content)
-    $Content -match '!important' -or $Content -match '\b[a-z0-9:_/-]+!'
+    $Content -match '!\s*important\b' -or $Content -match '(?i)\bclass(?:Name)?\s*=\s*["''](?:[^"'']*\s)?(?:![a-z0-9:_/-]+|[a-z0-9:_/-]+!)(?=\s|["''])'
 }
 
 function Test-FrontendTextPath {
@@ -50,16 +50,23 @@ function Test-WorkerPrimaryProgram {
         -not $Content.Contains('WebApplication.CreateBuilder(args)')
 }
 
+$fullOciServiceIds = @('ai-intelligence','application-case','audit','consent','customer-identity','document-intelligence','evidence','financial-profile','financial-rules','integration-gateway','job-management','reporting','search-retrieval')
+
 function Test-HostedOciMatrix {
     param([pscustomobject]$Matrix)
-    @($Matrix.rows).Count -eq 12 -and
-        $Matrix.expectedServices -eq 12 -and
-        $Matrix.buildPass -eq 12 -and
-        $Matrix.sbomPass -eq 12 -and
-        $Matrix.scanPass -eq 12 -and
-        $Matrix.digestCount -eq 12 -and
+    $Matrix.scope -ceq 'FULL' -and
+        $Matrix.availableServices -eq 13 -and
+        (Test-ExactSet @($Matrix.selectedServices) $fullOciServiceIds) -and
+        (Test-ExactSet @($Matrix.rows.service) $fullOciServiceIds) -and
+        @($Matrix.rows).Count -eq 13 -and
+        $Matrix.expectedServices -eq 13 -and
+        $Matrix.buildPass -eq 13 -and
+        $Matrix.sbomPass -eq 13 -and
+        $Matrix.scanPass -eq 13 -and
+        $Matrix.digestCount -eq 13 -and
         -not $Matrix.published -and
         @($Matrix.rows | Where-Object {
+            $_.published -or
             $_.buildResult -cne 'PASS' -or
             $_.sbomResult -cne 'PASS' -or
             $_.scanResult -cne 'PASS' -or
@@ -80,18 +87,21 @@ if ($SelfTest) {
         'component remains scanned' = (Test-FrontendTextPath 'src/Editor.tsx')
         'configuration remains scanned' = (Test-FrontendTextPath 'tokens.json')
         'trailing important utility rejected' = (Test-ProhibitedStyle '<div className="text-red-600!" />')
+        'ordinary punctuation accepted' = (-not (Test-ProhibitedStyle 'Welcome!'))
+        'typescript non-null assertion accepted' = (-not (Test-ProhibitedStyle 'const value = item!.name;'))
+        'leading important utility rejected' = (Test-ProhibitedStyle '<div className="!text-red-600" />')
         'wildcard Ant import rejected' = (Test-ProhibitedImport "import * as Ant from 'antd'")
         'named Ant import accepted' = (-not (Test-ProhibitedImport "import { Button } from 'antd'"))
         'generic worker primary host accepted' = (Test-WorkerPrimaryProgram 'var builder = Host.CreateApplicationBuilder(args);')
         'web primary host rejected for worker' = (-not (Test-WorkerPrimaryProgram 'var builder = WebApplication.CreateBuilder(args);'))
         'exact set rejects duplicate' = (-not (Test-ExactSet @('a', 'a') @('a', 'b')))
         'complete OCI matrix accepted' = (Test-HostedOciMatrix ([pscustomobject]@{
-            expectedServices = 12; buildPass = 12; sbomPass = 12; scanPass = 12; digestCount = 12; published = $false
-            rows = @(1..12 | ForEach-Object { [pscustomobject]@{ buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
+            scope = 'FULL'; availableServices = 13; selectedServices = $fullOciServiceIds; expectedServices = 13; buildPass = 13; sbomPass = 13; scanPass = 13; digestCount = 13; published = $false
+            rows = @($fullOciServiceIds | ForEach-Object { [pscustomobject]@{ service = $_; published = $false; buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
         }))
         'incomplete OCI matrix rejected' = (-not (Test-HostedOciMatrix ([pscustomobject]@{
-            expectedServices = 12; buildPass = 11; sbomPass = 12; scanPass = 12; digestCount = 12; published = $false
-            rows = @(1..12 | ForEach-Object { [pscustomobject]@{ buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
+            scope = 'FULL'; availableServices = 13; selectedServices = $fullOciServiceIds; expectedServices = 13; buildPass = 12; sbomPass = 13; scanPass = 13; digestCount = 13; published = $false
+            rows = @($fullOciServiceIds | ForEach-Object { [pscustomobject]@{ service = $_; published = $false; buildResult = 'PASS'; sbomResult = 'PASS'; scanResult = 'PASS'; digest = ('sha256:' + ('a' * 64)) } })
         })))
     }
     $failed = @($tests.GetEnumerator() | Where-Object { -not $_.Value })
@@ -123,8 +133,8 @@ function Add-Check {
 
 $versions = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/toolchain/versions.json') -Raw | ConvertFrom-Json
 $expectedVersions = [ordered]@{
-    dotnetSdk = '10.0.401'; dotnetRuntime = '10.0.13'; csharp = '14.0'; node = '24.21.0'; pnpm = '12.4.1'
-    react = '19.3.0'; vite = '8.3.0'; antDesign = '6.6.3'; tailwindCss = '4.3.3'
+    dotnetSdk = '10.0.401'; dotnetRuntime = '10.0.16'; csharp = '14.0'; node = '24.21.0'; pnpm = '12.10.0'
+    react = '19.3.0'; vite = '8.3.7'; antDesign = '6.6.3'; tailwindCss = '4.3.3'
     syft = '1.51.1'; grype = '0.118.0'; gitleaks = '8.30.1'
 }
 $versionPinsValid = @($expectedVersions.GetEnumerator() | Where-Object { $versions.($_.Key) -cne $_.Value }).Count -eq 0
@@ -139,7 +149,7 @@ Add-Check 'NuGet central and locked restore' ($buildProps.Project.PropertyGroup.
 $rootPackage = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'package.json') -Raw | ConvertFrom-Json
 $customerPackage = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'apps/customer-web/package.json') -Raw | ConvertFrom-Json
 $uiPackage = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'shared/platform/frontend-ui/package.json') -Raw | ConvertFrom-Json
-Add-Check 'Node and pnpm pins' ($rootPackage.engines.node -ceq '24.21.0' -and $rootPackage.packageManager -ceq 'pnpm@12.4.1' -and $rootPackage.engines.pnpm -ceq '12.4.1') 'Node 24.21.0 and pnpm 12.4.1'
+Add-Check 'Node and pnpm pins' ($rootPackage.engines.node -ceq '24.21.0' -and $rootPackage.packageManager -ceq 'pnpm@12.10.0' -and $rootPackage.engines.pnpm -ceq '12.10.0') 'Node 24.21.0 and pnpm 12.10.0'
 Add-Check 'Exact npm dependency pins' ((Test-ExactDependencyPins $rootPackage) -and (Test-ExactDependencyPins $customerPackage) -and (Test-ExactDependencyPins $uiPackage)) 'No caret, tilde, range, latest, or wildcard external dependency'
 Add-Check 'Committed pnpm lock' (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'pnpm-lock.yaml')) 'pnpm-lock.yaml exists'
 
@@ -258,16 +268,21 @@ foreach ($entry in $expectedServices.GetEnumerator()) {
     $governedContractParticipant = $entry.Key -in $governedContractServices
     $platformReferences = @($referenceText | Where-Object { $_ -match 'shared[\\/]platform[\\/]Monergy\.Platform[\\/]Monergy\.Platform\.csproj$' })
     $contractReferences = @($referenceText | Where-Object { $_ -match 'contracts[\\/]Monergy\.Contracts[\\/]Monergy\.Contracts\.csproj$' })
-    $allowedReferences = @($platformReferences) + @($contractReferences)
+    $persistenceReferences = @($referenceText | Where-Object { $_ -ceq '../../shared/tenant-persistence/Monergy.TenantPersistence.csproj' })
+    $allowedReferences = @($platformReferences) + @($contractReferences) + @($persistenceReferences)
     $serviceReferenceValid = $serviceReferenceValid -and
         $platformReferences.Count -eq 1 -and
         $contractReferences.Count -le 1 -and
+        $persistenceReferences.Count -eq $(if ($entry.Key -in @('application-case','audit','consent','customer-identity')) { 1 } else { 0 }) -and
         $references.Count -eq $allowedReferences.Count -and
         @($referenceText | Select-Object -Unique).Count -eq $referenceText.Count -and
         @($referenceText | Where-Object { $_ -match '[\\/](?:services|tests|apps)[\\/]' }).Count -eq 0
     $migrationFiles = @(Get-ChildItem -LiteralPath (Join-Path $serviceRoot 'migrations') -File | Where-Object Name -cne '.gitkeep' | Where-Object { $_.FullName -cnotin $am05Migrations })
-    if ($D10ForwardRegression -and $entry.Key -in @('evidence','financial-profile','financial-rules','reporting','audit','job-management')) {
-        $migrationOwnershipValid = $migrationOwnershipValid -and $migrationFiles.Count -ge 1
+    if ($D10ForwardRegression) {
+        $expectedMigrationPaths = @(& (Join-Path $RepositoryRoot 'build/Get-AuthorizedForwardMigrationPaths.ps1'))
+        $expectedOwnerPaths = @($expectedMigrationPaths | Where-Object { $_.StartsWith("services/$($entry.Key)/migrations/") })
+        $actualOwnerPaths = @(Get-ChildItem -LiteralPath (Join-Path $serviceRoot 'migrations') -Recurse -File | Where-Object Name -cne '.gitkeep' | Where-Object { $_.FullName -cnotin $am05Migrations } | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') })
+        $migrationOwnershipValid = $migrationOwnershipValid -and (Test-ExactSet $actualOwnerPaths $expectedOwnerPaths)
     } elseif ($D09ForwardRegression -and $entry.Key -in @('evidence','financial-profile','financial-rules','reporting','audit')) {
         $migrationOwnershipValid = $migrationOwnershipValid -and $migrationFiles.Count -ge 1
     } else {
@@ -351,7 +366,7 @@ foreach ($entry in $expectedServices.GetEnumerator()) {
 }
 Add-Check 'Worker primary lifecycle and bounded secondary adapters' $workerPrimaryValid 'All primary workers use Generic Host; Job Management and Document Intelligence expose bounded secondary HTTP adapters using outer business instances'
 Add-Check 'Evidence-based responsibility split' ($hostSplitValid -and @($catalog.services | Where-Object primaryHost -ceq 'HTTP').Count -eq 10 -and @($catalog.services | Where-Object primaryHost -ceq 'WORKER').Count -eq 3) 'Current catalog has ten HTTP and three primary worker responsibilities; P3-01 adds one bounded HTTP owner'
-Add-Check 'No service-to-service project references' $serviceReferenceValid 'Every service references Platform exactly once, Contracts zero or one time, and no other project; service/test/app and duplicate references are forbidden'
+Add-Check 'No service-to-service project references' $serviceReferenceValid 'Platform exactly once, Contracts at most once, TenantPersistence only for four reviewed owners; service/test/app and duplicate references forbidden'
 Add-Check $(if ($D10ForwardRegression) { 'D10-bounded service-owned migrations' } elseif ($D09ForwardRegression) { 'D09-bounded service-owned migrations' } else { 'Empty service-owned migrations' }) $migrationOwnershipValid $(if ($D10ForwardRegression) { 'Historical D09 and Job Management cohort; separately hash-verified LOCAL owner migrations excluded from historical counts' } elseif ($D09ForwardRegression) { 'Historical five-service cohort plus separately hash-verified LOCAL owner overlays' } else { 'Historical baseline remains empty after separately hash-verified LOCAL owner overlays' })
 Add-Check 'Controlled host scope' $healthOnlyValid 'Governed contract hosts and startup behavior retained; Consent routes require the explicit Development LOCAL owner composition'
 
@@ -367,7 +382,7 @@ Add-Check 'Vendor-neutral observability bootstrap' ($projectText.Contains('OpenT
 Add-Check 'Architecture tests implemented' (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'tests/architecture/Monergy.Architecture.Tests/BoundaryTests.cs')) 'xUnit boundary suite exists'
 
 Add-Check 'React 19.3 pin' ($customerPackage.dependencies.react -ceq '19.3.0' -and $customerPackage.dependencies.'react-dom' -ceq '19.3.0') 'React and React DOM exact'
-Add-Check 'Vite 8.3 pin' ($customerPackage.devDependencies.vite -ceq '8.3.0') 'Vite exact'
+Add-Check 'Vite 8.3 pin' ($customerPackage.devDependencies.vite -ceq $expectedVersions.vite) 'Vite exact'
 Add-Check 'Ant Design pin' ($customerPackage.dependencies.antd -ceq '6.6.3') 'Ant Design exact'
 Add-Check 'Tailwind CSS pin' ($customerPackage.devDependencies.tailwindcss -ceq '4.3.3' -and $customerPackage.devDependencies.'@tailwindcss/vite' -ceq '4.3.3') 'Tailwind and Vite integration exact'
 Add-Check 'Bounded UI foundation' ($uiPackage.name -ceq '@monergy/ui-foundation' -and $uiPackage.private) 'Theme and reusable foundation stay outside business components'
@@ -394,7 +409,7 @@ Add-Check 'Component and accessibility tests' ((Get-Content -LiteralPath (Join-P
 Add-Check 'Browser smoke test' (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'apps/customer-web/e2e/toolchain.spec.ts')) 'Playwright keyboard smoke exists'
 
 $dockerFiles = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'services') -Recurse -File -Filter 'Dockerfile')
-Add-Check 'Independent OCI definitions' ($dockerFiles.Count -eq 12) 'One Linux OCI definition per service boundary'
+Add-Check 'Independent OCI definitions' (Test-ExactSet @($dockerFiles | ForEach-Object { [IO.Path]::GetRelativePath($RepositoryRoot, $_.FullName).Replace('\', '/') }) @($expectedServices.Keys | ForEach-Object { "services/$_/Dockerfile" })) 'One Linux OCI definition per service boundary'
 $dockerText = @($dockerFiles | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
 Add-Check 'Digest-pinned container bases' (@($dockerFiles | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -notmatch '(?m)^FROM .+@sha256:[0-9a-f]{64}' }).Count -eq 0) '.NET 10 builder and runtime image digests'
 Add-Check 'Non-root read-only-compatible containers' (@($dockerFiles | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -notmatch '(?m)^USER \$APP_UID$' }).Count -eq 0) 'No runtime write path and non-root UID'
@@ -413,7 +428,7 @@ $hostedMatrixValid = if ($fullOciEvidenceRequired) {
     (Test-Path -LiteralPath $hostedMatrixPath) -and
         (Test-HostedOciMatrix (Get-Content -LiteralPath $hostedMatrixPath -Raw | ConvertFrom-Json))
 } else { $true }
-Add-Check 'Governed full OCI evidence matrix' $hostedMatrixValid 'Required only when explicit full OCI evidence is requested; complete 12-image capability remains available'
+Add-Check 'Governed full OCI evidence matrix' $hostedMatrixValid 'Required only when explicit full OCI evidence is requested; complete 13-image capability remains available'
 
 $supplyPolicy = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/supply-chain/policy.json') -Raw | ConvertFrom-Json
 Add-Check 'Pinned supply-chain scanners' ($supplyPolicy.tools.syft -ceq '1.51.1' -and $supplyPolicy.tools.grype -ceq '0.118.0' -and $supplyPolicy.tools.gitleaks -ceq '8.30.1') 'Syft, Grype, and Gitleaks exact'
@@ -422,7 +437,7 @@ Add-Check 'Honest scanner semantics' ($supplyPolicy.scannerFailureSemantics -ceq
 $workflow = Get-Content -LiteralPath (Join-Path $RepositoryRoot '.github/workflows/bootstrap.yml') -Raw
 $mergeWorkflow = Get-Content -LiteralPath (Join-Path $RepositoryRoot '.github/workflows/merge-integrity.yml') -Raw
 $toolchainScriptText = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/Invoke-Toolchain.ps1') -Raw
-Add-Check 'Technology-specific impact-aware candidate workflow' ($workflow.Contains('10.0.401') -and $workflow.Contains('24.21.0') -and $workflow.Contains('hosted-oci-evidence.ps1') -and $workflow.Contains('oci_services') -and $workflow.Contains('full_regression') -and $workflow.Contains('Get-CiImpact.ps1') -and $workflow.Contains('git merge-base origin/main $head') -and ($workflow -notmatch '(?m)^\s*(?:push|pull_request|pull_request_target):') -and $workflow.Contains('workflow_dispatch:') -and -not $workflow.Contains('delivery/mwp03-*') -and $toolchainScriptText.Contains('--frozen-lockfile')) 'One manual candidate workflow, complete branch delta, pinned toolchains, impacted OCI evidence, and governed complete 12-image capability'
+Add-Check 'Technology-specific impact-aware candidate workflow' ($workflow.Contains('10.0.401') -and $workflow.Contains('24.21.0') -and $workflow.Contains('hosted-oci-evidence.ps1') -and $workflow.Contains('oci_services') -and $workflow.Contains('full_regression') -and $workflow.Contains('Get-CiImpact.ps1') -and $workflow.Contains('git merge-base origin/main $head') -and ($workflow -notmatch '(?m)^\s*(?:push|pull_request|pull_request_target):') -and $workflow.Contains('workflow_dispatch:') -and -not $workflow.Contains('delivery/mwp03-*') -and $toolchainScriptText.Contains('--frozen-lockfile')) 'One manual candidate workflow, complete branch delta, pinned toolchains, impacted OCI evidence, and governed complete 13-image capability'
 Add-Check 'GitHub Free merge-integrity control preserved' ($mergeWorkflow.Contains('/commits/$env:MONERGY_MERGE_SHA/pulls') -and $mergeWorkflow.Contains('has no successful Candidate readiness run') -and -not $mergeWorkflow.Contains('Invoke-Toolchain')) 'Main updates fail closed without a merged PR and exact successful candidate evidence; no duplicate post-merge suite'
 
 $invokeToolchain = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/Invoke-Toolchain.ps1') -Raw

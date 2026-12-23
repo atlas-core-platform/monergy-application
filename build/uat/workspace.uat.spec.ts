@@ -1,44 +1,55 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 const profile = JSON.parse(readFileSync('.artifacts/uat/ci/profile.json', 'utf8')) as {
   identities: { tenantId: string; actorId: string; token: string }[];
-  platformAuthority: { actorId: string; token: string };
   onboarding?: boolean;
 };
+async function localKey(page: Page) {
+  const key = page.getByLabel('Local access key');
+  const switchMethod = page.getByRole('button', { name: 'Use a local test key', exact: true });
+  await expect(key.or(switchMethod)).toBeVisible();
+  if (await switchMethod.isVisible()) await switchMethod.click();
+  await expect(key).toBeVisible();
+  return key;
+}
+
+function entryUrl(page: Page, hostname: string, path: string) {
+  const url = new URL(page.url());
+  url.hostname = hostname;
+  url.pathname = path;
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
 test('local UAT direct routes and invalid credentials never expose the protected shell', async ({
   page,
 }) => {
-  for (const route of [
-    '/',
-    '/search',
-    '/reports',
-    '/foundation',
-    '/vs02',
-    '/access/users',
-  ]) {
+  for (const route of ['/', '/search', '/reports', '/foundation', '/vs02', '/access/users']) {
     await page.goto(route);
-    await expect(page.getByLabel('Local access key')).toBeVisible();
+    await localKey(page);
     await expect(page.locator('.mw-shell')).toHaveCount(0);
     await expect(page.getByRole('navigation')).toHaveCount(0);
   }
   for (const route of ['/operations', '/platform']) {
-    await page.goto(route);
-    await expect(page.getByLabel('Platform Administrator key')).toBeVisible();
+    await page.goto(entryUrl(page, 'platform.localhost', route));
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     await expect(page.locator('.mw-shell')).toHaveCount(0);
   }
   await page.goto('/access/users');
-  await page.getByLabel('Local access key').fill('invalid-uat-test-key');
+  await (await localKey(page)).fill('invalid-uat-test-key');
   await page.getByRole('button', { name: 'Connect workspace', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Unable to connect');
   await expect(page.locator('.mw-shell')).toHaveCount(0);
-  await page.getByLabel('Organization', { exact: true }).fill('T002');
-  await page
-    .getByLabel('Local access key')
-    .fill(
-      profile.identities.find(
-        (identity) => identity.tenantId === 'T001' && identity.actorId === 'A900',
-      )?.token ?? '',
-    );
+  await page.goto(entryUrl(page, 't002.localhost', '/access/users'));
+  await (
+    await localKey(page)
+  ).fill(
+    profile.identities.find(
+      (identity) => identity.tenantId === 'T001' && identity.actorId === 'A900',
+    )?.token ?? '',
+  );
   await page.getByRole('button', { name: 'Connect workspace', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Connect workspace', exact: true })).toBeEnabled();
   await expect(page.getByRole('alert')).toContainText('Unable to connect');
@@ -52,13 +63,13 @@ test('real tenant administration, sessions, canonical audit and service readines
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page
-    .getByLabel('Local access key')
-    .fill(
-      profile.identities.find(
-        (identity) => identity.tenantId === 'T001' && identity.actorId === 'A900',
-      )?.token ?? '',
-    );
+  await (
+    await localKey(page)
+  ).fill(
+    profile.identities.find(
+      (identity) => identity.tenantId === 'T001' && identity.actorId === 'A900',
+    )?.token ?? '',
+  );
   await page.getByRole('button', { name: 'Connect workspace' }).click();
   if (profile.onboarding) {
     await expect(
@@ -161,26 +172,22 @@ test('real tenant administration, sessions, canonical audit and service readines
   await expect(page.getByRole('button', { name: 'Revoke all for A900' }).first()).toBeVisible();
   await navigation.getByRole('link', { name: 'Access Activity', exact: true }).click();
   await expect(page.getByText('All user sessions revoked', { exact: true }).first()).toBeVisible();
-  await page.goto('/platform');
-  await page
-    .getByLabel('Platform Administrator key')
-    .fill(profile.platformAuthority.token);
-  await page.getByRole('button', { name: 'Connect platform workspace' }).click();
-  await expect(page.getByRole('heading', { name: 'Platform health' })).toBeVisible();
-  await expect(page.getByText('Running', { exact: true })).toHaveCount(14);
-  await expect(
-    page.getByText(
-      profile.onboarding
-        ? 'Durable local customer Consent, expiry and revocation'
-        : 'Service scaffold; no live consent journey',
-    ),
-  ).toBeVisible();
+  await page.goto(entryUrl(page, 'platform.localhost', '/platform'));
+  const password = process.env.MONERGY_UAT_PLATFORM_PASSWORD;
+  if (!password) throw new Error('Disposable platform credential is required.');
+  await page.getByLabel('Email', { exact: true }).fill('a950.platform@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible();
+  await expect(page.getByText('Available', { exact: true })).toHaveCount(14);
   await expect(page.getByRole('heading', { name: 'Release readiness' })).toBeVisible();
-  await expect(page.getByText(/No tenant membership, customer-data access/)).toBeVisible();
+  await expect(
+    page.getByText(/This workspace cannot open organization or customer information/),
+  ).toBeVisible();
   await page.screenshot({ path: '.artifacts/uat-workspace.png', fullPage: true });
   // Browser refresh cannot recover a bearer token from browser storage.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Connect platform workspace' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(page.locator('.mw-shell')).toHaveCount(0);
   expect(
     await page.evaluate(() =>

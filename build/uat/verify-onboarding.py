@@ -18,15 +18,24 @@ profile = json.loads((folder / 'profile.json').read_text())
 assert profile.get('onboarding') is True
 assert os.environ.get('MONERGY_UAT_DISPOSABLE') == profile['instanceId'], 'Explicit disposable instance authorization required'
 base = 'http://127.0.0.1:' + str(profile['port'])
-compose_command = ['docker', 'compose', '--env-file', str(folder / 'compose.env'), '-f', str(root / 'build/uat/compose.yml'), '--project-name', 'monergy-uat-' + profile['instanceId'][:8]]
+# Match the PowerShell launcher: both profile-specific services share workspace's
+# network namespace and must be included in a full down/up restart.
+compose_command = ['docker', 'compose', '--env-file', str(folder / 'compose.env'),
+                   '-f', str(root / 'build/uat/compose.yml'), '--project-name',
+                   'monergy-uat-' + profile['instanceId'][:8],
+                   '--profile', 'document-security', '--profile', 'onboarding']
 checks = 0
 
 
-def call(path, method='GET', body=None, session=None, headers=None, status=200):
+def call(path, method='GET', body=None, session=None, headers=None, status=200, entry=None):
     global checks
     fields = {'Content-Type': 'application/json', **(headers or {})}
     if session:
         fields.update({'X-Monergy-Tenant': session['tenantId'], 'X-Monergy-Session': session['authenticationContextId']})
+    if entry is None:
+        entry = ('127.0.0.1' if path.startswith('/health/') else
+                 (session['tenantId'] if session else 'T001').lower() + '.localhost')
+    fields['Host'] = entry + ':' + str(profile['port'])
     request = urllib.request.Request(base + path, method=method, headers=fields, data=None if body is None else json.dumps(body).encode())
     try:
         response = urllib.request.urlopen(request, timeout=20)
@@ -40,7 +49,7 @@ def call(path, method='GET', body=None, session=None, headers=None, status=200):
 
 def login(actor='A900', tenant='T001'):
     identity = next(value for value in profile['identities'] if value['tenantId'] == tenant and value['actorId'] == actor)
-    return call('/identity-api/local/v1/tenant-sessions', 'POST', {'tenantId': tenant}, headers={'X-Monergy-Reference-Authentication': identity['token']})
+    return call('/identity-api/local/v1/tenant-sessions', 'POST', {'tenantId': tenant}, headers={'X-Monergy-Reference-Authentication': identity['token']}, entry=tenant.lower() + '.localhost')
 
 
 def admin(path, method='GET', body=None, status=200):
@@ -123,11 +132,25 @@ assert [event['action'] for event in case_history['events']] == ['Submitted', 'A
 assert case_history['dataDurability'] == 'Durable test data'
 
 role = next(item['id'] for item in admin('roles')['items'] if item['code'] == 'uat-boundary-tester')
-for actor in ('A100', 'A200', 'A300'):
+for actor in ('A100', 'A200'):
     member(actor, role)
 customer = login('A100')
 second_customer = login('A200')
+advisor_role = next(item['id'] for item in admin('roles')['items'] if item['code'] == 'financial-advisor')
 advisor = login('A300')
+
+def approve_advisor(session, operation_id, decision_id):
+    target = '/access-api/v1/advisor/access-request'
+    assert call(target, session=session)['hasAccess'] is False
+    request = call(target, 'POST', {'operationId': operation_id}, session)
+    assert request['state'] == 'Submitted'
+    approved = admin('access-requests/' + request['requestId'] + '/approve', 'POST', {'operationId': decision_id})
+    assert approved['state'] == 'Fulfilled'
+    session = login('A300')
+    assert call(target, session=session)['hasAccess'] is True
+    return session
+
+advisor = approve_advisor(advisor, '1' * 32, '2' * 32)
 
 # Product entry resolves the customer from the trusted session and never from a browser-selected ID.
 call('/product-api/v1/context', status=401)
@@ -243,9 +266,16 @@ assert [(fact['factType'], fact['label']) for fact in processing_result['facts']
     ('INCOME', 'Employment income'), ('EXPENSE', 'Housing')]
 assert all(fact['documentVersionId'] == product_receipt['documentVersionId']
            for fact in processing_result['facts'])
-assert all('customerId' not in fact and 'evidenceId' not in fact
-           and 'extractionVersion' not in fact and 'validationVersion' not in fact
-           for fact in processing_result['facts'])
+# Later OCR increments use extractionVersion to identify recovered document types.
+# Require the exact bounded projection of the customer's original completed facts;
+# no customer/Evidence identifiers, validation version or security internals are exposed.
+recovered_fact_fields = {
+    'sourceFactId', 'factType', 'label', 'candidateValue', 'currency', 'effectiveDate',
+    'sourceLocation', 'confidence', 'documentVersionId', 'extractionVersion',
+}
+assert all(fact['extractionVersion'] for fact in processing['facts'])
+assert processing_result['facts'] == [
+    {field: fact[field] for field in recovered_fact_fields} for fact in processing['facts']]
 assert 'failureCode' not in processing_result and 'retryable' not in processing_result
 
 # T1-18 resumes Financial review from the durable completed processing result.
@@ -342,6 +372,7 @@ assert all(item['source']['financialProvenanceReferenceId'] for item in basic_re
 assert basic_report['calculationLineageReferences'] == []
 assert basic_report['aiResponseTraceReference'] is None
 assert 'Savings ratio' not in basic_report['export']['content']
+assert hashlib.sha256(basic_report['export']['content'].encode()).hexdigest().lower() == basic_report['export']['sha256'].lower()
 replayed_report = call(report_path, 'POST', report_body, customer, status=202)
 assert replayed_report['jobId'] == scheduled_report['jobId']
 assert replayed_report['reportId'] == scheduled_report['reportId']
@@ -375,12 +406,12 @@ call('/contracts/cid-043/v1', 'POST', envelope(customer, 'SearchFinancialData', 
     'limit': 20,
 }), customer, status=422)
 
-# Setup is tenant/admin bound and depends on the Access Management owner's v2.5 receipt.
-assert sql('uat_am_t001', "SELECT schema_version::text || '|' || default_access_pack_version FROM am.tenant_identity WHERE singleton;") == '6|2.5'
-assert sql('uat_am_t001', "SELECT count(*) FROM am.default_access_pack_history WHERE pack_version='2.5' AND pack_identity='monergy-default-access-pack/2.5';") == '1'
+# Setup is tenant/admin bound and depends on the Access Management owner's v2.12 receipt.
+assert sql('uat_am_t001', "SELECT schema_version::text || '|' || default_access_pack_version FROM am.tenant_identity WHERE singleton;") == '8|2.12'
+assert sql('uat_am_t001', "SELECT count(*) FROM am.default_access_pack_history WHERE pack_version='2.12' AND pack_identity='monergy-default-access-pack/2.12';") == '1'
 pack_status = admin('default-access-pack')
-assert pack_status['installedVersion'] == '2.5'
-assert pack_status['installedIdentity'] == 'monergy-default-access-pack/2.5'
+assert pack_status['installedVersion'] == '2.12'
+assert pack_status['installedIdentity'] == 'monergy-default-access-pack/2.12'
 assert pack_status['policyVersion'] == revision()
 
 call('/uat-api/v1/setup', status=401)
@@ -389,8 +420,8 @@ call('/uat-api/v1/setup/activate', 'POST', {}, owner, status=409)
 state = call('/uat-api/v1/setup', session=other_admin)
 assert state['state'] == 'ReadyForAdmin' and state['receiptReference'] is None
 assert state['accessPack']['ready'] is True
-assert state['accessPack']['installedVersion'] == '2.5'
-assert state['accessPack']['installedIdentity'] == 'monergy-default-access-pack/2.5'
+assert state['accessPack']['installedVersion'] == '2.12'
+assert state['accessPack']['installedIdentity'] == 'monergy-default-access-pack/2.12'
 assert state['accessPack']['policyVersion'] == state['policyVersion']
 submission = {'requestId': 'ci-setup-T002', 'expectedPolicyVersion': state['policyVersion'], 'organizationReviewed': True, 'accessReviewed': True}
 call('/uat-api/v1/setup', 'POST', {**submission, 'expectedPolicyVersion': state['policyVersion'] + 1}, other_admin, status=409)
@@ -409,6 +440,13 @@ assert evaluate(advisor)['reasonCode'] == 'CustomerRelationshipRequired'
 assert call('/access-api/v1/authorization/customer-evaluations', 'POST', {'capabilityId': 'search.query.execute', 'customerId': 'reference-customer', 'purpose': 'marketing'}, advisor)['outcome'] == 'Deny'
 assignment = admin('customer-relationships', 'POST', {'expectedPolicyVersion': revision(), 'actorId': 'A300', 'customerId': 'reference-customer'})
 evaluate(advisor, status=401)
+advisor = login('A300')
+assert evaluate(advisor)['reasonCode'] == 'ResourceScopeNotGranted'
+capabilities = call('/access-api/v1/capabilities', session=owner)['capabilities']
+for capability in ('financial-profile.profile.read', 'evidence.document.read'):
+    resource_type = next(row['resourceType'] for row in capabilities if row['capabilityId'] == capability)
+    admin('resource-grants', 'POST', {'expectedPolicyVersion': revision(), 'actorId': 'A300',
+          'capabilityId': capability, 'resourceType': resource_type, 'resourceId': 'reference-customer'})
 advisor = login('A300')
 assert evaluate(advisor)['reasonCode'] == 'ConsentRequired'
 admin('customer-relationships', 'POST', {'expectedPolicyVersion': revision(), 'actorId': 'A100', 'customerId': 'reference-customer'}, status=409)
@@ -442,25 +480,25 @@ call(consent_path, 'POST', {**request, 'capabilityIds': ['search.query.execute']
 assert evaluate(advisor)['accessBasis'] == 'Advisor'
 assert evaluate(advisor, 'financial-profile.profile.update')['outcome'] == 'Deny'
 
-# Actual document creation, metadata and version lookup, plus report generation/read and search.
-content = 'Monergy local onboarding acceptance fixture. Not customer financial data.'
-digest = hashlib.sha256(content.encode()).hexdigest()
-for actor, customer_id, suffix in ((customer, 'reference-customer', 'primary'), (second_customer, 'C001', 'other')):
-    payload = {'documentId': 'onboarding-doc-' + suffix, 'documentVersionId': 'onboarding-version-' + suffix, 'evidenceId': 'onboarding-evidence-' + suffix,
-               'customerId': customer_id, 'sourceName': 'Local acceptance fixture', 'originalFileName': 'local-fixture.txt', 'declaredContentType': 'text/plain',
-               'contentReference': 'reference://onboarding-evidence', 'contentSha256': digest, 'receivedAt': datetime.datetime.now(datetime.timezone.utc).isoformat()}
-    call('/contracts/cid-020/v1', 'POST', envelope(actor, 'CreateDocumentVersion', payload, customer_id, 'create-' + suffix), actor)
-metadata = {'documentId': 'onboarding-doc-primary', 'customerId': 'reference-customer'}
-call('/contracts/cid-021/v1', 'POST', envelope(advisor, 'GetEvidenceMetadata', metadata), advisor)
-call('/contracts/cid-022/v1', 'POST', envelope(advisor, 'GetEvidenceReference', {'documentVersionId': 'onboarding-version-primary', 'customerId': 'reference-customer'}), advisor)
-denied_document = call('/contracts/cid-021/v1', 'POST', envelope(advisor, 'GetEvidenceMetadata', {**metadata, 'documentId': 'onboarding-doc-other'}), advisor, status=400)
-assert denied_document['error'] is not None
+# Use the current advisor-specific ingress, not the self-owned raw contract route.
+advisor_profile_path = '/product-api/v1/advisor/customers/reference-customer/financial-profile'
+advisor_profile = call(advisor_profile_path, session=advisor)
+assert advisor_profile['revision'] == promoted['profile']['revision']
+assert sorted(fact['financialFactId'] for fact in advisor_profile['facts']) == sorted(fact['financialFactId'] for fact in promoted['profile']['facts'])
+call('/product-api/v1/advisor/customers/C001/financial-profile', session=advisor, status=403)
+call(advisor_profile_path, session=owner, status=403)
+# Actual customer document, search and report checks already ran above. Ensure
+# a valid advisor Consent does not open the alternate self-owned contract path.
+metadata = {'documentId': product_receipt['documentId'], 'customerId': 'reference-customer'}
 search = {'customerId': 'reference-customer', 'query': 'income', 'matchMode': 'Lexical', 'limit': 20}
-call('/contracts/cid-042/v1', 'POST', envelope(advisor, 'SearchDocuments', search), advisor)
-report = call('/contracts/cid-051/v1', 'POST', envelope(advisor, 'GenerateReport', {'customerId': 'reference-customer'}, key='onboarding-report'), advisor)
-report_id = report['data']['reportId']
-call('/contracts/cid-052/v1', 'POST', envelope(advisor, 'GetReport', {'customerId': 'reference-customer', 'reportId': report_id}), advisor)
-call('/contracts/cid-052/v1', 'POST', envelope(second_customer, 'GetReport', {'customerId': 'C001', 'reportId': report_id}, 'C001'), second_customer, status=404)
+for cid, name, payload in (
+    ('021', 'GetEvidenceMetadata', metadata),
+    ('022', 'GetEvidenceReference', {'documentVersionId': product_receipt['documentVersionId'], 'customerId': 'reference-customer'}),
+    ('042', 'SearchDocuments', search),
+    ('051', 'GenerateReport', {'customerId': 'reference-customer'}),
+    ('052', 'GetReport', {'customerId': 'reference-customer', 'reportId': basic_report['reportId']}),
+):
+    call('/contracts/cid-' + cid + '/v1', 'POST', envelope(advisor, name, payload), advisor, status=403)
 
 # Revoke without AM delivery, then prove expiry, ownership change and dependency outage fail closed.
 compose('stop', 'delivery-t001')
@@ -471,6 +509,7 @@ assert listed['version'] == revoked['version']
 assert next(item for item in listed['items'] if item['id'] == receipt['id'])['revokedAt'] is not None
 assert call(consent_path + '/' + receipt['id'], 'DELETE', revocation, customer) == revoked
 assert evaluate(advisor)['outcome'] == 'Deny'
+call(advisor_profile_path, session=advisor, status=403)
 call('/contracts/cid-021/v1', 'POST', envelope(advisor, 'GetEvidenceMetadata', metadata), advisor, status=403)
 request = grant(customer, 'ci-consent-expiry')
 receipt = call(consent_path, 'POST', request, customer)
@@ -484,10 +523,11 @@ call(consent_path + '/' + receipt['id'], 'DELETE', {'requestId': 'ci-revoke-owne
 receipt = call(consent_path, 'POST', grant(customer, 'ci-consent-current'), customer)
 compose('stop', 'consent')
 evaluate(advisor, status=503)
-call('/contracts/cid-042/v1', 'POST', envelope(advisor, 'SearchDocuments', search), advisor, status=503)
+call(advisor_profile_path, session=advisor, status=503)
 compose('start', 'consent')
 ready()
 assert evaluate(advisor)['outcome'] == 'Allow'
+assert call(advisor_profile_path, session=advisor)['revision'] == promoted['profile']['revision']
 version = revision()
 admin('customer-relationships/' + assignment['id'], 'DELETE', {'expectedPolicyVersion': version})
 admin('customer-relationships/' + assignment['id'], 'DELETE', {'expectedPolicyVersion': version}, status=409)
@@ -497,8 +537,12 @@ assert evaluate(advisor)['reasonCode'] == 'CustomerRelationshipRequired'
 assignment = admin('customer-relationships', 'POST', {'expectedPolicyVersion': revision(), 'actorId': 'A300', 'customerId': 'reference-customer'})
 member('A300', None)
 assert not admin('customer-relationships')['items']
-member('A300', role)
-assert evaluate(login('A300'))['reasonCode'] == 'CustomerRelationshipRequired'
+member('A300', advisor_role)
+advisor = login('A300')
+assert evaluate(advisor)['reasonCode'] == 'CapabilityNotGranted'
+# Re-approve the exact bounded request for the subsequent real browser assignment.
+advisor = approve_advisor(advisor, '3' * 32, '4' * 32)
+assert evaluate(advisor)['reasonCode'] == 'CustomerRelationshipRequired'
 compose('start', 'delivery-t001')
 # Recreate the shared network namespace together, retaining named data volumes.
 compose('down')
@@ -508,11 +552,11 @@ assert call('/uat-api/v1/setup', session=other_admin)['receiptReference'] == com
 assert consent_version(customer) >= 7
 assert sql('uat_consent_t001', 'SELECT (SELECT count(*) FROM consent.audit)=(SELECT count(*) FROM consent.outbox);') == 't'
 assert sql('uat_consent_t001', "SELECT NOT has_table_privilege('uat_consent_t001_runtime','consent.audit','UPDATE,DELETE,TRUNCATE') AND NOT has_column_privilege('uat_consent_t001_runtime','consent.grants','expires_at','UPDATE');") == 't'
-assert sql('uat_customer_identity_t001', "SELECT NOT has_table_privilege('uat_customer_identity_t001_runtime','customer_identity.customers','INSERT,UPDATE,DELETE,TRUNCATE');") == 't'
+assert sql('uat_customer_identity_t001', "SELECT has_table_privilege('uat_customer_identity_t001_runtime','customer_identity.customers','INSERT') AND NOT has_table_privilege('uat_customer_identity_t001_runtime','customer_identity.customers','UPDATE,DELETE,TRUNCATE');") == 't'
 assert sql('uat_application_case_t001', "SELECT has_table_privilege('uat_application_case_t001_runtime','application_case.assistance_case_events','INSERT') AND NOT has_table_privilege('uat_application_case_t001_runtime','application_case.assistance_case_events','UPDATE,DELETE,TRUNCATE') AND NOT has_column_privilege('uat_application_case_t001_runtime','application_case.assistance_cases','customer_id','UPDATE');") == 't'
 
 summary = {'checks': checks, 'scope': 'LOCAL/UAT onboarding', 'productionAccepted': False,
-           'validated': ['owner-confirmed Default Access Pack 2.5 and setup review/replay', 'server-resolved customer product entry', 'idempotent customer document intake', 'customer-scoped document library, exact version history and source details', 'authorized durable document processing and extracted-information review', 'explicit reviewed Income/Expense promotion to Financial Profile with source history and canonical Financial Audit delivery', 'Financial Passport exact fact/source-history drill-down and exact authorized source-document projection', 'customer-bound basic Financial Summary and exact export from authoritative Financial Profile facts', 'customer-authorized lexical search across current Documents and trusted Financial information', 'recoverable Customer document-processing activity, completed result drill-down and resumable reviewed Financial promotion from durable Job Management', 'canonical Job Audit delivery',
+           'validated': ['owner-confirmed Default Access Pack 2.12 and setup review/replay', 'server-resolved customer product entry', 'idempotent customer document intake', 'customer-scoped document library, exact version history and source details', 'authorized durable document processing and extracted-information review', 'explicit reviewed Income/Expense promotion to Financial Profile with source history and canonical Financial Audit delivery', 'Financial Passport exact fact/source-history drill-down and exact authorized source-document projection', 'customer-bound basic Financial Summary and exact export from authoritative Financial Profile facts', 'customer-authorized lexical search across current Documents and trusted Financial information', 'recoverable Customer document-processing activity, completed result drill-down and resumable reviewed Financial promotion from durable Job Management', 'canonical Job Audit delivery',
                          'verified customer self-access', 'advisor relationship and Consent', 'document/report owner tampering',
                          'Consent atomic rollback', 'Consent expiry and revocation', 'owner version invalidation', 'owner outage', 'role-change cleanup', 'durable receipts and owner audit',
                          'durable Customer to DSA assistance case and restart recovery'],

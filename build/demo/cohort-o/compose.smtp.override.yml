@@ -32,7 +32,18 @@ services:
     restart: unless-stopped
     network_mode: service:workspace
     entrypoint: [dotnet]
-    command: [/fixture/CohortNSmtpFixture.dll, --port, '2525', --certificate, /run/cohort-o/smtp-server.pfx, --authentication, /run/cohort-o/smtp-auth.json, --mailbox, /mailbox]
+    command:
+      [
+        /fixture/CohortNSmtpFixture.dll,
+        --port,
+        '2525',
+        --certificate,
+        /run/cohort-o/smtp-server.pfx,
+        --authentication,
+        /run/cohort-o/smtp-auth.json,
+        --mailbox,
+        /mailbox,
+      ]
     volumes:
       - type: bind
         source: '${COHORT_O_SMTP_BINARY_ROOT}'
@@ -65,7 +76,14 @@ services:
       default:
         aliases: [cohort-o-provider]
     entrypoint: [dotnet]
-    command: [/fixture/CohortOProviderFixture.dll, '8443', /run/cohort-o/provider-server.pfx, /run/cohort-o/provider-auth.json, /receipts/provider-calls.ndjson]
+    command:
+      [
+        /fixture/CohortOProviderFixture.dll,
+        '8443',
+        /run/cohort-o/provider-server.pfx,
+        /run/cohort-o/provider-auth.json,
+        /receipts/provider-calls.ndjson,
+      ]
     volumes:
       - type: bind
         source: '${COHORT_O_PROVIDER_BINARY_ROOT}'
