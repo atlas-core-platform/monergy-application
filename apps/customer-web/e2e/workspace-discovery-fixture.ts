@@ -21,6 +21,7 @@ type Workspace = keyof typeof contexts;
 export async function fixtureWorkspaceDiscovery(
   page: Page,
   allowed: readonly Workspace[] | (() => readonly Workspace[]),
+  options: { setupProvidedByJourney?: boolean } = {},
 ) {
   await page.route('**/entry-api/local/v1/context', (route) =>
     route.fulfill({ json: { kind: 'tenant', tenantId: 'T001', displayName: 'Test organization' } }),
@@ -43,7 +44,9 @@ export async function fixtureWorkspaceDiscovery(
       await route.fulfill({ status: 403, json: { error: 'ACCESS_DENIED' } });
     });
   }
-  await page.route('**/uat-api/v1/setup', (route) =>
-    route.fulfill({ json: { enabled: false, tenantId: 'T001', customerRelationships: false } }),
-  );
+  if (!options.setupProvidedByJourney) {
+    await page.route('**/uat-api/v1/setup', (route) =>
+      route.fulfill({ json: { enabled: false, tenantId: 'T001', customerRelationships: false } }),
+    );
+  }
 }
