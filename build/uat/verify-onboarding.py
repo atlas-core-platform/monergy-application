@@ -18,7 +18,12 @@ profile = json.loads((folder / 'profile.json').read_text())
 assert profile.get('onboarding') is True
 assert os.environ.get('MONERGY_UAT_DISPOSABLE') == profile['instanceId'], 'Explicit disposable instance authorization required'
 base = 'http://127.0.0.1:' + str(profile['port'])
-compose_command = ['docker', 'compose', '--env-file', str(folder / 'compose.env'), '-f', str(root / 'build/uat/compose.yml'), '--project-name', 'monergy-uat-' + profile['instanceId'][:8]]
+# Match the PowerShell launcher: both profile-specific services share workspace's
+# network namespace and must be included in a full down/up restart.
+compose_command = ['docker', 'compose', '--env-file', str(folder / 'compose.env'),
+                   '-f', str(root / 'build/uat/compose.yml'), '--project-name',
+                   'monergy-uat-' + profile['instanceId'][:8],
+                   '--profile', 'document-security', '--profile', 'onboarding']
 checks = 0
 
 

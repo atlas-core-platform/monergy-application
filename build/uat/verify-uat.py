@@ -15,6 +15,11 @@ folder = root / '.artifacts/uat/ci'
 profile = json.loads((folder / 'profile.json').read_text())
 assert os.environ.get('MONERGY_UAT_DISPOSABLE') == profile['instanceId'], 'Explicit disposable instance authorization required'
 base = 'http://127.0.0.1:' + str(profile['port'])
+compose_command = ['docker', 'compose', '--env-file', str(folder / 'compose.env'),
+                   '-f', str(root / 'build/uat/compose.yml'), '--project-name',
+                   'monergy-uat-' + profile['instanceId'][:8]]
+if profile.get('onboarding') is True:
+    compose_command += ['--profile', 'document-security', '--profile', 'onboarding']
 checks = 0
 
 def call(path, method='GET', body=None, session=None, platform_session=None, headers=None, status=200, entry=None):
@@ -52,8 +57,7 @@ def revision():
     return admin('context')['policyVersion']
 
 def compose(*args):
-    subprocess.run(['docker','compose','--env-file',str(folder/'compose.env'),'-f',str(root/'build/uat/compose.yml'),
-                    '--project-name','monergy-uat-'+profile['instanceId'][:8],*args], check=True, timeout=180, stdout=subprocess.DEVNULL)
+    subprocess.run(compose_command + list(args), check=True, timeout=180, stdout=subprocess.DEVNULL)
 
 def ready():
     for _ in range(90):
@@ -214,8 +218,7 @@ assert login(actor='A100')['actorId'] == 'A100'
 # Keep the disposable administrator and original customer available for subsequent journeys.
 # All selected local compositions reject Production before binding their service ports.
 for service in services:
-    result=subprocess.run(['docker','compose','--env-file',str(folder/'compose.env'),'-f',str(root/'build/uat/compose.yml'),
-        '--project-name','monergy-uat-'+profile['instanceId'][:8],'run','--rm','--no-deps',
+    result=subprocess.run(compose_command + ['run','--rm','--no-deps',
         '-e','ASPNETCORE_ENVIRONMENT=Production','-e','DOTNET_ENVIRONMENT=Production',
         '-e','Monergy__TenantBoundary__Enabled=true',service['id']],
         capture_output=True,timeout=30)
