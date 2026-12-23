@@ -36,7 +36,7 @@ function Assert-Version {
 
 Assert-Version '.NET SDK' (& $dotnet --version) '10.0.401'
 Assert-Version 'Node.js' (& $node --version) '24.21.0'
-Assert-Version 'pnpm' (& $pnpm --version) '12.4.1'
+Assert-Version 'pnpm' (& $pnpm --version) '12.10.0'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
 $d09ForwardArguments = @{}

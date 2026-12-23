@@ -28,7 +28,7 @@ and CI / EPHEMERAL execution.
 - Required architecture publication: `193667fc7ad4d7f919f213f9a96260afa0f09fb9`
 - Backend: .NET SDK 10.0.401, .NET runtime 10.0.12, C# 14, ASP.NET Core and
   Worker Service according to accepted service responsibilities
-- Frontend: Node.js 24.21.0, pnpm 12.4.1, TypeScript 6.0.3, React 19.3.0,
+- Frontend: Node.js 24.21.0, pnpm 12.10.0, TypeScript 6.0.3, React 19.3.0,
   Vite 8.3.0, Ant Design 6.6.3 and Tailwind CSS 4.3.3
 - Hosted repository: private GitHub repository at
   `https://github.com/atlas-core-platform/monergy-application`

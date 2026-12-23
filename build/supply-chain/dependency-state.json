@@ -3,7 +3,7 @@
   "state": "PINNED_AND_LOCKED_TOOLCHAIN_DEPENDENCIES",
   "nugetCentralPackageManagement": true,
   "nugetLockedRestore": true,
-  "pnpmPackageManager": "12.4.1",
+  "pnpmPackageManager": "12.10.0",
   "pnpmFrozenLockfile": true,
   "sbomFormat": "CYCLONEDX_JSON",
   "nativeAdvisoryScans": ["dotnet package list --vulnerable", "pnpm audit"],

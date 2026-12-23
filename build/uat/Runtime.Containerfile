@@ -1,7 +1,7 @@
 FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS frontend
 WORKDIR /source
 COPY . .
-RUN npm install --global pnpm@12.4.1 && pnpm install --frozen-lockfile
+RUN npm install --global pnpm@12.10.0 && pnpm install --frozen-lockfile
 RUN node build/uat/restore-source.mjs build/uat/dependencies /access-management
 ENV VITE_MONERGY_LOCAL_UAT=true
 ARG VITE_MONERGY_ASSISTANT_ENABLED=false

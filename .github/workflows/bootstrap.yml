@@ -108,7 +108,7 @@ jobs:
         shell: bash
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           pnpm --version
 
       - name: Install pinned security tools
@@ -237,7 +237,7 @@ jobs:
         shell: pwsh
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           ./build/Invoke-Toolchain.ps1 -Task Restore
           ./build/Invoke-Toolchain.ps1 -Task Build
       - name: Install Chromium
@@ -265,7 +265,7 @@ jobs:
         shell: pwsh
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           ./build/Invoke-Toolchain.ps1 -Task Restore
       - name: Verify PostgreSQL and S3-compatible persistence
         shell: pwsh
@@ -289,7 +289,7 @@ jobs:
         shell: pwsh
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           ./build/Invoke-Toolchain.ps1 -Task Restore
       - name: Verify durable Job Management and Audit propagation
         shell: pwsh
@@ -316,7 +316,7 @@ jobs:
         shell: bash
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
       - name: Prepare the clean pinned D11 profile
         shell: pwsh
         run: |
@@ -529,7 +529,7 @@ jobs:
       - name: Install pinned browser toolchain
         run: |
           corepack enable
-          corepack install --global pnpm@12.4.1
+          corepack install --global pnpm@12.10.0
           pnpm install --frozen-lockfile
           pnpm exec playwright install chromium
       - name: Verify real administration browser journeys

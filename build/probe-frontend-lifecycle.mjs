@@ -7,8 +7,8 @@ import { stripVTControlCharacters } from 'node:util';
 if (process.platform !== 'linux' || process.version !== 'v24.21.0') {
   throw new Error('The governed probe requires Linux and pinned Node 24.21.0.');
 }
-if (execFileSync('pnpm', ['--version'], { encoding: 'utf8' }).trim() !== '12.4.1') {
-  throw new Error('Pinned pnpm 12.4.1 is required.');
+if (execFileSync('pnpm', ['--version'], { encoding: 'utf8' }).trim() !== '12.10.0') {
+  throw new Error('Pinned pnpm 12.10.0 is required.');
 }
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();

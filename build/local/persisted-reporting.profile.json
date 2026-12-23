@@ -47,7 +47,7 @@
     "Windows PowerShell 7+",
     ".NET SDK 10.0.401",
     "Node.js 24.21.0",
-    "pnpm 12.4.1",
+    "pnpm 12.10.0",
     "Docker Compose"
   ]
 }

@@ -133,7 +133,7 @@ function Add-Check {
 
 $versions = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'build/toolchain/versions.json') -Raw | ConvertFrom-Json
 $expectedVersions = [ordered]@{
-    dotnetSdk = '10.0.401'; dotnetRuntime = '10.0.16'; csharp = '14.0'; node = '24.21.0'; pnpm = '12.4.1'
+    dotnetSdk = '10.0.401'; dotnetRuntime = '10.0.16'; csharp = '14.0'; node = '24.21.0'; pnpm = '12.10.0'
     react = '19.3.0'; vite = '8.3.7'; antDesign = '6.6.3'; tailwindCss = '4.3.3'
     syft = '1.51.1'; grype = '0.118.0'; gitleaks = '8.30.1'
 }
@@ -149,7 +149,7 @@ Add-Check 'NuGet central and locked restore' ($buildProps.Project.PropertyGroup.
 $rootPackage = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'package.json') -Raw | ConvertFrom-Json
 $customerPackage = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'apps/customer-web/package.json') -Raw | ConvertFrom-Json
 $uiPackage = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'shared/platform/frontend-ui/package.json') -Raw | ConvertFrom-Json
-Add-Check 'Node and pnpm pins' ($rootPackage.engines.node -ceq '24.21.0' -and $rootPackage.packageManager -ceq 'pnpm@12.4.1' -and $rootPackage.engines.pnpm -ceq '12.4.1') 'Node 24.21.0 and pnpm 12.4.1'
+Add-Check 'Node and pnpm pins' ($rootPackage.engines.node -ceq '24.21.0' -and $rootPackage.packageManager -ceq 'pnpm@12.10.0' -and $rootPackage.engines.pnpm -ceq '12.10.0') 'Node 24.21.0 and pnpm 12.10.0'
 Add-Check 'Exact npm dependency pins' ((Test-ExactDependencyPins $rootPackage) -and (Test-ExactDependencyPins $customerPackage) -and (Test-ExactDependencyPins $uiPackage)) 'No caret, tilde, range, latest, or wildcard external dependency'
 Add-Check 'Committed pnpm lock' (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'pnpm-lock.yaml')) 'pnpm-lock.yaml exists'
 
