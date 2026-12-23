@@ -92,8 +92,17 @@ test('every Access direct route and operations stays public before credentials a
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
-  // /operations is now a separate Platform Administrator entry, not a tenant-key entry.
-  await page.goto('/operations');
+  // The real UAT Gateway denies platform routes on tenant hosts. The Vite
+  // preview does not implement that host boundary, so check denial in UAT only.
+  const tenantUrl = new URL(page.url());
+  if (tenantUrl.hostname.endsWith('.localhost')) {
+    const denied = await page.goto('/operations');
+    expect(denied?.status()).toBe(404);
+    await publicOnly(page);
+  }
+  const platformUrl = new URL('/operations', tenantUrl);
+  platformUrl.hostname = 'platform.localhost';
+  await page.goto(platformUrl.toString());
   await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Local access key')).toHaveCount(0);
