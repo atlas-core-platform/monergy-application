@@ -261,9 +261,16 @@ assert [(fact['factType'], fact['label']) for fact in processing_result['facts']
     ('INCOME', 'Employment income'), ('EXPENSE', 'Housing')]
 assert all(fact['documentVersionId'] == product_receipt['documentVersionId']
            for fact in processing_result['facts'])
-assert all('customerId' not in fact and 'evidenceId' not in fact
-           and 'extractionVersion' not in fact and 'validationVersion' not in fact
-           for fact in processing_result['facts'])
+# Later OCR increments use extractionVersion to identify recovered document types.
+# Require the exact bounded projection of the customer's original completed facts;
+# no customer/Evidence identifiers, validation version or security internals are exposed.
+recovered_fact_fields = {
+    'sourceFactId', 'factType', 'label', 'candidateValue', 'currency', 'effectiveDate',
+    'sourceLocation', 'confidence', 'documentVersionId', 'extractionVersion',
+}
+assert all(fact['extractionVersion'] for fact in processing['facts'])
+assert processing_result['facts'] == [
+    {field: fact[field] for field in recovered_fact_fields} for fact in processing['facts']]
 assert 'failureCode' not in processing_result and 'retryable' not in processing_result
 
 # T1-18 resumes Financial review from the durable completed processing result.
