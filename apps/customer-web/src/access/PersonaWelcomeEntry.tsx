@@ -68,6 +68,7 @@ function readInvitation(): Invitation | null {
 export function PersonaWelcomeEntry() {
   const [invitation, setInvitation] = useState(readInvitation);
   const [destination, setDestination] = useState<Invitation['returnPath'] | null>(null);
+  const [completedRecovery, setCompletedRecovery] = useState(false);
   const [signInContext, setSignInContext] = useState<{ email?: string } | null>(null);
   const [entry, setEntry] = useState<{ tenantId: string; displayName: string } | null>(null);
   const [entryChecked, setEntryChecked] = useState(false);
@@ -82,6 +83,7 @@ export function PersonaWelcomeEntry() {
       window.history.replaceState(null, '', '/welcome');
       setMessage('');
       setDestination(null);
+      setCompletedRecovery(false);
       setSignInContext(null);
       setInvitation(next);
     };
@@ -164,16 +166,17 @@ export function PersonaWelcomeEntry() {
         setMessage(
           response.status === 401
             ? 'This welcome link is invalid, expired, or has already been used. Ask your administrator for a new link.'
-            : 'Account activation is temporarily unavailable. Try again or ask your administrator for help.',
+            : 'Credential confirmation is temporarily unavailable. Try again or ask your administrator for help.',
         );
         return;
       }
       setDestination(invitation.returnPath);
+      setCompletedRecovery(invitation.mode === 'recovery');
       setSignInContext({ email: invitation.email });
       setInvitation(null);
     } catch {
       setMessage(
-        'Account activation is temporarily unavailable. Try again or ask your administrator for help.',
+        'Credential confirmation is temporarily unavailable. Try again or ask your administrator for help.',
       );
     } finally {
       setPending(false);
@@ -204,7 +207,15 @@ export function PersonaWelcomeEntry() {
         {message && <Alert showIcon type="error" title={message} />}
         {destination ? (
           <>
-            <Alert showIcon type="success" title="Your account is ready. Continue to sign in." />
+            <Alert
+              showIcon
+              type="success"
+              title={
+                completedRecovery
+                  ? 'Your password has been reset and previous sessions have ended. Sign in again.'
+                  : 'Your account is ready. Continue to sign in.'
+              }
+            />
             <Button
               type="primary"
               href={

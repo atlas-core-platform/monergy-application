@@ -396,6 +396,20 @@ export class AccessApi {
       },
     });
   }
+  requestPersonaRecovery(
+    email: string,
+    signal?: AbortSignal,
+  ): Promise<{ challengeId: string; expiresAt: string }> {
+    return this.guarded('/identity-api/local/v1/persona-credentials/recovery/request', {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Monergy-Tenant': this.session.tenantId,
+      },
+      body: JSON.stringify({ tenantId: this.session.tenantId, email }),
+    });
+  }
   cancelPersonaInvitation<T>(actorId: string, signal?: AbortSignal): Promise<T> {
     if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(actorId))
       return Promise.reject(new AccessApiError(400, 'INVALID_ACTOR_ID'));

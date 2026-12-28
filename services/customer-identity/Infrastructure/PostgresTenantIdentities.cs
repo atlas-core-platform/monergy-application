@@ -8,6 +8,29 @@ namespace Monergy.Services.CustomerIdentity.Infrastructure;
 // transaction covers identity creation and its durable receipt, never AM SQL.
 public sealed class PostgresTenantIdentities(PostgresTenantSessions connections) : IConsentRecipientDirectory
 {
+    public async Task<AdministratorCredentialProjection?> CredentialStatusAsync(
+        string tenant, string actorId, CancellationToken ct)
+    {
+        TenantAccessProtocol.Identifier(tenant, 64);
+        TenantAccessProtocol.Identifier(actorId, 128);
+        await using var connection = await connections.OpenAsync(tenant, ct).ConfigureAwait(false);
+        return await connection.QuerySingleOrDefaultAsync<AdministratorCredentialProjection>(new CommandDefinition("""
+            SELECT p.actor_id AS ActorId,
+              CASE WHEN pc.actor_id IS NOT NULL THEN 'Completed'
+                   WHEN EXISTS (SELECT 1 FROM customer_identity.persona_invitation_events e
+                     WHERE e.invitation_hash=c.challenge_hash AND e.action='CANCELLED') THEN 'Cancelled'
+                   WHEN c.delivered AND NOT c.consumed AND c.expires_at>clock_timestamp() THEN 'Pending'
+                   WHEN c.expires_at<=clock_timestamp() THEN 'Expired'
+                   ELSE 'Not sent' END AS State,
+              c.expires_at AS ExpiresAt,pc.activated_at AS ActivatedAt
+            FROM customer_identity.tenant_principals p
+            LEFT JOIN customer_identity.persona_credentials pc ON pc.actor_id=p.actor_id
+            LEFT JOIN customer_identity.registration_challenges c
+              ON c.email=p.normalized_email AND c.purpose='persona-activation'
+            WHERE p.actor_id=@ActorId;
+            """, new { ActorId = actorId }, cancellationToken: ct)).ConfigureAwait(false);
+    }
+
     public async Task<(string TenantId, string ActorId, string NormalizedEmail)?> FindAsync(
         string tenant, string actorId, CancellationToken ct)
     {
@@ -106,4 +129,12 @@ public sealed class PostgresTenantIdentities(PostgresTenantSessions connections)
         public string ActorId { get; set; } = "";
         public string IdempotencyKey { get; set; } = "";
     }
+}
+
+public sealed class AdministratorCredentialProjection
+{
+    public string ActorId { get; set; } = "";
+    public string State { get; set; } = "";
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime? ActivatedAt { get; set; }
 }

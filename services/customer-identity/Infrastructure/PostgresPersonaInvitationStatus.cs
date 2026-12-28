@@ -8,7 +8,7 @@ namespace Monergy.Services.CustomerIdentity.Infrastructure;
 // immutable terminal event before status is returned. This does not grant
 // membership, issue credentials, or expose invitation bearer hashes.
 public sealed record PersonaInvitationStatus(string ActorId, string Email, string State,
-    DateTimeOffset? IssuedAt, DateTimeOffset? ConsumedAt);
+    DateTimeOffset? IssuedAt, DateTimeOffset? ConsumedAt, DateTimeOffset? ExpiresAt);
 public sealed record PersonaInvitationCancelResult(string ActorId, string State);
 public sealed record PersonaInvitationStatusPage(string TenantId,
     IReadOnlyList<PersonaInvitationStatus> Items, string? NextCursor);
@@ -47,6 +47,7 @@ public sealed class PostgresPersonaInvitationStatus(PostgresTenantSessions conne
             SELECT l.actor_id AS ActorId,l.normalized_email AS Email,
               issued.occurred_at AS IssuedAt,
               consumed.occurred_at AS ConsumedAt,
+              l.expires_at AS ExpiresAt,
               CASE WHEN consumed.event_id IS NOT NULL THEN 'Completed'
                    WHEN cancelled.event_id IS NOT NULL THEN 'Cancelled'
                    WHEN expired.event_id IS NOT NULL THEN 'Expired'
@@ -68,7 +69,7 @@ public sealed class PostgresPersonaInvitationStatus(PostgresTenantSessions conne
             """, new { After = after }, tx, cancellationToken: ct)).ConfigureAwait(false)).ToArray();
         // Actor ID is used as a stable page cursor; the owner limits disclosure.
         var items = rows.Take(50).Select(r =>
-            new PersonaInvitationStatus(r.ActorId, r.Email, r.State, r.IssuedAt, r.ConsumedAt)).ToArray();
+            new PersonaInvitationStatus(r.ActorId, r.Email, r.State, r.IssuedAt, r.ConsumedAt, r.ExpiresAt)).ToArray();
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return new(tenant, items, rows.Length > 50 ? rows[49].ActorId : null);
     }
@@ -173,5 +174,6 @@ public sealed class PostgresPersonaInvitationStatus(PostgresTenantSessions conne
         public string State { get; set; } = "";
         public DateTimeOffset? IssuedAt { get; set; }
         public DateTimeOffset? ConsumedAt { get; set; }
+        public DateTimeOffset? ExpiresAt { get; set; }
     }
 }

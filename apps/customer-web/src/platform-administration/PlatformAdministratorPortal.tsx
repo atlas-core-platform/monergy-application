@@ -14,7 +14,7 @@ import {
   Timeline,
   Typography,
 } from 'antd';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { FoundationProvider, WorkspaceShell } from '@monergy/ui-foundation';
 import '../access/access.css';
 import { prepareAdministratorWelcomeUrl } from './administratorWelcome';
@@ -108,6 +108,8 @@ interface Organization {
   readiness: string;
   attention?: string;
   completedSteps: number[];
+  credentialStatus?: 'Completed' | 'Pending' | 'Expired' | 'Cancelled' | 'Not sent' | 'Unavailable';
+  credentialExpiresAt?: string | null;
 }
 interface Organizations {
   items: Organization[];
@@ -192,11 +194,25 @@ export default function PlatformAdministratorPortal() {
   const [diagnosticForm] = Form.useForm<{ reason: string; durationMinutes: number }>();
   const [createOrganization, setCreateOrganization] = useState(false);
   const [error, setError] = useState('');
+  const [credentialNotice, setCredentialNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [credentialLink, setCredentialLink] = useState<{
+    ticket: string;
+    mode: 'activation' | 'recovery';
+  } | null>(() => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const ticket =
+      fragment.get('ticket') ?? new URLSearchParams(window.location.search).get('ticket');
+    return ticket
+      ? { ticket, mode: fragment.get('mode') === 'recovery' ? 'recovery' : 'activation' }
+      : null;
+  });
   const [selected, setSelected] = useState<Service | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<IntegrationProvider | null>(null);
   const [form] = Form.useForm<{ email: string; password: string }>();
   const [activationForm] = Form.useForm<{ password: string; confirm: string }>();
+  const [recoveryForm] = Form.useForm<{ email: string; testerAuthorization: string }>();
   const [integrationForm] = Form.useForm<{
     enabled: boolean;
     scope: 'Platform' | 'Organization';
@@ -221,6 +237,13 @@ export default function PlatformAdministratorPortal() {
     initialAdministratorEmail: string;
     placement: 'Shared';
   }>();
+  useLayoutEffect(() => {
+    if (
+      new URLSearchParams(window.location.hash.slice(1)).has('ticket') ||
+      new URLSearchParams(window.location.search).has('ticket')
+    )
+      window.history.replaceState(null, '', '/platform');
+  }, []);
   const endAssistantSession = useCallback(() => {
     setSession(null);
     setContext(null);
@@ -255,7 +278,29 @@ export default function PlatformAdministratorPortal() {
     setGates(readiness.gates);
     setReceipts(history.items);
     setIntegrations(providerConfiguration);
-    setOrganizations(organizationDirectory.items);
+    const credentialStates = await Promise.all(
+      organizationDirectory.items.map(async (organization) => {
+        try {
+          const status = await request<{
+            state: Organization['credentialStatus'];
+            expiresAt: string | null;
+          }>(
+            '/platform-api/local/v1/organizations/' +
+              encodeURIComponent(organization.organizationCode) +
+              '/administrator-credential-status',
+            current.session,
+          );
+          return {
+            ...organization,
+            credentialStatus: status.state,
+            credentialExpiresAt: status.expiresAt,
+          };
+        } catch {
+          return { ...organization, credentialStatus: 'Unavailable' as const };
+        }
+      }),
+    );
+    setOrganizations(credentialStates);
   }, []);
 
   useEffect(() => {
@@ -294,6 +339,7 @@ export default function PlatformAdministratorPortal() {
   const signIn = async ({ email, password }: { email: string; password: string }) => {
     setBusy(true);
     setError('');
+    setCredentialNotice('');
     form.setFieldValue('password', '');
     try {
       const established = await request<PlatformSession>(
@@ -314,20 +360,78 @@ export default function PlatformAdministratorPortal() {
   };
 
   const activate = async ({ password }: { password: string; confirm: string }) => {
-    const ticket = new URLSearchParams(window.location.search).get('ticket');
-    if (!ticket) return;
+    if (!credentialLink) return;
+    const { ticket } = credentialLink;
+    const recovery = credentialLink.mode === 'recovery';
     setBusy(true);
     setError('');
+    setCredentialNotice('');
     try {
-      await request('/platform-api/local/v1/credentials/activation/confirm', undefined, {
-        method: 'POST',
-        body: JSON.stringify({ ticket, password }),
-      });
-      window.history.replaceState(null, '', '/');
+      await request(
+        recovery
+          ? '/platform-api/local/v1/credentials/recovery/confirm'
+          : '/platform-api/local/v1/credentials/activation/confirm',
+        undefined,
+        {
+          method: 'POST',
+          body: JSON.stringify({ ticket, password }),
+        },
+      );
+      window.history.replaceState(null, '', '/platform');
       activationForm.resetFields();
-      setError('Password created. Sign in to open Monergy Administration.');
+      setShowRecovery(false);
+      setCredentialLink(null);
+      setCredentialNotice(
+        recovery
+          ? 'Password reset. Previous sessions ended. Sign in with your new password.'
+          : 'Password created. Sign in to open Monergy Administration.',
+      );
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Account activation failed.');
+      setError(
+        recovery
+          ? 'Password reset could not be confirmed. The link may be invalid, expired or used; check the password policy or request a new link.'
+          : failure instanceof Error
+            ? failure.message
+            : 'Account activation failed.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requestRecovery = async ({
+    email,
+    testerAuthorization,
+  }: {
+    email: string;
+    testerAuthorization: string;
+  }) => {
+    setBusy(true);
+    setError('');
+    setCredentialNotice('');
+    try {
+      const issued = await request<{ welcomePath: string; expiresAt: string }>(
+        '/platform-api/local/v1/credentials/tester/recovery-link',
+        undefined,
+        {
+          method: 'POST',
+          headers: { 'X-Monergy-Platform-Tester': testerAuthorization },
+          body: JSON.stringify({ email: email.trim() }),
+        },
+      );
+      if (
+        !/^\/platform#mode=recovery&ticket=[0-9a-f]{64}$/.test(issued.welcomePath) ||
+        Date.parse(issued.expiresAt) <= Date.now()
+      )
+        throw new Error('The recovery link could not be verified.');
+      recoveryForm.resetFields();
+      setCredentialLink({
+        ticket: issued.welcomePath.slice(issued.welcomePath.indexOf('ticket=') + 7),
+        mode: 'recovery',
+      });
+      setShowRecovery(false);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Protected recovery is unavailable.');
     } finally {
       setBusy(false);
     }
@@ -595,13 +699,18 @@ export default function PlatformAdministratorPortal() {
             <Card
               className="access-connect-card"
               title={
-                new URLSearchParams(window.location.search).has('ticket')
-                  ? 'Create your Platform Administrator password'
+                credentialLink
+                  ? credentialLink.mode === 'recovery'
+                    ? 'Reset your Platform Administrator password'
+                    : 'Create your Platform Administrator password'
                   : 'Open Monergy Administration'
               }
             >
               {error && <Alert type="error" showIcon title={error} className="access-notice" />}
-              {new URLSearchParams(window.location.search).has('ticket') ? (
+              {credentialNotice && (
+                <Alert type="success" showIcon title={credentialNotice} className="access-notice" />
+              )}
+              {credentialLink ? (
                 <Form
                   form={activationForm}
                   layout="vertical"
@@ -634,7 +743,47 @@ export default function PlatformAdministratorPortal() {
                     <Input.Password autoComplete="new-password" disabled={busy} />
                   </Form.Item>
                   <Button type="primary" block htmlType="submit" loading={busy}>
-                    Create password
+                    {credentialLink.mode === 'recovery' ? 'Reset password' : 'Create password'}
+                  </Button>
+                </Form>
+              ) : showRecovery ? (
+                <Form
+                  form={recoveryForm}
+                  layout="vertical"
+                  onFinish={(values) => {
+                    void requestRecovery(values);
+                  }}
+                >
+                  <p>
+                    Protected LOCAL/UAT recovery requires your operator authorization. The account
+                    email alone cannot reset a password.
+                  </p>
+                  <Form.Item
+                    name="email"
+                    label="Platform administrator email"
+                    rules={[{ required: true }, { type: 'email' }]}
+                  >
+                    <Input autoComplete="username" disabled={busy} />
+                  </Form.Item>
+                  <Form.Item
+                    name="testerAuthorization"
+                    label="Protected LOCAL tester authorization"
+                    rules={[{ required: true }]}
+                  >
+                    <Input.Password autoComplete="off" disabled={busy} />
+                  </Form.Item>
+                  <Button type="primary" block htmlType="submit" loading={busy}>
+                    Request protected recovery
+                  </Button>
+                  <Button
+                    type="link"
+                    onClick={() => {
+                      recoveryForm.resetFields();
+                      setShowRecovery(false);
+                      setError('');
+                    }}
+                  >
+                    Back to sign in
                   </Button>
                 </Form>
               ) : (
@@ -658,6 +807,15 @@ export default function PlatformAdministratorPortal() {
                   </Form.Item>
                   <Button type="primary" block htmlType="submit" loading={busy}>
                     Sign in
+                  </Button>
+                  <Button
+                    type="link"
+                    onClick={() => {
+                      setShowRecovery(true);
+                      setError('');
+                    }}
+                  >
+                    Forgot password?
                   </Button>
                 </Form>
               )}
@@ -802,6 +960,29 @@ export default function PlatformAdministratorPortal() {
                     ),
                   },
                   { title: 'Initial administrator', dataIndex: 'initialAdministrator' },
+                  {
+                    title: 'Administrator credential',
+                    render: (_, row) => (
+                      <Space orientation="vertical" size={0}>
+                        <Tag
+                          color={
+                            row.credentialStatus === 'Completed'
+                              ? 'success'
+                              : row.credentialStatus === 'Pending'
+                                ? 'processing'
+                                : 'default'
+                          }
+                        >
+                          {row.credentialStatus ?? 'Unavailable'}
+                        </Tag>
+                        {row.credentialExpiresAt && row.credentialStatus === 'Pending' && (
+                          <Typography.Text type="secondary">
+                            Expires {new Date(row.credentialExpiresAt).toLocaleString()}
+                          </Typography.Text>
+                        )}
+                      </Space>
+                    ),
+                  },
                   { title: 'Created', render: (_, row) => new Date(row.created).toLocaleString() },
                   {
                     title: 'Status',
@@ -834,7 +1015,10 @@ export default function PlatformAdministratorPortal() {
                   {
                     title: 'Action',
                     render: (_, row) =>
-                      row.status === 'ReadyForAdmin' ? (
+                      (row.status === 'ReadyForAdmin' || row.status === 'Active') &&
+                      ['Pending', 'Expired', 'Cancelled', 'Not sent'].includes(
+                        row.credentialStatus ?? '',
+                      ) ? (
                         <Button
                           size="small"
                           type="primary"
@@ -843,7 +1027,19 @@ export default function PlatformAdministratorPortal() {
                             void openAdministratorSetup(row);
                           }}
                         >
-                          Open administrator setup page
+                          {row.credentialStatus === 'Pending'
+                            ? 'Renew administrator invitation'
+                            : 'Open administrator setup page'}
+                        </Button>
+                      ) : row.status === 'Active' && row.credentialStatus === 'Completed' ? (
+                        <Button
+                          size="small"
+                          href={new URL(
+                            '/access?email=' + encodeURIComponent(row.initialAdministrator),
+                            row.tenantUrl,
+                          ).toString()}
+                        >
+                          Administrator recovery page
                         </Button>
                       ) : row.status === 'ProvisioningFailed' ? (
                         <Button

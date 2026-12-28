@@ -41,6 +41,72 @@ public sealed class PlatformOperationsTests
     }
 
     [Fact]
+    public async Task PlatformRecoveryRequiresTesterAuthorizationAndRevokesThePreviousCredentialVersion()
+    {
+        var path = TemporaryPath();
+        try
+        {
+            const string email = "a950.platform@example.test";
+            var tester = new string('t', 64);
+            using var store = new FilePlatformCredentialStore(path, email, tester, new FixedClock());
+            var activation = await store.IssueActivationAsync(email, tester, default);
+            await store.ActivateAsync(activation.Ticket, "Platform!Password123", default);
+            var before = await store.AuthenticateAsync(email, "Platform!Password123", default);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => store.IssueRecoveryAsync(email, "wrong", default));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => store.IssueRecoveryAsync("other@example.test", tester, default));
+            var first = await store.IssueRecoveryAsync(email, tester, default);
+            var latest = await store.IssueRecoveryAsync(email, tester, default);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => store.RecoverAsync(first.Ticket, "Changed!Password123", default));
+            await store.RecoverAsync(latest.Ticket, "Changed!Password123", default);
+            var replay = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                store.RecoverAsync(latest.Ticket, "Other!Password12345", default));
+            Assert.Equal("PLATFORM_RECOVERY_TICKET_INVALID", replay.Message);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                store.AuthenticateAsync(email, "Platform!Password123", default));
+            var after = await store.AuthenticateAsync(email, "Changed!Password123", default);
+            Assert.Equal(before.CredentialVersion + 1, after.CredentialVersion);
+            // The existing protected operator activation procedure remains usable
+            // for retained profiles after the distinct recovery flow is introduced.
+            var operatorTicket = await store.IssueActivationAsync(email, tester, default);
+            await store.ActivateAsync(operatorTicket.Ticket, "Operator!Password123", default);
+            Assert.Equal(after.CredentialVersion + 1,
+                (await store.AuthenticateAsync(email, "Operator!Password123", default)).CredentialVersion);
+            var persisted = await File.ReadAllTextAsync(path);
+            Assert.DoesNotContain(latest.Ticket, persisted, StringComparison.Ordinal);
+            Assert.DoesNotContain("Changed!Password123", persisted, StringComparison.Ordinal);
+            Assert.Single(await store.AuditAsync(default), item => item.EventType == "RecoveryConsumed");
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task PlatformRecoveryTicketExpiresAcrossStoreReopenWithoutChangingTheCredential()
+    {
+        var path = TemporaryPath();
+        try
+        {
+            const string email = "a950.platform@example.test";
+            var tester = new string('t', 64);
+            string ticket;
+            using (var store = new FilePlatformCredentialStore(path, email, tester, new FixedClock()))
+            {
+                var activation = await store.IssueActivationAsync(email, tester, default);
+                await store.ActivateAsync(activation.Ticket, "Platform!Password123", default);
+                ticket = (await store.IssueRecoveryAsync(email, tester, default)).Ticket;
+            }
+            using (var reopened = new FilePlatformCredentialStore(path, email, tester,
+                new FixedClock(DateTimeOffset.Parse("2026-11-16T12:21:00Z", global::System.Globalization.CultureInfo.InvariantCulture))))
+            {
+                var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    reopened.RecoverAsync(ticket, "Changed!Password123", default));
+                Assert.Equal("PLATFORM_RECOVERY_TICKET_INVALID", failure.Message);
+                Assert.Equal(1, (await reopened.AuthenticateAsync(email, "Platform!Password123", default)).CredentialVersion);
+            }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public async Task PlatformCredentialLocksAfterFiveFailuresAndDoesNotAcceptTheCorrectPasswordWhileLocked()
     {
         var path = TemporaryPath();
@@ -286,9 +352,9 @@ public sealed class PlatformOperationsTests
         }
     }
 
-    private sealed class FixedClock : TimeProvider
+    private sealed class FixedClock(DateTimeOffset? now = null) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() =>
+        public override DateTimeOffset GetUtcNow() => now ??
             DateTimeOffset.Parse("2026-11-16T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture);
     }
 }

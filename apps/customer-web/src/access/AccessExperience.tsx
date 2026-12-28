@@ -1,5 +1,17 @@
 import { WorkspaceIcon } from '@monergy/ui-foundation';
-import { Alert, Button, Empty, Input, Space, Table, Tag, Tooltip, Select } from 'antd';
+import {
+  Alert,
+  Button,
+  Empty,
+  Input,
+  Modal,
+  Popconfirm,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Select,
+} from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -217,6 +229,15 @@ function Administration({
   onExpired: (failure: unknown) => void;
 }) {
   const [roleNames, setRoleNames] = useState<Record<string, string>>({});
+  const [credentialStates, setCredentialStates] = useState<
+    Record<string, { state: string; expiresAt?: string | null }>
+  >({});
+  const [credentialDeliveryEnabled, setCredentialDeliveryEnabled] = useState<boolean | null>(null);
+  const [recoveryActor, setRecoveryActor] = useState<string | null>(null);
+  const [credentialHandoff, setCredentialHandoff] = useState<{
+    email: string;
+    purpose: 'activation' | 'recovery';
+  } | null>(null);
   const [resourceNames, setResourceNames] = useState<Record<string, string>>({});
   const [page, setPage] = useState<AccessPage | null>(null);
   const [query, setQuery] = useState('');
@@ -244,6 +265,7 @@ function Administration({
   // cannot repopulate the next tenant's view or replace a newer selected page.
   useEffect(() => {
     const controller = new AbortController();
+    const isCurrent = () => !controller.signal.aborted;
     void api
       .list(area, undefined, controller.signal)
       .then(async (result) => {
@@ -258,6 +280,43 @@ function Administration({
           );
           setPage(result);
           setError('');
+          if (area === 'members') {
+            try {
+              const states: Record<string, { state: string; expiresAt?: string | null }> = {};
+              let cursor: string | null = null;
+              let delivery = false;
+              for (let pageNumber = 0; pageNumber < 20; pageNumber++) {
+                const path =
+                  'local/v1/administration/persona-invitations' +
+                  (cursor ? '?after=' + encodeURIComponent(cursor) : '');
+                const statusPage: {
+                  items: { actorId: string; state: string; expiresAt?: string | null }[];
+                  nextCursor: string | null;
+                  deliveryEnabled: boolean;
+                } = await api.owner('identity', path, controller.signal);
+                delivery = statusPage.deliveryEnabled;
+                for (const item of statusPage.items)
+                  states[item.actorId] = { state: item.state, expiresAt: item.expiresAt };
+                cursor = statusPage.nextCursor;
+                if (
+                  !cursor ||
+                  result.items.every(
+                    (member) => !member.actorId || Object.hasOwn(states, member.actorId),
+                  )
+                )
+                  break;
+              }
+              if (isCurrent()) {
+                setCredentialStates(states);
+                setCredentialDeliveryEnabled(delivery);
+              }
+            } catch {
+              if (isCurrent()) {
+                setCredentialStates({});
+                setCredentialDeliveryEnabled(null);
+              }
+            }
+          }
         }
       })
       .catch((failure: unknown) => {
@@ -371,13 +430,23 @@ function Administration({
           </span>
           <span>
             <strong>
-              {record.normalizedEmail ??
-                record.label ??
-                (record.resourceId
-                  ? (resourceNames[record.resourceId] ?? 'Restricted business record')
-                  : record.id)}
+              {area === 'imports'
+                ? record.rowCount === 1
+                  ? 'Single-person onboarding'
+                  : `Batch onboarding · ${String(record.rowCount ?? 0)} people`
+                : (record.label ??
+                  record.normalizedEmail ??
+                  (record.resourceId
+                    ? (resourceNames[record.resourceId] ?? 'Restricted business record')
+                    : record.id))}
             </strong>
-            <small>{record.code ?? ''}</small>
+            <small>
+              {area === 'imports'
+                ? record.id
+                : record.normalizedEmail && record.label
+                  ? record.normalizedEmail
+                  : (record.code ?? '')}
+            </small>
           </span>
         </button>
       ),
@@ -400,6 +469,121 @@ function Administration({
               ) : (
                 <span className="access-secondary">None assigned</span>
               ),
+          },
+          {
+            title: 'Credential',
+            key: 'credential',
+            render: (_: unknown, record: AccessRecord) => {
+              const status = record.actorId ? credentialStates[record.actorId] : undefined;
+              return (
+                <Space orientation="vertical" size={0}>
+                  <Tag
+                    color={
+                      status?.state === 'Completed'
+                        ? 'success'
+                        : status?.state === 'Pending'
+                          ? 'processing'
+                          : 'default'
+                    }
+                  >
+                    {credentialDeliveryEnabled === null
+                      ? 'Unavailable'
+                      : (status?.state ?? 'Not sent')}
+                  </Tag>
+                  {status?.state === 'Pending' && status.expiresAt && (
+                    <small>Expires {new Date(status.expiresAt).toLocaleString()}</small>
+                  )}
+                </Space>
+              );
+            },
+          },
+          {
+            title: 'Credential action',
+            key: 'credentialAction',
+            render: (_: unknown, record: AccessRecord) => {
+              const status = record.actorId ? credentialStates[record.actorId] : undefined;
+              if (!record.normalizedEmail || !record.actorId || credentialDeliveryEnabled === null)
+                return 'Unavailable';
+              const { actorId, normalizedEmail } = record;
+              if (status?.state === 'Completed' && credentialDeliveryEnabled)
+                return (
+                  <Popconfirm
+                    title="Send password recovery code?"
+                    description="A verification code goes to this person’s configured email. Their membership and role do not change."
+                    onConfirm={() => {
+                      void (async () => {
+                        setRecoveryActor(actorId);
+                        try {
+                          await api.requestPersonaRecovery(normalizedEmail);
+                          setNotice(
+                            'If this account is eligible, a recovery code will be sent to the person.',
+                          );
+                        } catch (failure) {
+                          fail(failure);
+                        } finally {
+                          setRecoveryActor(null);
+                        }
+                      })();
+                    }}
+                  >
+                    <Button size="small" disabled={recoveryActor !== null}>
+                      Send recovery code
+                    </Button>
+                  </Popconfirm>
+                );
+              if (status?.state === 'Completed')
+                return (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setCredentialHandoff({ email: normalizedEmail, purpose: 'recovery' });
+                    }}
+                  >
+                    Recovery instructions
+                  </Button>
+                );
+              if (credentialDeliveryEnabled)
+                return (
+                  <Popconfirm
+                    title="Send credential invitation?"
+                    description="A verification code goes to this person’s configured email. Organization access is unchanged."
+                    onConfirm={() => {
+                      void (async () => {
+                        setRecoveryActor(actorId);
+                        try {
+                          const result = await api.sendPersonaInvitation<{ state: string }>(
+                            actorId,
+                          );
+                          if (result.state !== 'Accepted')
+                            throw new Error('INVITATION_NOT_CONFIRMED');
+                          setNotice(
+                            'Invitation delivery was requested. Refresh to review its current status.',
+                          );
+                          refresh();
+                        } catch (failure) {
+                          fail(failure);
+                        } finally {
+                          setRecoveryActor(null);
+                        }
+                      })();
+                    }}
+                  >
+                    <Button size="small" disabled={recoveryActor !== null}>
+                      Send invitation
+                    </Button>
+                  </Popconfirm>
+                );
+              return (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setCredentialHandoff({ email: normalizedEmail, purpose: 'activation' });
+                  }}
+                >
+                  Activation instructions
+                </Button>
+              );
+            },
           },
           {
             title: 'Administrator',
@@ -683,6 +867,40 @@ function Administration({
           }}
         />
       )}
+      <Modal
+        title={
+          credentialHandoff?.purpose === 'recovery' ? 'Password recovery' : 'Account activation'
+        }
+        open={credentialHandoff !== null}
+        onCancel={() => {
+          setCredentialHandoff(null);
+        }}
+        onOk={() => {
+          setCredentialHandoff(null);
+        }}
+        okText="Close"
+        cancelButtonProps={{ style: { display: 'none' } }}
+      >
+        <p>
+          Give this page address to the person. They must open it in their own browser, signed out
+          of any administrator account. They set their own password; you cannot do that for them.
+        </p>
+        {credentialHandoff && (
+          <Input
+            aria-label="Person's credential page address"
+            readOnly
+            value={
+              window.location.origin +
+              '/access?email=' +
+              encodeURIComponent(credentialHandoff.email)
+            }
+          />
+        )}
+        <p>
+          LOCAL/UAT activation or recovery requires protected tester authorization. In an
+          email-enabled environment, the person uses their verified email code.
+        </p>
+      </Modal>
       {importId !== undefined && (
         <ImportDrawer
           api={api}

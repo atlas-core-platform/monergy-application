@@ -129,6 +129,31 @@ internal static class PlatformAdministrationEndpoints
             catch (InvalidOperationException failure)
             { return Results.Json(new { error = failure.Message }, statusCode: failure.Message == "PLATFORM_PASSWORD_INVALID" ? 422 : 401); }
         });
+        app.MapPost("/platform-api/local/v1/credentials/tester/recovery-link", async (PlatformActivationRequest request,
+            HttpContext http, FilePlatformCredentialStore credentials) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            try
+            {
+                var issued = await credentials.IssueRecoveryAsync(request.Email,
+                    http.Request.Headers["X-Monergy-Platform-Tester"].ToString(), http.RequestAborted).ConfigureAwait(false);
+                return Results.Ok(new { welcomePath = "/platform#mode=recovery&ticket=" + Uri.EscapeDataString(issued.Ticket), issued.ExpiresAt });
+            }
+            catch (InvalidOperationException failure)
+            { return Results.Json(new { error = failure.Message }, statusCode: failure.Message == "PLATFORM_TESTER_AUTHORIZATION_REQUIRED" ? 403 : 404); }
+        });
+        app.MapPost("/platform-api/local/v1/credentials/recovery/confirm", async (PlatformActivationConfirmation request,
+            HttpContext http, FilePlatformCredentialStore credentials, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            try
+            {
+                await credentials.RecoverAsync(request.Ticket, request.Password, ct).ConfigureAwait(false);
+                return Results.NoContent();
+            }
+            catch (InvalidOperationException failure)
+            { return Results.Json(new { error = failure.Message }, statusCode: failure.Message == "PLATFORM_PASSWORD_INVALID" ? 422 : 401); }
+        });
         app.MapPost("/platform-api/local/v1/sessions", async (PlatformSessionRequest request, HttpContext http,
             PlatformAdministratorSessions sessions) =>
         {
@@ -238,6 +263,17 @@ internal static class PlatformAdministrationEndpoints
             await AuditInvitationAsync(tenant.TenantId, "A950", tenant.ConfigurationVersion,
                 lifecycleAudit, http.RequestAborted).ConfigureAwait(false);
             return Results.Ok(issued);
+        });
+        app.MapGet("/platform-api/local/v1/organizations/{organizationCode}/administrator-credential-status", async (
+            string organizationCode, HttpContext http, PlatformAdministratorSessions sessions,
+            ITenantRegistry registry, LocalAdministratorWelcomeIssuer welcome) =>
+        {
+            _ = await sessions.RequireAsync(http).ConfigureAwait(false);
+            http.Response.Headers.CacheControl = "no-store";
+            var tenant = await registry.GetAsync(organizationCode, http.RequestAborted).ConfigureAwait(false);
+            if (tenant is null) return Results.NotFound(new { error = "ORGANIZATION_NOT_FOUND" });
+            var status = await welcome.StatusAsync(tenant, http.RequestAborted).ConfigureAwait(false);
+            return Results.Ok(status);
         });
         app.MapPost("/platform-api/local/v1/organizations/{organizationCode}/resume", async (
             string organizationCode, HttpContext http, PlatformAdministratorSessions sessions,
@@ -534,6 +570,24 @@ internal sealed class LocalAdministratorWelcomeIssuer : IDisposable
             tenant.OrganizationName, identity.NormalizedEmail, publicOrigin, ct).ConfigureAwait(false);
     }
 
+    public async Task<AdministratorCredentialStatus> StatusAsync(TenantRegistryRecord tenant, CancellationToken ct)
+    {
+        var identity = await ResolveIdentityAsync(tenant.TenantId, tenant.InitialAdministratorEmail, ct)
+            .ConfigureAwait(false);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            new Uri(owner, "internal/v1/tenant-identities/" + Uri.EscapeDataString(identity.ActorId) + "/credential-status"));
+        request.Headers.Add("X-Monergy-Tenant", tenant.TenantId);
+        request.Headers.Add("X-Monergy-Owner-Token", identityOwnerToken);
+        using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            throw new TenantBoundaryException("ADMINISTRATOR_CREDENTIAL_STATUS_UNAVAILABLE", 503);
+        var status = await response.Content.ReadFromJsonAsync<AdministratorCredentialStatus>(cancellationToken: ct)
+            .ConfigureAwait(false) ?? throw new TenantBoundaryException("ADMINISTRATOR_CREDENTIAL_STATUS_INVALID", 503);
+        if (status.ActorId != identity.ActorId || status.State is not ("Completed" or "Pending" or "Expired" or "Cancelled" or "Not sent"))
+            throw new TenantBoundaryException("ADMINISTRATOR_CREDENTIAL_STATUS_INVALID", 503);
+        return status;
+    }
+
     public async Task<object> IssueAsync(string tenantId, string actorId, Uri publicOrigin, CancellationToken ct)
     {
         if (!TenantAccessClient.Identifier(tenantId, 64) || !TenantAccessClient.Identifier(actorId, 128))
@@ -607,4 +661,6 @@ internal sealed class LocalAdministratorWelcomeIssuer : IDisposable
 
     private sealed record ProvisionedIdentity(string TenantId, string ActorId, string NormalizedEmail);
     private sealed record WelcomeLinkReceipt(string WelcomePath, DateTimeOffset ExpiresAt);
+    internal sealed record AdministratorCredentialStatus(string ActorId, string State,
+        DateTimeOffset? ExpiresAt, DateTimeOffset? ActivatedAt);
 }

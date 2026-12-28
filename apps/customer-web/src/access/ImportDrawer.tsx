@@ -41,6 +41,7 @@ interface InvitationStatus {
   state: string;
   issuedAt: string | null;
   consumedAt: string | null;
+  expiresAt?: string | null;
 }
 interface InvitationStatusResponse {
   tenantId: string;
@@ -871,8 +872,8 @@ export function ImportDrawer({
               <p>
                 {result.status === 'Activated'
                   ? single
-                    ? 'This person’s organization membership and assigned access are active. The person must complete their own account activation before signing in.'
-                    : 'All people in this batch have organization access. Each person must activate their own sign-in credentials.'
+                    ? 'This person’s organization membership and assigned access are active. Check credential status below to see whether account activation is still required.'
+                    : 'All people in this batch have organization access. Check credential status below for each person.'
                   : 'This batch has not activated any access. Verified identities are retained for safe recovery.'}
               </p>
               {result.status === 'Activated' && (
@@ -922,6 +923,12 @@ export function ImportDrawer({
                             title: 'Activated',
                             dataIndex: 'consumedAt',
                             render: (value: string | null) => value ?? 'Not yet',
+                          },
+                          {
+                            title: 'Expires',
+                            dataIndex: 'expiresAt',
+                            render: (value: string | null | undefined) =>
+                              value ? new Date(value).toLocaleString() : 'Not issued',
                           },
                           {
                             title: 'Action',
@@ -1019,32 +1026,36 @@ export function ImportDrawer({
                   </p>
                 </section>
               )}
-              {result.status === 'Activated' && (
-                <Alert
-                  showIcon
-                  type="info"
-                  className="access-notice"
-                  title="Next step: the person activates their own account"
-                  description={
-                    <div>
-                      <p>
-                        Organization access is ready. No password or signed-in session has been
-                        created for this person.
-                      </p>
-                      <p>
-                        In the LOCAL/UAT test environment, an authenticated Organization
-                        Administrator can open the protected LOCAL welcome for the invited person
-                        without seeing any tester authorization. In higher environments, the person
-                        follows their own verified email invitation.
-                      </p>
-                      <p>
-                        Do not use your administrator session to activate the person’s account.
-                        Sign-in and workspace authorization remain separate.
-                      </p>
-                    </div>
-                  }
-                />
-              )}
+              {result.status === 'Activated' &&
+                !(
+                  invitationRows.length > 0 &&
+                  invitationRows.every((item) => item.state === 'Completed')
+                ) && (
+                  <Alert
+                    showIcon
+                    type="info"
+                    className="access-notice"
+                    title="Credential status is separate from organization access"
+                    description={
+                      <div>
+                        <p>
+                          Organization access is ready. Credential activation is separate from
+                          membership; review the current invitation state above.
+                        </p>
+                        <p>
+                          In the LOCAL/UAT test environment, an authenticated Organization
+                          Administrator can open the protected LOCAL welcome for the invited person
+                          without seeing any tester authorization. In higher environments, the
+                          person follows their own verified email invitation.
+                        </p>
+                        <p>
+                          Do not use your administrator session to activate the person’s account.
+                          Sign-in and workspace authorization remain separate.
+                        </p>
+                      </div>
+                    }
+                  />
+                )}
               <Progress
                 percent={Math.round((verified / Math.max(result.rowCount, 1)) * 100)}
                 status={

@@ -186,6 +186,39 @@ public sealed class PostgresOwnerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AdministratorCredentialStatusMaterializesFromTheTenantDatabase()
+    {
+        await using var connections = new PostgresTenantSessions(Config());
+        var identities = new PostgresTenantIdentities(connections);
+        var principal = await identities.ProvisionAsync("T001", IdentityRequest(), default);
+        var notSent = await identities.CredentialStatusAsync("T001", principal.ActorId, default);
+        Assert.NotNull(notSent);
+        Assert.Equal("Not sent", notSent.State);
+        Assert.Equal(principal.ActorId, notSent.ActorId);
+
+        await using var owner = await OpenAsync("CI", "T001", "OWNER");
+        await owner.ExecuteAsync("""
+            INSERT INTO customer_identity.registration_challenges
+              (purpose,email,challenge_hash,code_hash,requested_at,expires_at,window_at,requests,delivered)
+            VALUES ('persona-activation',@Email,@ChallengeHash,@CodeHash,clock_timestamp(),
+              clock_timestamp()+interval '15 minutes',clock_timestamp(),1,true);
+            """, new { Email = "new@example.test", ChallengeHash = new string('d', 64), CodeHash = new string('e', 64) });
+        var pending = await identities.CredentialStatusAsync("T001", principal.ActorId, default);
+        Assert.NotNull(pending);
+        Assert.Equal("Pending", pending.State);
+        Assert.NotNull(pending.ExpiresAt);
+
+        await owner.ExecuteAsync("""
+            INSERT INTO customer_identity.persona_credentials(actor_id,password_hash)
+            VALUES (@ActorId,@PasswordHash);
+            """, new { ActorId = principal.ActorId, PasswordHash = new string('x', 32) });
+        var completed = await identities.CredentialStatusAsync("T001", principal.ActorId, default);
+        Assert.NotNull(completed);
+        Assert.Equal("Completed", completed.State);
+        Assert.NotNull(completed.ActivatedAt);
+    }
+
+    [Fact]
     public async Task IdentityEmailUniquenessAndImmutableImportKeysSurviveReplays()
     {
         await using var connections = new PostgresTenantSessions(Config());
