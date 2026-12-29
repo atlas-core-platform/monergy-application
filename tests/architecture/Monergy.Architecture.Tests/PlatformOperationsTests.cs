@@ -249,7 +249,8 @@ public sealed class PlatformOperationsTests
                 Assert.False(request.Headers.Contains("X-Monergy-Platform-Session"));
                 Assert.False(request.Headers.Contains("X-Monergy-Assistant-Feedback"));
                 inspected++;
-            })) { BaseAddress = new Uri("http://127.0.0.1:4173/") };
+            }))
+        { BaseAddress = new Uri("http://127.0.0.1:4173/") };
         // Logical control-plane routing is fixed by this client, not by a caller's
         // default Host or a tenant/provider identifier.
         http.DefaultRequestHeaders.Host = "untrusted-default.invalid";

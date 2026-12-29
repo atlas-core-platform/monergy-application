@@ -157,11 +157,12 @@ public sealed class PostgresPersonaInvitationStatus(PostgresTenantSessions conne
                       AND terminal.action IN ('CONSUMED','CANCELLED','EXPIRED')
                 )
                 ON CONFLICT(invitation_hash,action) DO NOTHING;
-                """, new {
-                    Event = Guid.NewGuid(),
-                    Actor = candidate.ActorId,
-                    Hash = candidate.InvitationHash
-                }, tx, cancellationToken: ct)).ConfigureAwait(false);
+                """, new
+            {
+                Event = Guid.NewGuid(),
+                Actor = candidate.ActorId,
+                Hash = candidate.InvitationHash
+            }, tx, cancellationToken: ct)).ConfigureAwait(false);
         }
     }
 
