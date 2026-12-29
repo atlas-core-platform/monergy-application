@@ -1,5 +1,13 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
+## 2026-12-28 — PR #286 governed C# formatting qualification
+
+Formatting commit `c3acc4507ad956a2d10facd81512d26a86ea8d20` (tree `a30b4fa7479d89b1e3666586ce32162c952b516f`) corrects only the two C# files reported by Candidate readiness #218. Roslyn token-kind and token-text comparisons against `eaaa83d7c768d645e33f050516ecc890c39ab148` found 785/785 and 3,426/3,426 identical tokens respectively. SQL literals, assertions, security controls, dependencies and executable semantics are unchanged.
+
+The governed changed-C# formatter and its negative tests passed, as did repository Prettier, TypeScript, locked restore, Release build, architecture tests (64/64), D15, 15 additional applicable historical verifiers, SBOM generation and the full-history/candidate Gitleaks scan. ESLint exited successfully with two inherited warnings in EvidenceExperience.test.tsx. The governed Linux VS02 selection passed 755/755 with the pinned SDK, native tools and Python fixture interpreter. Windows VS02 cannot run the Linux-native OCR fixtures.
+
+The local Grype vulnerability gate remains blocked by an expired database (six days old against a five-day maximum); the isolated update did not complete. No freshness exemption was applied. The historical physical/OCI receipts remain bound to their original source identities; the formatting-only token comparison supports semantic equivalence but does not constitute a new exact-head physical or OCI run. No hosted workflow was dispatched. LOCAL release qualification and MERGE/DELIVERY remain pending the outstanding security and release gates. Global acceptedThrough remains T1-06 and Business accepted remains 0.
+
 ## 2026-12-28 — UAT-C01-DEF-001 and UAT-C01-IAM-01 controlled closure candidate
 
 Operator-reported LOCAL physical qualification is GO for the bounded customer ownership-link correction and credential lifecycle recovery, on the published Application candidate `854683e1a3874045fc43416a3790900cebab9553`, tree `84fe8b9a403fbec22678f0164d1636aeeaf27b12`. The reviewed source series consists of the Access Management membership-token correction `191420e1b0fc54a00b85f5d9e3fb09a25b15e3f6` (tree `54611e8ec2e7b350ee54e95067715674fd26a1e4`), dynamic tenant runtime grant reconciliation `87fc60d7252d4ce5bb43394d45dad3b9dc30f044` (tree `9d6ee572b6f9950e6cbcc68bac4d38f7f67e6488`), and IAM-01 at the candidate above. The operator reported 21/21 qualified file hashes and committed blobs matching. GitHub source review independently confirms the scoped published changes; local artifact files have not been independently read in the cloud.
