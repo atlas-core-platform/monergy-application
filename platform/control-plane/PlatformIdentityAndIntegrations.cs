@@ -71,6 +71,8 @@ public sealed class FilePlatformCredentialStore : IDisposable
             state.ActivationTicketHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ticket)));
             state.ActivationExpiresAt = clock.GetUtcNow().AddMinutes(20);
             state.ActivationConsumedAt = null;
+            state.RecoveryTicketHash = null;
+            state.RecoveryExpiresAt = null;
             state.Events.Add(new("ActivationIssued", "Succeeded", state.CredentialVersion, clock.GetUtcNow()));
             await SaveAsync(state, cancellationToken).ConfigureAwait(false);
             return (ticket, state.ActivationExpiresAt.Value);
@@ -97,7 +99,60 @@ public sealed class FilePlatformCredentialStore : IDisposable
             state.FailedAttempts = 0;
             state.LockedUntil = null;
             state.ActivationConsumedAt = clock.GetUtcNow();
+            state.RecoveryTicketHash = null;
+            state.RecoveryExpiresAt = null;
             state.Events.Add(new("ActivationConsumed", "Succeeded", state.CredentialVersion, clock.GetUtcNow()));
+            await SaveAsync(state, cancellationToken).ConfigureAwait(false);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task<(string Ticket, DateTimeOffset ExpiresAt)> IssueRecoveryAsync(
+        string email, string testerCredential, CancellationToken cancellationToken)
+    {
+        var supplied = SHA256.HashData(Encoding.UTF8.GetBytes(testerCredential ?? string.Empty));
+        if (!CryptographicOperations.FixedTimeEquals(testerCredentialHash, supplied))
+            throw new InvalidOperationException("PLATFORM_TESTER_AUTHORIZATION_REQUIRED");
+        if (!string.Equals(email?.Trim(), administratorEmail, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("PLATFORM_IDENTITY_UNAVAILABLE");
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var state = await ReadAsync(cancellationToken).ConfigureAwait(false);
+            if (!state.Activated) throw new InvalidOperationException("PLATFORM_IDENTITY_UNAVAILABLE");
+            var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+            state.RecoveryTicketHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ticket)));
+            state.RecoveryExpiresAt = clock.GetUtcNow().AddMinutes(20);
+            state.ActivationTicketHash = null;
+            state.ActivationExpiresAt = null;
+            state.Events.Add(new("RecoveryIssued", "Succeeded", state.CredentialVersion, clock.GetUtcNow()));
+            await SaveAsync(state, cancellationToken).ConfigureAwait(false);
+            return (ticket, state.RecoveryExpiresAt.Value);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task RecoverAsync(string ticket, string password, CancellationToken cancellationToken)
+    {
+        ValidatePassword(password);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var state = await ReadAsync(cancellationToken).ConfigureAwait(false);
+            var supplied = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ticket ?? string.Empty)));
+            if (!state.Activated || state.RecoveryTicketHash is null || state.RecoveryExpiresAt <= clock.GetUtcNow() ||
+                !CryptographicOperations.FixedTimeEquals(
+                    Encoding.ASCII.GetBytes(state.RecoveryTicketHash), Encoding.ASCII.GetBytes(supplied)))
+                throw new InvalidOperationException("PLATFORM_RECOVERY_TICKET_INVALID");
+            state.PasswordHash = passwords.Hash(password);
+            state.CredentialVersion = checked(state.CredentialVersion + 1);
+            state.FailedAttempts = 0;
+            state.LockedUntil = null;
+            state.RecoveryTicketHash = null;
+            state.RecoveryExpiresAt = null;
+            state.ActivationTicketHash = null;
+            state.ActivationExpiresAt = null;
+            state.Events.Add(new("RecoveryConsumed", "Succeeded", state.CredentialVersion, clock.GetUtcNow()));
             await SaveAsync(state, cancellationToken).ConfigureAwait(false);
         }
         finally { gate.Release(); }
@@ -168,6 +223,8 @@ public sealed class FilePlatformCredentialStore : IDisposable
         public string? ActivationTicketHash { get; set; }
         public DateTimeOffset? ActivationExpiresAt { get; set; }
         public DateTimeOffset? ActivationConsumedAt { get; set; }
+        public string? RecoveryTicketHash { get; set; }
+        public DateTimeOffset? RecoveryExpiresAt { get; set; }
         public List<PlatformCredentialEvent> Events { get; init; } = [];
     }
 

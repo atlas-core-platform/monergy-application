@@ -51,6 +51,56 @@ afterEach(() => {
 });
 
 describe('Platform Administrator portal', () => {
+  it('requires protected LOCAL tester authorization for platform password recovery', async () => {
+    const fetch = vi.fn(() =>
+      Promise.resolve(json({ error: 'PLATFORM_TESTER_AUTHORIZATION_REQUIRED' }, 403)),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<PlatformAdministratorPortal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Platform administrator email' }), {
+      target: { value: 'a950.platform@example.test' },
+    });
+    fireEvent.change(screen.getByLabelText('Protected LOCAL tester authorization'), {
+      target: { value: 'invalid-tester-authorization' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Request protected recovery' }));
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+    const [path, options] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(path).toBe('/platform-api/local/v1/credentials/tester/recovery-link');
+    expect(new Headers(options.headers).get('X-Monergy-Platform-Tester')).toBe(
+      'invalid-tester-authorization',
+    );
+    expect(options.body).not.toContain('invalid-tester-authorization');
+    expect(window.location.href).not.toContain('invalid-tester-authorization');
+  });
+  it('opens the protected Platform recovery form without putting the ticket in browser history', async () => {
+    const ticket = 'a'.repeat(64);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          json({
+            welcomePath: '/platform#mode=recovery&ticket=' + ticket,
+            expiresAt: '2099-01-01T00:00:00Z',
+          }),
+        ),
+      ),
+    );
+    render(<PlatformAdministratorPortal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Platform administrator email' }), {
+      target: { value: 'a950.platform@example.test' },
+    });
+    fireEvent.change(screen.getByLabelText('Protected LOCAL tester authorization'), {
+      target: { value: 'valid-local-authorization' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Request protected recovery' }));
+    expect(await screen.findByRole('button', { name: 'Reset password' })).toBeVisible();
+    expect(window.location.href).not.toContain(ticket);
+  });
   it('binds the first-administrator welcome page to the tenant host and invited recipient', () => {
     const welcome = prepareAdministratorWelcomeUrl(
       {

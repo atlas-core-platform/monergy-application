@@ -42,6 +42,28 @@ it('submits email/password without asking for an actor ID or LOCAL access key', 
   expect(screen.queryByLabelText(/persona|role/i)).not.toBeInTheDocument();
 });
 
+it('offers protected LOCAL recovery without exposing the email-only recovery request', async () => {
+  render(
+    <FoundationProvider appearance="midnight">
+      <PersonaCredentialEntry
+        tenantId="T001"
+        organizationName="Reference organization"
+        busy={false}
+        onSignIn={vi.fn()}
+        onCancel={() => undefined}
+        activationMode="tester-link"
+      />
+    </FoundationProvider>,
+  );
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole('button', { name: /Forgot password\? Protected LOCAL\/UAT recovery/ }),
+  );
+  expect(screen.getByRole('heading', { name: 'Open your LOCAL recovery page' })).toBeVisible();
+  expect(screen.getByLabelText('Protected LOCAL tester authorization')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Send verification code' })).not.toBeInTheDocument();
+});
+
 it('activates a pre-provisioned account through a purpose-bound email challenge without issuing a session', async () => {
   const signIn = renderEntry();
   const fetch = vi.fn((url: string) =>

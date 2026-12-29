@@ -11,6 +11,7 @@ namespace Monergy.Services.CustomerIdentity.Infrastructure;
 public sealed class ExistingCustomerEligibility : IExistingCustomerEligibility, IDisposable
 {
     private readonly HttpClient client;
+    private readonly string token;
     public ExistingCustomerEligibility(IConfiguration configuration) : this(configuration,
         new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }))
     { }
@@ -21,6 +22,8 @@ public sealed class ExistingCustomerEligibility : IExistingCustomerEligibility, 
     {
         TenantAccessIntegration.EnsureAllowed(configuration);
         client = transport;
+        token = TenantAccessIntegration.Required(configuration, "Monergy:AccessIntegration:MembershipToken");
+        TenantAccessIntegration.ValidateToken(token);
         client.Timeout = TimeSpan.FromSeconds(5);
         client.MaxResponseContentBufferSize = 65_536;
         client.BaseAddress = TenantAccessIntegration.LoopbackRoot(
@@ -76,6 +79,7 @@ public sealed class ExistingCustomerEligibility : IExistingCustomerEligibility, 
                 (cursor is null ? "" : "&after=" + Uri.EscapeDataString(cursor)));
             request.Headers.Add("X-Monergy-Tenant", tenant);
             request.Headers.Add("X-Monergy-Session", session);
+            request.Headers.Add("X-Monergy-Owner-Token", token);
             using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 throw new TenantBoundaryException("CUSTOMER_MEMBERSHIP_UNAVAILABLE", 503);

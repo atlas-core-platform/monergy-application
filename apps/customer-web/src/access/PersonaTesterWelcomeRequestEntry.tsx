@@ -21,9 +21,11 @@ const validDestination = (value: string) =>
 export function PersonaTesterWelcomeRequestEntry({
   tenantId,
   returnPath,
+  mode = 'activation',
   onBack,
 }: {
   tenantId: string;
+  mode?: 'activation' | 'recovery';
   returnPath:
     | '/'
     | '/access'
@@ -60,14 +62,16 @@ export function PersonaTesterWelcomeRequestEntry({
     setWelcome(null);
     const secret = values.testerSecret;
     const email = values.email.trim();
-    const fingerprint = tenantId + '\n' + email.toLowerCase() + '\n' + returnPath;
+    const fingerprint = mode + '\n' + tenantId + '\n' + email.toLowerCase() + '\n' + returnPath;
     if (request.current?.fingerprint !== fingerprint)
       request.current = { fingerprint, id: crypto.randomUUID().replaceAll('-', '') };
     const requestId = request.current.id;
     form.setFieldValue('testerSecret', '');
     try {
       const response = await fetch(
-        '/identity-api/local/v1/persona-credentials/tester/welcome-link',
+        mode === 'recovery'
+          ? '/identity-api/local/v1/persona-credentials/tester/recovery-link'
+          : '/identity-api/local/v1/persona-credentials/tester/welcome-link',
         {
           method: 'POST',
           headers: {
@@ -97,7 +101,7 @@ export function PersonaTesterWelcomeRequestEntry({
     } catch {
       if (!controller.signal.aborted)
         setError(
-          'The protected tester welcome link is unavailable. Confirm your LOCAL tester authorization and the pre-provisioned account, or ask the test operator.',
+          `The protected tester ${mode === 'recovery' ? 'recovery' : 'welcome'} link is unavailable. Confirm your LOCAL tester authorization and the pre-provisioned account, or ask the test operator.`,
         );
     } finally {
       issuing.current = false;
@@ -106,7 +110,7 @@ export function PersonaTesterWelcomeRequestEntry({
   }
   return (
     <>
-      <h2>Open your LOCAL welcome page</h2>
+      <h2>Open your LOCAL {mode === 'recovery' ? 'recovery' : 'welcome'} page</h2>
       <Alert
         showIcon
         type="info"
@@ -119,8 +123,8 @@ export function PersonaTesterWelcomeRequestEntry({
           <Alert
             showIcon
             type="success"
-            title="Protected welcome page is ready"
-            description="Open the welcome page to choose your own password. This link is single-use and expires after five minutes."
+            title={`Protected ${mode === 'recovery' ? 'recovery' : 'welcome'} page is ready`}
+            description="Open the page to choose your own password. This link is single-use and expires after five minutes."
           />
           <Button
             block
@@ -129,7 +133,7 @@ export function PersonaTesterWelcomeRequestEntry({
               window.location.assign(welcome);
             }}
           >
-            Open activation page
+            Open {mode === 'recovery' ? 'recovery' : 'activation'} page
           </Button>
           <Button
             block
@@ -165,7 +169,7 @@ export function PersonaTesterWelcomeRequestEntry({
             <Input.Password autoComplete="off" disabled={pending} />
           </Form.Item>
           <Button type="primary" block htmlType="submit" loading={pending}>
-            Request protected welcome link
+            Request protected {mode === 'recovery' ? 'recovery' : 'welcome'} link
           </Button>
         </Form>
       )}

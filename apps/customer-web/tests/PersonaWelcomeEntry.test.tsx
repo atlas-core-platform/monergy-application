@@ -140,7 +140,11 @@ it('reconciles a committed recovery after the first acknowledgement is lost', as
   await user.type(await screen.findByLabelText('Password (15–128 characters)'), password);
   await user.type(screen.getByLabelText('Confirm password'), password);
   await user.click(screen.getByRole('button', { name: 'Set password' }));
-  expect(await screen.findByText('Your account is ready. Continue to sign in.')).toBeVisible();
+  expect(
+    await screen.findByText(
+      'Your password has been reset and previous sessions have ended. Sign in again.',
+    ),
+  ).toBeVisible();
   const confirmationsSent = request.mock.calls.filter(([url]) =>
     url.endsWith('/tester/recovery/confirm'),
   );

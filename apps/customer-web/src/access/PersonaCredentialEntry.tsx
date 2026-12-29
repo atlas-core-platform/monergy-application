@@ -71,6 +71,7 @@ export function PersonaCredentialEntry({
   const [form] = Form.useForm<Values>();
   const [mode, setMode] = useState<Mode>('login');
   const [testerWelcome, setTesterWelcome] = useState(false);
+  const [testerRecovery, setTesterRecovery] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
@@ -175,6 +176,7 @@ export function PersonaCredentialEntry({
       <PersonaTesterWelcomeRequestEntry
         tenantId={tenantId}
         returnPath={returnPath}
+        mode={testerRecovery ? 'recovery' : 'activation'}
         onBack={() => {
           setTesterWelcome(false);
         }}
@@ -204,9 +206,21 @@ export function PersonaCredentialEntry({
           block
           onClick={() => {
             setTesterWelcome(true);
+            setTesterRecovery(false);
           }}
         >
           Activate your invited account (LOCAL/UAT)
+        </Button>
+      )}
+      {activationMode === 'tester-link' && (
+        <Button
+          block
+          onClick={() => {
+            setTesterRecovery(true);
+            setTesterWelcome(true);
+          }}
+        >
+          Forgot password? Protected LOCAL/UAT recovery
         </Button>
       )}
       <p>{organizationName}</p>

@@ -95,7 +95,8 @@ public sealed class ExistingCustomerLinkTests
             new Dictionary<string, string?>
             {
                 ["Monergy:ExecutionZone"] = "LOCAL",
-                ["Monergy:AccessIntegration:Enabled"] = "true"
+                ["Monergy:AccessIntegration:Enabled"] = "true",
+                ["Monergy:AccessIntegration:MembershipToken"] = "testmembershiptoken012345678901234567890123456789"
             }).Build();
         using var client = new HttpClient(new EligibilityHandler(role, status, 3));
         using var verifier = new Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility(
@@ -125,7 +126,8 @@ public sealed class ExistingCustomerLinkTests
             new Dictionary<string, string?>
             {
                 ["Monergy:ExecutionZone"] = "LOCAL",
-                ["Monergy:AccessIntegration:Enabled"] = "true"
+                ["Monergy:AccessIntegration:Enabled"] = "true",
+                ["Monergy:AccessIntegration:MembershipToken"] = "testmembershiptoken012345678901234567890123456789"
             }).Build();
         using var verifier = new Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility(
             configuration, new HttpClient(new EligibilityHandler("customer", "Active", 4)));
@@ -146,7 +148,8 @@ public sealed class ExistingCustomerLinkTests
             new Dictionary<string, string?>
             {
                 ["Monergy:ExecutionZone"] = "LOCAL",
-                ["Monergy:AccessIntegration:Enabled"] = "true"
+                ["Monergy:AccessIntegration:Enabled"] = "true",
+                ["Monergy:AccessIntegration:MembershipToken"] = "testmembershiptoken012345678901234567890123456789"
             }).Build();
         using var verifier = new Monergy.Services.CustomerIdentity.Infrastructure.ExistingCustomerEligibility(
             configuration, new HttpClient(new EligibilityHandler(
@@ -171,6 +174,8 @@ public sealed class ExistingCustomerLinkTests
         {
             Assert.Equal("T001", request.Headers.GetValues("X-Monergy-Tenant").Single());
             Assert.Equal("admin-session", request.Headers.GetValues("X-Monergy-Session").Single());
+            Assert.Equal("testmembershiptoken012345678901234567890123456789",
+                request.Headers.GetValues("X-Monergy-Owner-Token").Single());
             var isRole = request.RequestUri!.AbsolutePath.EndsWith("/roles", StringComparison.Ordinal);
             object result = isRole
                 ? new

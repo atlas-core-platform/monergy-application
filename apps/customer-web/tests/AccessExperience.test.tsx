@@ -92,6 +92,47 @@ describe('tenant administration trust boundaries', () => {
     expect(screen.getByLabelText('Local access key')).toHaveValue('');
   });
 
+  it('hands a credential page to the person without navigating the administrator session', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.endsWith('/tenant-sessions')) return Promise.resolve(json(session));
+        if (url.endsWith('/administration/context'))
+          return Promise.resolve(
+            json({ tenantId: 'T001', actorId: 'A900', authority: 'TenantAdmin', policyVersion: 7 }),
+          );
+        if (url.endsWith('/persona-credentials')) return Promise.resolve(json({ enabled: false }));
+        if (url.endsWith('/capabilities')) return Promise.resolve(json({ capabilities: [] }));
+        if (url.includes('/administration/persona-invitations'))
+          return Promise.resolve(
+            json({
+              items: [{ actorId: 'A100', state: 'Completed' }],
+              nextCursor: null,
+              deliveryEnabled: false,
+            }),
+          );
+        return Promise.resolve(
+          json({
+            policyVersion: 7,
+            items: url.includes('/members') ? [member] : [],
+            nextCursor: null,
+          }),
+        );
+      }),
+    );
+    mount();
+    const user = await connect();
+    await user.click(await screen.findByRole('button', { name: 'Recovery instructions' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await waitFor(() => expect(dialog.getByText('Password recovery')).toBeVisible());
+    expect(dialog.getByText(/They must open it in their own browser/)).toBeVisible();
+    expect(
+      dialog.getByRole<HTMLInputElement>('textbox', { name: "Person's credential page address" })
+        .value,
+    ).toContain('/access?email=person%40example.test');
+    expect(screen.getByRole('button', { name: 'Recovery instructions' })).toBeVisible();
+  });
+
   it(
     'preserves an unsaved edit after a policy conflict and clears tenant data when authority expires',
     { timeout: 60000 },

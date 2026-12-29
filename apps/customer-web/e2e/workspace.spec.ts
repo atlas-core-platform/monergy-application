@@ -297,9 +297,14 @@ test('access routes keep the session and exclude platform navigation across deep
   page,
 }) => {
   let signIns = 0;
-  await page.route('**/identity-api/**', async (route) => {
+  await page.route('**/identity-api/local/v1/tenant-sessions', async (route) => {
+    expect(route.request().method()).toBe('POST');
     signIns += 1;
     await route.fulfill({ json: session });
+  });
+  await page.route('**/identity-api/local/v1/administration/persona-invitations', (route) => {
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json: { items: [], nextCursor: null, deliveryEnabled: false } });
   });
   await page.route('**/access-api/**', async (route) => {
     if (route.request().url().endsWith('/administration/context'))

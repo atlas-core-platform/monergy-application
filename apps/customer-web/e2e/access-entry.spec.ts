@@ -124,6 +124,16 @@ test('a multi-workspace identity sees only verified choices and preserves an aut
   await page.route('**/identity-api/local/v1/tenant-sessions', (route) =>
     route.fulfill({ json: session }),
   );
+  await page.route('**/identity-api/local/v1/administration/persona-invitations', (route) => {
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({
+      json: {
+        items: [{ actorId: member.actorId, state: 'Completed', expiresAt: null }],
+        nextCursor: null,
+        deliveryEnabled: false,
+      },
+    });
+  });
   await page.route('**/access-api/v1/administration/context', (route) => {
     adminChecks += 1;
     return route.fulfill({ json: context });
@@ -162,6 +172,11 @@ test('a multi-workspace identity sees only verified choices and preserves an aut
   expect(adminChecks).toBe(1);
   await page.getByRole('button', { name: 'Organization Settings', exact: true }).click();
   await expect(page.getByText(member.normalizedEmail, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({ hasText: member.normalizedEmail }).getByText('Completed', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/access\/users\?source=fixture$/);
   expect(adminChecks).toBe(2);
 });

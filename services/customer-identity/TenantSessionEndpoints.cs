@@ -175,6 +175,25 @@ public static class TenantSessionEndpoints
                 catch (System.Data.Common.DbException)
                 { return Results.Json(new { error = "IDENTITY_OWNER_UNAVAILABLE" }, statusCode: 503); }
             });
+            app.MapGet("/internal/v1/tenant-identities/{actorId}/credential-status", async (string actorId,
+                HttpContext http, PostgresTenantIdentities identities) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                if (!TenantAccessIntegration.TokenMatches(
+                    http.Request.Headers["X-Monergy-Owner-Token"].ToString(), provisioningToken))
+                    return Results.StatusCode(403);
+                try
+                {
+                    var status = await identities.CredentialStatusAsync(
+                        http.Request.Headers["X-Monergy-Tenant"].ToString(), actorId,
+                        http.RequestAborted).ConfigureAwait(false);
+                    return status is null ? Results.NotFound() : Results.Ok(status);
+                }
+                catch (TenantAccessException failure)
+                { return Results.Json(new { error = failure.Code }, statusCode: failure.StatusCode); }
+                catch (System.Data.Common.DbException)
+                { return Results.Json(new { error = "IDENTITY_OWNER_UNAVAILABLE" }, statusCode: 503); }
+            });
             app.MapPost("/internal/v1/tenant-identities/resolve", async (InternalIdentityLookup lookup,
                 HttpContext http, PostgresTenantIdentities identities) =>
             {
