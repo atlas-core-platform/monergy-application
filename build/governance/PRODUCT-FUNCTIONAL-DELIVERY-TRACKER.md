@@ -1,5 +1,13 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
+## 2026-12-29 — PR #286 IAM browser fixture reconciliation and implementation guardrails
+
+Candidate readiness #219 on Application `c103456f6eba79ea3f18ebe158152b10a89f9280` passed 8/10 jobs, including quality/security and OCI vulnerability scanning. The browser regression passed 40/41; the Docker UAT browser selection passed 26/27. The two failures were the access-route sign-in counter (counted credential-status GET requests as sign-ins) and multi-workspace entry (missing fixture for the new persona-invitations GET contract). No release gate was relaxed.
+
+Corrective commit `5bdd8a5f606f0b08bc43d6b5af1e0bcfade193a1`, tree `02f9cc7175324035ebb2b10ee075397227bc210d`, changes only two Playwright test files and adds `AGENTS.md` and `build/governance/IMPLEMENTATION-GUARDRAILS.md`. It narrows the sign-in mock to the actual session creation operation and supplies the exact credential-status fixture, retaining the original authorization and navigation assertions. A new assertion verifies the displayed Completed credential state. The guardrails require pre-implementation impact analysis and incremental test/fixture reconciliation, bounded LOCAL acceptance, exact-source tracker/Expert synchronization and controlled release qualification. No executable application code, dependency, schema, authorization, timeout or workflow gate changed.
+
+Operator-reported LOCAL evidence (PowerShell transcript): frozen pnpm 12.10.0 restore PASS, changed-file Prettier PASS, TypeScript PASS, diff check PASS, and governed Playwright **41/41 PASS** in 1.4 minutes, including both previously failing cases. GitHub independently confirms the published correction and four-file scope. Physical IAM/ownership evidence remains tied to its original source; no new physical, Docker UAT or OCI run is claimed for this head. LOCAL browser qualification GO; SYNC pending exact-source Expert regeneration; MERGE and DELIVERY pending mandatory release qualification and normal application verification. Global acceptedThrough remains T1-06, Business accepted remains 0, P3-11C remains planned and not started.
+
 ## 2026-12-28 — PR #286 governed C# formatting qualification
 
 Formatting commit `c3acc4507ad956a2d10facd81512d26a86ea8d20` (tree `a30b4fa7479d89b1e3666586ce32162c952b516f`) corrects only the two C# files reported by Candidate readiness #218. Roslyn token-kind and token-text comparisons against `eaaa83d7c768d645e33f050516ecc890c39ab148` found 785/785 and 3,426/3,426 identical tokens respectively. SQL literals, assertions, security controls, dependencies and executable semantics are unchanged.
