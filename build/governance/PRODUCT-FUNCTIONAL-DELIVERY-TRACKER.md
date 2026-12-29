@@ -1,5 +1,20 @@
 # Monergy Functional Delivery Tracker — authoritative working sequence
 
+## 2026-12-29 — UAT-C01-DEF-001 / IAM-01 delivery acceptance
+
+**DELIVERY GO — CTO authorized; normal merged-application smoke acceptance reported 8/8 PASS by the operator.** This record closes the bounded Customer ownership-link and credential lifecycle delivery scope, not global business acceptance.
+
+- Application PR #286: qualified candidate `9a222ceaef33d98a1d350a9ca5ef804fb7e8890c`; verified merged main `8ff2afd2b0ce05f9ef24e1fa81b131aaeb9c08c0`; tree `08782f301fa661a3a84a91df384fc13f53974bf5`.
+- System Expert PR #219: qualified candidate `cf6d79693824ce9344c42e1d3899b8c1264e765d`; verified merged main `5baa2a5ad834042deab418766e71b5d77b29686e`; tree `491a8d475e052ffdb8e095b3be7940da438a1754`.
+
+GitHub independently verified both merged heads, each with zero file differences from its qualified candidate. The exact candidate and post-merge workflow receipts are [Application Candidate readiness #220](https://github.com/atlas-core-platform/monergy-application/actions/runs/52485856689) (10/10 jobs; browser 41/41; Docker browser 27/27), [Application Merge integrity #5](https://github.com/atlas-core-platform/monergy-application/actions/runs/52490370004) PASS, [System Expert Verify #66](https://github.com/atlas-core-platform/monergy-system-expert/actions/runs/52485991319) PASS (1,017/1,017 tests) and [System Expert Verify #67](https://github.com/atlas-core-platform/monergy-system-expert/actions/runs/52490585880) PASS (tests, extractor and Explorer builds, model validation). The earlier local Grype database freshness blocker is historical; hosted candidate qualification passed without waiving that policy.
+
+Operator-reported normal merged-application smoke checks on the retained `monergy-product` profile, port 4173: readiness of 14/14 services; Platform Administrator login; UAT A and UAT B Organization Administrator login; People and credential status; existing Customer visibility; correct Customer financial workspace; and recovery/activation options. All eight passed. This report is operator confirmation, not independently captured cloud browser evidence or a new full physical regression. Earlier source-bound physical evidence remains attached to its original identity.
+
+Protected LOCAL tester authorization remains required. Independent acquisition without operator intervention remains unverified. The CTO delivery approval retains that known LOCAL usability limitation; do not claim fully self-service recovery, production email delivery or higher-environment tester authorization. Preserve it as a follow-up item. No business acceptance is inferred.
+
+**Gate states:** LOCAL GO, SYNC GO for the qualified implementation source, MERGE GO, DELIVERY GO for this bounded scope. This documentation-only closure records the source identities actually tested and merged. Final System Expert closure metadata and regenerated exact-source locks must be reconciled to the tracker publication identity before declaring closure synchronization complete or starting a new increment. No executable source, test, dependency, security setting, database, volume or credential changes are included in this record. Global `acceptedThrough=T1-06` and Business accepted = 0 remain unchanged. P3-11C remains PLANNED_NOT_STARTED. Resume persona UAT only after closure synchronization.
+
 ## 2026-12-29 — PR #286 IAM browser fixture reconciliation and implementation guardrails
 
 Candidate readiness #219 on Application `c103456f6eba79ea3f18ebe158152b10a89f9280` passed 8/10 jobs, including quality/security and OCI vulnerability scanning. The browser regression passed 40/41; the Docker UAT browser selection passed 26/27. The two failures were the access-route sign-in counter (counted credential-status GET requests as sign-ins) and multi-workspace entry (missing fixture for the new persona-invitations GET contract). No release gate was relaxed.
