@@ -12,6 +12,7 @@ import {
   Typography,
 } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
+import { ProspectHandoffPanel } from './ProspectHandoffPanel';
 import { useWorkspaceSession } from '../access/workspaceSession';
 import { caseHistory, caseItem, casePage, displayDate, operationId } from './caseModels';
 import type { AssistanceCase, AssistanceCaseEvent } from './caseModels';
@@ -163,6 +164,7 @@ export default function CustomerAssistanceCases() {
       <Title level={2} id="assistance-cases-title">
         Assistance cases
       </Title>
+      <ProspectHandoffPanel api={api} />
       <Paragraph>
         Ask an eligible DSA / Case Manager in your organization to accept a bounded assistance case.
       </Paragraph>

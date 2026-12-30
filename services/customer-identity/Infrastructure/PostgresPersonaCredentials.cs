@@ -104,11 +104,12 @@ public sealed class PostgresPersonaCredentials(PostgresTenantSessions connection
                        AND terminal.action IN ('CONSUMED','CANCELLED','EXPIRED')
                    )
                 ON CONFLICT(invitation_hash,action) DO NOTHING;
-                """, new {
-                    Event = Guid.NewGuid(),
-                    Previous = previous.ChallengeHash,
-                    Action = action
-                }, tx, cancellationToken: ct)).ConfigureAwait(false);
+                """, new
+            {
+                Event = Guid.NewGuid(),
+                Previous = previous.ChallengeHash,
+                Action = action
+            }, tx, cancellationToken: ct)).ConfigureAwait(false);
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -342,7 +343,7 @@ public sealed class PostgresPersonaCredentials(PostgresTenantSessions connection
         return row?.Valid == true ? row.Email : null;
     }
 
-    public async Task<string?> ActivateAsync(string tenant, string hash, string verifier, string passwordHash, CancellationToken ct)
+    public async Task<string?> ActivateAsync(string tenant, string hash, string verifier, string passwordHash, CancellationToken ct, bool localTester = false)
     {
         await using var db = await connections.OpenAsync(tenant, ct).ConfigureAwait(false);
         await using var tx = await db.BeginTransactionAsync(ct).ConfigureAwait(false);
@@ -361,8 +362,8 @@ public sealed class PostgresPersonaCredentials(PostgresTenantSessions connection
         {
             await db.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO customer_identity.registration_events(event_id,action,actor_id)
-                VALUES(@Id,'PERSONA_ACTIVATED',@Actor);
-                """, new { Id = Guid.NewGuid(), Actor = actor }, tx, cancellationToken: ct)).ConfigureAwait(false);
+                VALUES(@Id,@Action,@Actor);
+                """, new { Id = Guid.NewGuid(), Actor = actor, Action = localTester ? "LOCAL_TESTER_PERSONA_ACTIVATED" : "PERSONA_ACTIVATED" }, tx, cancellationToken: ct)).ConfigureAwait(false);
             // LOCAL tester and successfully delivered persona-email invitations
             // both enter the ledger. Keep this conditional for any legacy/non-ledger
             // activation path, and commit consumption with the credential.
@@ -412,8 +413,12 @@ public sealed class PostgresPersonaCredentials(PostgresTenantSessions connection
         await db.ExecuteAsync(new CommandDefinition("""
             INSERT INTO customer_identity.registration_events(event_id,action,actor_id)
             VALUES(@Id,@Action,@Actor);
-            """, new { Id = Guid.NewGuid(), Actor = identity.ActorId,
-                Action = valid && modified == 1 ? "PERSONA_PASSWORD_VERIFIED" : "PERSONA_PASSWORD_REJECTED" },
+            """, new
+        {
+            Id = Guid.NewGuid(),
+            Actor = identity.ActorId,
+            Action = valid && modified == 1 ? "PERSONA_PASSWORD_VERIFIED" : "PERSONA_PASSWORD_REJECTED"
+        },
             tx, cancellationToken: ct)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return modified == 1;
@@ -440,8 +445,13 @@ public sealed class PostgresPersonaCredentials(PostgresTenantSessions connection
                 AND consumed AND recovery_operation_id=@OperationId
                 AND recovery_result_fingerprint=@ResultFingerprint
                 AND expires_at + interval '5 minutes' > clock_timestamp());
-            """, new { Hash = hash, Verifier = verifier, OperationId = operationId,
-                ResultFingerprint = resultFingerprint }, tx, cancellationToken: ct)).ConfigureAwait(false);
+            """, new
+        {
+            Hash = hash,
+            Verifier = verifier,
+            OperationId = operationId,
+            ResultFingerprint = resultFingerprint
+        }, tx, cancellationToken: ct)).ConfigureAwait(false);
         if (await ReplayedAsync().ConfigureAwait(false))
         {
             await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -469,8 +479,14 @@ public sealed class PostgresPersonaCredentials(PostgresTenantSessions connection
                 UPDATE customer_identity.trusted_sessions SET revoked=true WHERE actor_id=@Actor;
                 INSERT INTO customer_identity.registration_events(event_id,action,actor_id)
                 VALUES(@Id,'PERSONA_PASSWORD_RECOVERED',@Actor);
-                """, new { Actor = actor, Id = Guid.NewGuid(), OperationId = operationId,
-                    ResultFingerprint = resultFingerprint, ChallengeHash = hash }, tx, cancellationToken: ct)).ConfigureAwait(false);
+                """, new
+            {
+                Actor = actor,
+                Id = Guid.NewGuid(),
+                OperationId = operationId,
+                ResultFingerprint = resultFingerprint,
+                ChallengeHash = hash
+            }, tx, cancellationToken: ct)).ConfigureAwait(false);
         }
         else if (await ReplayedAsync().ConfigureAwait(false))
         {

@@ -7,6 +7,9 @@ using Microsoft.Extensions.Configuration;
 
 namespace Monergy.Platform;
 
+public sealed record CustomerProspectRecipientEvidence(string TenantId, string ActorId, string CustomerId, Guid VerificationId, DateTimeOffset VerifiedAt, string VerificationKind);
+public sealed record CustomerProspectEligible(string TenantId, string ActorId);
+
 public sealed record CustomerOwnerContext(string TenantId, string CustomerId, string? OwnerActorId, long Version, bool Active);
 public sealed record CustomerOwnerWorkspace(string TenantId, string CustomerId, string DisplayName,
     string? SecondaryLabel, string OwnerActorId, long Version, bool Active)
@@ -65,6 +68,27 @@ public sealed class CustomerOwnerClient : IDisposable
         }
         if (new[] { contextToken, sessionToken, membershipToken }.Distinct(StringComparer.Ordinal).Count() != 3)
             throw new InvalidOperationException("Owner ports require separate workload credentials.");
+    }
+
+    public async Task RequireProspectEligibleAsync(HttpContext http, string actor)
+    {
+        var (tenant, session) = TenantAccessClient.Headers(http);
+        if (!TenantAccessClient.Identifier(actor, 128)) throw new TenantBoundaryException("INVALID_ACTOR", 400);
+        var result = await SendAsync<CustomerProspectEligible>(identity,
+            "internal/v1/prospect-eligible/" + Uri.EscapeDataString(actor), tenant, contextToken, new { },
+            http.RequestAborted, session).ConfigureAwait(false);
+        if (result.TenantId != tenant || result.ActorId != actor)
+            throw new TenantBoundaryException("PROSPECT_IDENTITY_INVALID", 503);
+    }
+
+    public Task<CustomerProspectRecipientEvidence> ProspectRecipientAsync(string tenant, string actor,
+        string customer, CancellationToken ct)
+    {
+        if (!TenantAccessClient.Identifier(actor, 128) || !TenantAccessClient.Identifier(customer, 128))
+            throw new TenantBoundaryException("PROSPECT_IDENTITY_INVALID", 400);
+        return SendAsync<CustomerProspectRecipientEvidence>(identity,
+            "internal/v1/prospect-recipient/" + Uri.EscapeDataString(actor) + "/" + Uri.EscapeDataString(customer),
+            tenant, contextToken, null, ct);
     }
 
     public async Task<CustomerOwnerContext> CustomerAsync(string tenant, string customer, CancellationToken ct)
@@ -189,13 +213,14 @@ public sealed class CustomerOwnerClient : IDisposable
         catch (TenantBoundaryException failure) when (failure.Status == 404) { return null; }
     }
 
-    private async Task<T> SendAsync<T>(Uri endpoint, string path, string tenant, string token, object? body, CancellationToken ct)
+    private async Task<T> SendAsync<T>(Uri endpoint, string path, string tenant, string token, object? body, CancellationToken ct, string? session = null)
     {
         if (!TenantAccessClient.Identifier(tenant, 64)) throw new TenantBoundaryException("INVALID_TENANT", 400);
         try
         {
             using var request = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post, new Uri(endpoint, path));
             request.Headers.Add("X-Monergy-Tenant", tenant); request.Headers.Add("X-Monergy-Owner-Token", token);
+            if (session is not null) request.Headers.Add("X-Monergy-Session", session);
             if (body is not null) request.Content = JsonContent.Create(body);
             using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new TenantBoundaryException("CUSTOMER_OWNER_UNAVAILABLE",

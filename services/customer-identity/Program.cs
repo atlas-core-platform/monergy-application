@@ -80,6 +80,7 @@ if (tenantIntegration)
     app.MapPersonaCredentials(personaCredentials, customerEmailAccess);
     app.MapCustomerAdministration();
     app.MapExistingCustomerLink();
+    app.MapProspectRecipientEvidence();
     if (app.Configuration["Monergy:AccessIntegration:CustomerRelationships"] == "true")
     {
         app.MapSelfCustomerProfile();

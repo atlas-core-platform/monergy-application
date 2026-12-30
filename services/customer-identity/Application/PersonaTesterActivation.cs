@@ -99,7 +99,7 @@ public sealed class PersonaTesterActivation(
         var actor = await repository.ActivateAsync(request.TenantId,
             CustomerEmailCodeProtector.ChallengeHash(request.Ticket),
             protector.Verifier(request.TenantId + ":persona-activation", request.Ticket, request.Ticket),
-            passwordHash, ct).ConfigureAwait(false);
+            passwordHash, ct, localTester: true).ConfigureAwait(false);
         if (actor is null) throw new TenantAccessException("WELCOME_LINK_INVALID", 401);
         return new { activated = true };
     }

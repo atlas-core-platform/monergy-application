@@ -56,6 +56,7 @@ app.Use(async (http, next) =>
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = static _ => false });
 app.MapHealthChecks("/health/ready");
 app.MapApplicationCases();
+if (PhysicalPersistenceGuard.IsSelected(builder.Configuration)) app.MapProspectHandoff();
 await app.RunAsync();
 
 public partial class Program;

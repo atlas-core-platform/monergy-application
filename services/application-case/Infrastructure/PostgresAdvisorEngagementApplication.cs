@@ -221,7 +221,7 @@ public sealed class PostgresAdvisorEngagementApplication : IAdvisorEngagementApp
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(
                     SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=9)
                   AND has_table_privilege(current_user,'application_case.advisor_engagements','SELECT,INSERT')
                   AND has_column_privilege(current_user,'application_case.advisor_engagements','version','UPDATE')
                   AND has_column_privilege(current_user,'application_case.advisor_engagements','application_stage','UPDATE')
