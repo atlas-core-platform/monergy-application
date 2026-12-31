@@ -899,7 +899,6 @@ UAT-C02-FIND-001 remains open (P2 / Medium). OA-08 and DS-05 remain partial; DS-
 
 Decision required: approve an explicit tenant/DSA-scoped prospect binding and define the recipient verification evidence for already-provisioned identities, including invitation/confirmation, durable receipts and replay/expiry handling. Until then no automatic transition is authorized. Focused existing prospect tests 17/17 and owner-link tests 14/14 passed; these do not prove the missing handoff. No executable source or physical acceptance was changed. LOCAL fix NO-GO; SYNC, MERGE and DELIVERY for this correction remain pending. P3-11C remains planned, acceptedThrough=T1-06 and Business accepted=0.
 
-
 ## UAT-C02-DEF-001 — approved explicit handoff
 
 The CTO approved the explicit tenant-scoped prospect-to-actor binding and purpose-bound Customer confirmation. The implementation is in the working tree against Application 46a78327079234babeda6110e1803f4c15f456d4. Application Case owns immutable binding and confirmation records and the governed lifecycle; Customer & Identity supplies current ownership and recipient-verification evidence. Access Management remains the authority for roles. Consent and financial access remain independent.
