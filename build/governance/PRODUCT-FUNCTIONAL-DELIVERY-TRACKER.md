@@ -934,3 +934,9 @@ Dependency-only maintenance commit `96b32e59232cd92798c3a0ad324808c9ec9d8651` up
 Frozen install and resolved graph verified. Governed Sbom and VulnerabilityScan passed, with zero pnpm advisories, zero NuGet vulnerable projects and zero Grype matches. Affected React suites passed 34/34 after an initial concurrent scan/test run produced one transient missing-element failure; that test passed independently and the complete affected selection passed without competing scans. TypeScript, production build, scoped Prettier and diff checks passed. ESLint completed with zero errors and two existing warnings in EvidenceExperience.test.tsx.
 
 The earlier physical UAT receipts remain applicable to unchanged executable application source; this dependency-only correction does not reissue physical acceptance. LOCAL security qualification is complete. System Expert synchronization and mandatory release qualification are separate. MERGE is not authorized; DELIVERY remains pending. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.
+
+### UAT-C02-DEF-001 — architecture boundary correction
+
+PostgresProspectHandoff was moved unchanged into the Application Case Infrastructure directory. ArchitectureTest passed 64/64 and focused Application Case non-physical tests passed 57/57. SQL, authorization, transaction and receipt behavior are unchanged; previously accepted physical evidence remains historical. Release qualification and merge remain pending. No change to acceptedThrough=T1-06, Business accepted=0 or P3-11C status.
+
+The historical forward-migration inventory now explicitly includes the already accepted Application Case 0008 and 0009 migrations. This restores exact-set verification without changing migrations or runtime behavior.
