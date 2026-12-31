@@ -450,7 +450,7 @@ it('does not expose another administrator pending operation', async () => {
     },
   });
   render(view(api()));
-  await screen.findByRole('button', { name: 'View Aisha Khan' });
+  await visibleButton('View Aisha Khan');
   expect(screen.queryByText('Confirm the pending customer change')).not.toBeInTheDocument();
 });
 it('does not offer reactivation for an unavailable identity owner', async () => {
