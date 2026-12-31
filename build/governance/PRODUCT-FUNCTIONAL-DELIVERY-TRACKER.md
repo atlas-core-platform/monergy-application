@@ -927,3 +927,11 @@ Authenticated Customer and DSA navigation did not expose People or Customers adm
 All six retained Case databases report schema 9 with a non-null verification kind and its check constraint. Disposable PostgreSQL tests cover forward migration, fail-closed legacy confirmations, and serialized conflicting operations. Existing 57/57 Case, 3/3 physical PostgreSQL, 22/22 credential, 14/14 owner-link, 34/34 React, 41/41 governed preview and scoped build/format evidence is retained. No executable source changed during this final checkpoint.
 
 LOCAL GO for the bounded prospect handoff. SYNC requires the exact committed candidate and Expert reconciliation. MERGE is not authorized and DELIVERY remains pending. Global acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned. Broader UAT cases retain their partial status.
+
+### UAT-C02 release security correction — PR #287
+
+Dependency-only maintenance commit `96b32e59232cd92798c3a0ad324808c9ec9d8651` updates the governed pnpm overrides and lockfile for ws 8.23.4, minimatch 11.0.25 and @isaacs/nonrecursive-glob-match 1.1.11. No application logic, migrations, authorization or assertions changed.
+
+Frozen install and resolved graph verified. Governed Sbom and VulnerabilityScan passed, with zero pnpm advisories, zero NuGet vulnerable projects and zero Grype matches. Affected React suites passed 34/34 after an initial concurrent scan/test run produced one transient missing-element failure; that test passed independently and the complete affected selection passed without competing scans. TypeScript, production build, scoped Prettier and diff checks passed. ESLint completed with zero errors and two existing warnings in EvidenceExperience.test.tsx.
+
+The earlier physical UAT receipts remain applicable to unchanged executable application source; this dependency-only correction does not reissue physical acceptance. LOCAL security qualification is complete. System Expert synchronization and mandatory release qualification are separate. MERGE is not authorized; DELIVERY remains pending. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.
