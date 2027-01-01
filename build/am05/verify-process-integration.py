@@ -150,7 +150,7 @@ def dispatch(tenant):
 
 try:
     for tenant in ("T001", "T002"):
-        database("ci", tenant, "TRUNCATE customer_identity.trusted_sessions,customer_identity.access_event_inbox,customer_identity.access_subject_versions; UPDATE customer_identity.access_policy_version SET version=0;")
+        database("ci", tenant, "TRUNCATE customer_identity.self_session_receipts,customer_identity.trusted_sessions,customer_identity.access_event_inbox,customer_identity.access_subject_versions; UPDATE customer_identity.access_policy_version SET version=0;")
         database("audit", tenant, "TRUNCATE audit.access_event_inbox,audit.inbox,audit.evidence CASCADE;")
     start("am")
     start("ci", lost_provision=True)
