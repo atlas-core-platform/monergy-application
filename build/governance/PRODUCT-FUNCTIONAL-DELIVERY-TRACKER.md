@@ -892,3 +892,59 @@ Operator-supplied PowerShell receipt at Application `11755b050e1be19af0c58eddcd1
 Reconcile exactly three E2E files: assert tenant-host denial in governed UAT and use platform.localhost for platform credentials; reuse fail-closed workspace discovery with journey-owned setup state; reconcile the existing financial-information review wording and assert extraction does not change financial information. All previously existing tests retained; no product code, dependencies, timeouts, security controls, workflow gates, migrations or data changed.
 
 Independent cloud verification used 179 hash-verified exact frontend source/configuration files, Node 24.24.0, pnpm 12.10.0, unchanged frozen lock and 369-entry supply-chain policy, production Vite build (1,613 modules), Playwright 1.63.0 and separately provisioned Chromium 158. The actual onboarding Playwright configuration passed 27/27 (25.6 seconds) against the locally built UAT frontend and disposable HTTP host-routing simulation; standard Vite preview browser regression passed 41/41 (35.8 seconds). Both used the same corrected test sources; no real owner was simulated as physical acceptance. Pinned Prettier 3.9.6 passed for the three changed E2E files. An extra direct E2E lint comparison reported the same seven pre-existing errors on before/after sources; governed application lint excludes E2E. Onboarding browser JSON SHA-256: `d8705da2e18a4bc22930c38f9bc9638271e968a189e9cd66e50457de07f8ec63`. The only outstanding verification of this test-only correction is the mandatory exact-head release qualification against actual Docker and hosted CI, followed by controlled merge and normal application verification. P3-11A/B historical LOCAL GO remains; P3-11C PLANNED_NOT_STARTED; acceptedThrough=T1-06; Business accepted 0. No MERGE GO or DELIVERY GO claimed.
+
+## UAT-C02-DEF-001 — prospect handoff contract review
+
+UAT-C02-FIND-001 remains open (P2 / Medium). OA-08 and DS-05 remain partial; DS-06 status presentation remains partially verified. The existing Customer owner-link request identifies an actor and operation, not a prospect. The prospect policy requires Customer & Identity verified-recipient and activated-owner evidence before Active. Administrative linking does not establish mailbox ownership. Matching email or display name must not create a binding.
+
+Decision required: approve an explicit tenant/DSA-scoped prospect binding and define the recipient verification evidence for already-provisioned identities, including invitation/confirmation, durable receipts and replay/expiry handling. Until then no automatic transition is authorized. Focused existing prospect tests 17/17 and owner-link tests 14/14 passed; these do not prove the missing handoff. No executable source or physical acceptance was changed. LOCAL fix NO-GO; SYNC, MERGE and DELIVERY for this correction remain pending. P3-11C remains planned, acceptedThrough=T1-06 and Business accepted=0.
+
+## UAT-C02-DEF-001 — approved explicit handoff
+
+The CTO approved the explicit tenant-scoped prospect-to-actor binding and purpose-bound Customer confirmation. The implementation is in the working tree against Application 46a78327079234babeda6110e1803f4c15f456d4. Application Case owns immutable binding and confirmation records and the governed lifecycle; Customer & Identity supplies current ownership and recipient-verification evidence. Access Management remains the authority for roles. Consent and financial access remain independent.
+
+LOCAL qualification is pending the final physical handoff journey and security negatives. LOCAL tester activation is simulated only and cannot establish Production mailbox verification. SYNC, MERGE and DELIVERY remain pending. UAT-C02-FIND-001 remains open until the coordinated journey is verified. See build/governance/UAT-C02-DEF-001-prospect-handoff.md and the UAT-C02 execution report. No change to acceptedThrough=T1-06, Business accepted=0 or P3-11C planned status.
+
+### UAT-C02-DEF-001 — focused physical handoff checkpoint, 2026-12-30
+
+Two synthetic Customer sessions confirmed their explicitly bound prospects and entered their own workspaces. The originating DSA saw the second prospect as Active after refresh. Case restart preserved both Active states, versions, single bindings and single confirmations. The retained profile reported 14/14 readiness. LOCAL tester activation is simulated recipient evidence, not production mailbox verification.
+
+An older dynamic Case database had applied migration 0008 before verification_kind was added. The additive 0009 migration and owner-controlled reconciliation repair the schema without inferring verification for legacy confirmations. Four dynamic and two static Case databases reached schema 9. Disposable PostgreSQL tests cover the upgrade, fail-closed legacy data, concurrent binding/confirmation, conflicting actor, mismatched proof and foreign-tenant storage. Case nonphysical tests 57/57, physical focused tests 3/3, credential unit 22/22 and affected React 34/34 passed.
+
+OA-08, DS-05 and DS-06 retain partial overall status. The focused handoff is verified, while authenticated forbidden-route browser variants and independent production email verification remain unproven. LOCAL remains qualified only for the observed subset; full LOCAL acceptance is pending those negatives. SYNC is a working-tree snapshot, pending final accepted source identity. MERGE is not authorized and DELIVERY is pending. No financial access or Consent is granted. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.
+
+The governed Chrome preview regression passed 41/41. Changed-scope C# whitespace verification passed for 25 files after formatting. Five changed files passed syntax/token equivalence with line endings normalized. The provisioning owner and migrator Release builds each passed with zero warnings and errors. The physical browser evidence above applies to the same executable source semantics before the whitespace-only correction.
+
+Existing Customer ownership-link tests also passed 14/14 and credential unit tests passed 22/22 against the final formatted source.
+
+### UAT-C02-DEF-001 — focused LOCAL handoff closure, 2026-12-30
+
+The dedicated synthetic existing-identity variant completed through the supported UI. The Customer independently activated and signed in; the administrator recorded an explicit prospect binding, the Customer confirmed it, and the originating DSA saw Active. Read-only owner evidence showed one binding, one confirmation, LOCAL_TESTER proof, and no Consent grants for the new Customer. The previously accepted new-invitation and restart receipts remain valid.
+
+Authenticated Customer and DSA navigation did not expose People or Customers administration respectively. Tenant A DSA sign-in at Tenant B was rejected. A harmless upload against an existing revoked case permission returned the UI's denied-or-unconfirmed message. The exact HTTP status was not observed; the UI did not offer an unassigned case for direct submission. An expired-grant browser fixture and production email verification remain unverified. These are separate from the scoped prospect handoff; no full CU-47 or DS-04 acceptance is claimed.
+
+All six retained Case databases report schema 9 with a non-null verification kind and its check constraint. Disposable PostgreSQL tests cover forward migration, fail-closed legacy confirmations, and serialized conflicting operations. Existing 57/57 Case, 3/3 physical PostgreSQL, 22/22 credential, 14/14 owner-link, 34/34 React, 41/41 governed preview and scoped build/format evidence is retained. No executable source changed during this final checkpoint.
+
+LOCAL GO for the bounded prospect handoff. SYNC requires the exact committed candidate and Expert reconciliation. MERGE is not authorized and DELIVERY remains pending. Global acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned. Broader UAT cases retain their partial status.
+
+### UAT-C02 release security correction — PR #287
+
+Dependency-only maintenance commit `96b32e59232cd92798c3a0ad324808c9ec9d8651` updates the governed pnpm overrides and lockfile for ws 8.23.4, minimatch 11.0.25 and @isaacs/nonrecursive-glob-match 1.1.11. No application logic, migrations, authorization or assertions changed.
+
+Frozen install and resolved graph verified. Governed Sbom and VulnerabilityScan passed, with zero pnpm advisories, zero NuGet vulnerable projects and zero Grype matches. Affected React suites passed 34/34 after an initial concurrent scan/test run produced one transient missing-element failure; that test passed independently and the complete affected selection passed without competing scans. TypeScript, production build, scoped Prettier and diff checks passed. ESLint completed with zero errors and two existing warnings in EvidenceExperience.test.tsx.
+
+The earlier physical UAT receipts remain applicable to unchanged executable application source; this dependency-only correction does not reissue physical acceptance. LOCAL security qualification is complete. System Expert synchronization and mandatory release qualification are separate. MERGE is not authorized; DELIVERY remains pending. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.
+
+### UAT-C02-DEF-001 — architecture boundary correction
+
+PostgresProspectHandoff was moved unchanged into the Application Case Infrastructure directory. ArchitectureTest passed 64/64 and focused Application Case non-physical tests passed 57/57. SQL, authorization, transaction and receipt behavior are unchanged; previously accepted physical evidence remains historical. Release qualification and merge remain pending. No change to acceptedThrough=T1-06, Business accepted=0 or P3-11C status.
+
+The historical forward-migration inventory now explicitly includes the already accepted Application Case 0008 and 0009 migrations. This restores exact-set verification without changing migrations or runtime behavior.
+
+### UAT-C02 — deterministic temporal fixtures
+
+The controlled diagnostic identified expired fixed active-session and sharing timestamps. The fixture correction uses relative expiry values, including an explicitly past expiry for the expired-sharing case. Historical transaction dates, production expiry enforcement, authorization assertions, dependencies and timeouts are unchanged. The guardrails now require controlled clocks or relative validity fixtures with expiry-boundary coverage.
+
+Focused AccessExperience, CustomerProfileExperience, CustomerSharing, CustomerSharingReplacement and AssistantApi verification passed 82/82. The governed full frontend command passed 1,270/1,270 across 97/97 files in an isolated Linux container with two available CPUs, Node 24.21.0, pnpm 12.10.0 and frozen dependencies. The final test snapshot overlay SHA-256 was 1334728713d34346ca5d025a9295e377ff09f5066916900b7a9f95f26140ce45. Three files were mechanically formatted after execution and checked against the same formatter applied to the tested snapshot. No worker configuration was changed.
+
+Previously accepted backend, architecture, security and physical evidence remains historical. LOCAL GO applies to this test-fixture correction. SYNC requires the exact source reconciliation. MERGE is not authorized and DELIVERY remains pending. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.

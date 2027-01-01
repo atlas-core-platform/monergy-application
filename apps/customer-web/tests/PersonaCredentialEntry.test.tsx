@@ -71,7 +71,10 @@ it('activates a pre-provisioned account through a purpose-bound email challenge 
       new Response(
         JSON.stringify(
           url.endsWith('/activation/request')
-            ? { challengeId: 'a'.repeat(64), expiresAt: '2099-01-01T00:00:00Z' }
+            ? {
+                challengeId: 'a'.repeat(64),
+                expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+              }
             : { activated: true },
         ),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -99,7 +102,10 @@ it('reuses the exact recovery operation after a committed response is lost', asy
     if (url.endsWith('/recovery/request'))
       return Promise.resolve(
         new Response(
-          JSON.stringify({ challengeId: 'a'.repeat(64), expiresAt: '2099-01-01T00:00:00Z' }),
+          JSON.stringify({
+            challengeId: 'a'.repeat(64),
+            expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+          }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
       );

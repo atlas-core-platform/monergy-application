@@ -14,7 +14,7 @@ const session = {
   actorId: 'actor-001',
   authenticationContextId: 'session-001',
   subjectVersion: 2,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const line: MonthlyCashflowLine = {
   lineId: 'c'.repeat(32),

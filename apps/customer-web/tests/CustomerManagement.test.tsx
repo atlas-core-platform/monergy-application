@@ -15,7 +15,7 @@ const session = {
   actorId: 'A900',
   authenticationContextId: 'session-one',
   subjectVersion: 1,
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const alice: AdminCustomer = {
   tenantId: 'T001',
@@ -450,7 +450,7 @@ it('does not expose another administrator pending operation', async () => {
     },
   });
   render(view(api()));
-  await screen.findByRole('button', { name: 'View Aisha Khan' });
+  await visibleButton('View Aisha Khan');
   expect(screen.queryByText('Confirm the pending customer change')).not.toBeInTheDocument();
 });
 it('does not offer reactivation for an unavailable identity owner', async () => {

@@ -35,6 +35,7 @@ export interface DsaProspect {
   updatedAt: string;
   originatedByMe: boolean;
   dataDurability: 'Temporary data' | 'Durable test data';
+  bindingPending?: boolean;
 }
 
 const identifier = (value: unknown, maximum = 128): value is string =>
@@ -114,6 +115,7 @@ export function prospectItem(value: unknown): DsaProspect {
     !date(item.updatedAt) ||
     typeof item.originatedByMe !== 'boolean' ||
     !item.originatedByMe ||
+    (item.bindingPending !== undefined && typeof item.bindingPending !== 'boolean') ||
     (item.dataDurability !== 'Temporary data' && item.dataDurability !== 'Durable test data')
   )
     throw new Error('PROSPECT_OWNER_RESPONSE_INVALID');

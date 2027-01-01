@@ -14,7 +14,7 @@ const session = {
   actorId: 'A100',
   authenticationContextId: 'customer-session',
   subjectVersion: 2,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const source: ProductFinancialFact = {
   financialFactId: 'ff-liability',

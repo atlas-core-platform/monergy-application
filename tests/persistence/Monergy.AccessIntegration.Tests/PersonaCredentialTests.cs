@@ -220,7 +220,8 @@ public sealed class PersonaCredentialTests
 
         internal Fixture()
         {
-            var settings = new Dictionary<string, string?> {
+            var settings = new Dictionary<string, string?>
+            {
                 ["Monergy:ExecutionZone"] = "CI_EPHEMERAL",
                 ["Monergy:AccessIntegration:Enabled"] = "true",
                 ["Monergy:AccessIntegration:Identities:0:TenantId"] = "T001",
@@ -268,7 +269,7 @@ public sealed class PersonaCredentialTests
             Queued = challenge;
             return Task.FromResult<DateTimeOffset?>(challenge.RequestedAt.AddMinutes(5));
         }
-        public Task<string?> ActivateAsync(string tenant, string hash, string verifier, string passwordHash, CancellationToken ct)
+        public Task<string?> ActivateAsync(string tenant, string hash, string verifier, string passwordHash, CancellationToken ct, bool localTester = false)
         {
             if (Queued is null || Queued.ChallengeHash != hash || Queued.CodeHash != verifier || tenant != "T001")
                 return Task.FromResult<string?>(null);

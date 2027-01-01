@@ -8,7 +8,7 @@ import type { AssistantSession } from '../src/assistant/assistantApi';
 const session: AssistantSession = {
   audience: 'product',
   credential: 'synthetic-session',
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

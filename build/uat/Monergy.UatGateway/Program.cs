@@ -212,6 +212,17 @@ static string? Route(string path, string method)
     }
     if (path == "/case-api/local/v1/cases/legal-reviews/me" && method == "GET")
         return "http://127.0.0.1:5120" + path[9..];
+    if (path is "/case-api/local/v1/cases/prospect-handoff/administration" or "/case-api/local/v1/cases/prospect-handoff/mine" && method == "GET")
+        return "http://127.0.0.1:5120" + path[9..];
+    if (path.StartsWith("/case-api/local/v1/cases/prospect-handoff/", StringComparison.Ordinal) && method == "POST")
+    {
+        var parts = path["/case-api/local/v1/cases/prospect-handoff/".Length..].Split('/');
+        bool bindingIdentifier(string v) => v.Length == 32 && v.All(char.IsAsciiHexDigitLower);
+        bool prospect(string v) => v.Length == 33 && v.StartsWith("prospect-", StringComparison.Ordinal) && v[9..].All(char.IsAsciiHexDigitLower);
+        if ((parts.Length == 2 && parts[0] == "administration" && prospect(parts[1])) ||
+            (parts.Length == 3 && prospect(parts[0]) && bindingIdentifier(parts[1]) && parts[2] == "confirm"))
+            return "http://127.0.0.1:5120" + path[9..];
+    }
     if (path == cases + "/prospects" && method is "GET" or "POST" ||
         path is "/case-api/local/v1/cases/context" or "/case-api/local/v1/cases/work" && method == "GET" ||
         path == cases + "/me" && method is "GET" or "POST")

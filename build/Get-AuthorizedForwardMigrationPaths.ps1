@@ -9,6 +9,8 @@
         'services/application-case/migrations/0005_property_valuations.sql'
         'services/application-case/migrations/0006_legal_reviews.sql'
         'services/application-case/migrations/0007_dsa_prospects.sql'
+        'services/application-case/migrations/0008_prospect_handoff.sql'
+        'services/application-case/migrations/0009_prospect_verification_kind.sql'
         'services/audit/migrations/0001_initial_authority.sql'
         'services/audit/migrations/0002_event_inbox.sql'
         'services/audit/migrations/0004_product_activity.sql'

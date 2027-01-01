@@ -11,7 +11,7 @@ const session = {
   actorId: 'owner-001',
   authenticationContextId: 'customer-session',
   subjectVersion: 2,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 interface Change {
   requestId: string;
@@ -26,7 +26,9 @@ const old = (expired = false) => ({
   recipientLabel: 'advisor@example.test',
   purpose: 'customer-advice',
   capabilityIds: ['evidence.document.read'],
-  expiresAt: expired ? '2026-01-01T00:00:00Z' : '2027-01-01T00:00:00Z',
+  expiresAt: expired
+    ? new Date(Date.now() - 86_400_000).toISOString()
+    : new Date(Date.now() + 86_400_000).toISOString(),
   revokedAt: null as string | null,
 });
 function options(expired = false) {
@@ -385,7 +387,7 @@ it('sends exact replacement fields and current session headers without recipient
     requestId: 'a'.repeat(32),
     expectedVersion: 5,
     capabilityIds: ['evidence.document.read'],
-    expiresAt: '2027-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   };
   await api.replaceCustomerSharing('customer-001', 'grant-old');
   await api.replaceCustomerSharing('customer-001', 'grant-old', body);

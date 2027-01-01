@@ -11,7 +11,7 @@ const session = {
   actorId: 'owner-001',
   authenticationContextId: 'customer-session',
   subjectVersion: 2,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 interface Change {
   requestId: string;
@@ -315,7 +315,9 @@ it.each(['operation', 'email', 'recipient', 'scope', 'expiry', 'duplicate'])(
           purpose: 'customer-advice',
           capabilityIds: kind === 'scope' ? ['evidence.document.read'] : (c?.capabilityIds ?? []),
           expiresAt:
-            kind === 'expiry' ? '2027-01-01T00:00:00Z' : (c?.expiresAt ?? '2027-01-01T00:00:00Z'),
+            kind === 'expiry'
+              ? new Date(Date.now() + 86_400_000).toISOString()
+              : (c?.expiresAt ?? new Date(Date.now() + 86_400_000).toISOString()),
           revokedAt: null,
         };
         return Promise.resolve(
@@ -419,7 +421,7 @@ it('does not carry an old pending revocation into a different customer context',
     expectedVersion: 4,
     recipientEmail: 'advisor@example.test',
     capabilityIds: ['financial-profile.profile.read'],
-    expiresAt: '2027-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   });
   let resolve: (value: unknown) => void = () => undefined;
   f.revoke.mockImplementation(
@@ -469,7 +471,7 @@ it('sends only intended grant fields with the current session headers', async ()
     expectedVersion: 4,
     recipientEmail: 'advisor@example.test',
     capabilityIds: ['evidence.document.read'],
-    expiresAt: '2027-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   };
   await api.customerSharing('customer-001');
   await api.customerSharing('customer-001', body);

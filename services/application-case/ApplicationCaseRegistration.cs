@@ -53,6 +53,7 @@ public static class ApplicationCaseRegistration
         services.AddSingleton<PostgresAssistanceCaseApplication>();
         services.AddSingleton<IAssistanceCaseApplication>(provider =>
             provider.GetRequiredService<PostgresAssistanceCaseApplication>());
+        services.AddSingleton<PostgresProspectHandoff>();
         services.AddSingleton<PostgresDsaProspectApplication>();
         services.AddSingleton<IDsaProspectApplication>(provider =>
             provider.GetRequiredService<PostgresDsaProspectApplication>());

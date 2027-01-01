@@ -257,8 +257,12 @@ export default function DsaCaseWorkspace() {
                     <span>{item.contactEmail}</span>
                     <br />
                     <Text type="secondary">
-                      Recorded {displayDate(item.createdAt)} · awaiting authoritative identity
-                      activation and Customer owner linking
+                      Recorded {displayDate(item.createdAt)} ·{' '}
+                      {item.state === 'Active'
+                        ? 'Customer confirmed this handoff. No financial access is granted.'
+                        : item.bindingPending
+                          ? 'Awaiting Customer confirmation and verification.'
+                          : 'Awaiting administrator binding and Customer confirmation.'}
                     </Text>
                   </>
                 }

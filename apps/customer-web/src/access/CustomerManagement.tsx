@@ -13,6 +13,7 @@ import {
   Tag,
 } from 'antd';
 import { useEffect, useRef, useState } from 'react';
+import { ProspectHandoffPanel } from '../cases/ProspectHandoffPanel';
 import { AccessApiError, displayError } from './accessApi';
 import type { AccessApi } from './accessApi';
 import {
@@ -392,6 +393,7 @@ function CustomerManagementView({
   return (
     <section className="access-page" aria-labelledby="customers-title">
       <h1 id="customers-title">Customers</h1>
+      <ProspectHandoffPanel api={api} administrator />
       <p>
         Find customers in your organization, review their details and manage customer availability.
       </p>

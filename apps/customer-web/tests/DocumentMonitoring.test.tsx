@@ -64,7 +64,7 @@ function api() {
     actorId: 'A900',
     authenticationContextId: 'admin-session',
     subjectVersion: 1,
-    expiresAt: '2099-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   });
   vi.spyOn(value, 'documentMonitoring').mockImplementation(async (path) => {
     await Promise.resolve();

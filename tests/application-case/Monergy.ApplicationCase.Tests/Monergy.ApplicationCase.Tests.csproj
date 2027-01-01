@@ -6,4 +6,9 @@
     <PackageReference Include="xunit.runner.visualstudio"><PrivateAssets>all</PrivateAssets></PackageReference>
     <ProjectReference Include="../../../services/application-case/Monergy.Services.ApplicationCase.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../services/application-case/migrations/0007_dsa_prospects.sql" LogicalName="ProspectSchema7.sql" />
+    <EmbeddedResource Include="../../../services/application-case/migrations/0008_prospect_handoff.sql" LogicalName="ProspectSchema8.sql" />
+    <EmbeddedResource Include="../../../services/application-case/migrations/0009_prospect_verification_kind.sql" LogicalName="ProspectVerificationMigration.sql" />
+  </ItemGroup>
 </Project>

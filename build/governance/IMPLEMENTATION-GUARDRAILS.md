@@ -36,6 +36,8 @@ via a broad mock.
    credentials; distinguish mock-based tests from physical acceptance. Do not use direct
    database edits or authentication bypass as substitutes.
 
+- Time-sensitive tests must not depend on hard-coded future dates remaining valid indefinitely. Use controlled clocks or relative temporal fixtures and preserve explicit expiry-boundary coverage.
+
 ## Closure and controlled publication
 
 - Synchronize the canonical tracker and System Expert with exact source identities,

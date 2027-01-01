@@ -6,7 +6,7 @@ const session = {
   actorId: 'owner-001',
   authenticationContextId: 'session-1',
   subjectVersion: 1,
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 afterEach(() => {
   vi.unstubAllGlobals();

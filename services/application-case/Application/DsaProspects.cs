@@ -11,7 +11,7 @@ public sealed record DsaProspectView(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     bool OriginatedByMe,
-    string DataDurability);
+    string DataDurability, bool BindingPending = false);
 
 public interface IDsaProspectApplication
 {

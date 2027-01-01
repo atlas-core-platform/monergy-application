@@ -13,7 +13,7 @@ const session = {
   actorId: 'A100',
   authenticationContextId: 'session-one',
   subjectVersion: 3,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const submitted = {
   caseId: 'case-0123456789abcdef01234567',
@@ -167,7 +167,7 @@ it('records and revokes only the assigned-case DSA document permission', async (
       status: granted ? 'Granted' : 'NotGranted',
       consentVersion: granted ? 2 : 1,
       grantId: granted ? 'grant-one' : null,
-      expiresAt: granted ? '2027-01-01T00:00:00Z' : null,
+      expiresAt: granted ? new Date(Date.now() + 86_400_000).toISOString() : null,
     });
   });
   mount(<CustomerAssistanceCases />, state(api, 'product'));

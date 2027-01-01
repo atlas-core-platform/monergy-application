@@ -98,7 +98,10 @@ public sealed class PostgresDsaProspectApplication : IDsaProspectApplication, IA
         var rows = await connection.QueryAsync<ProspectRow>(Command("""
             SELECT prospect_id AS ProspectId,tenant_id AS TenantId,originating_dsa_actor_id AS OriginatingDsaActorId,
                 display_name AS DisplayName,contact_email AS ContactEmail,state AS State,version AS Version,
-                created_at AS CreatedAt,updated_at AS UpdatedAt
+                created_at AS CreatedAt,updated_at AS UpdatedAt,
+                EXISTS(SELECT 1 FROM application_case.dsa_prospect_bindings b
+                    WHERE b.tenant_id=application_case.dsa_prospects.tenant_id
+                      AND b.prospect_id=application_case.dsa_prospects.prospect_id) AS BindingPending
             FROM application_case.dsa_prospects
             WHERE tenant_id=@Tenant AND originating_dsa_actor_id=@Actor
             ORDER BY created_at DESC LIMIT 100;
@@ -113,7 +116,7 @@ public sealed class PostgresDsaProspectApplication : IDsaProspectApplication, IA
             var connection = await connections.OpenAsync(tenant, ct).ConfigureAwait(false);
             var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
                 SELECT EXISTS(SELECT 1 FROM application_case.tenant_identity
-                    WHERE singleton AND tenant_id=@Tenant AND schema_version=7)
+                    WHERE singleton AND tenant_id=@Tenant AND schema_version=9)
                   AND has_table_privilege(current_user,'application_case.dsa_prospects','SELECT,INSERT')
                   AND has_table_privilege(current_user,'application_case.dsa_prospect_operations','SELECT,INSERT')
                   AND has_table_privilege(current_user,'application_case.dsa_prospect_events','SELECT,INSERT')
@@ -132,7 +135,10 @@ public sealed class PostgresDsaProspectApplication : IDsaProspectApplication, IA
         await connection.QuerySingleOrDefaultAsync<ProspectRow>(Command("""
             SELECT prospect_id AS ProspectId,tenant_id AS TenantId,originating_dsa_actor_id AS OriginatingDsaActorId,
                 display_name AS DisplayName,contact_email AS ContactEmail,state AS State,version AS Version,
-                created_at AS CreatedAt,updated_at AS UpdatedAt
+                created_at AS CreatedAt,updated_at AS UpdatedAt,
+                EXISTS(SELECT 1 FROM application_case.dsa_prospect_bindings b
+                    WHERE b.tenant_id=application_case.dsa_prospects.tenant_id
+                      AND b.prospect_id=application_case.dsa_prospects.prospect_id) AS BindingPending
             FROM application_case.dsa_prospects
             WHERE tenant_id=@Tenant AND originating_dsa_actor_id=@Actor AND prospect_id=@Prospect;
             """, new { Tenant = tenant, Actor = actor, Prospect = prospect }, tx, ct)).ConfigureAwait(false)
@@ -141,11 +147,11 @@ public sealed class PostgresDsaProspectApplication : IDsaProspectApplication, IA
         SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value.DisplayName + "\n" + value.ContactEmail)));
     private static DsaProspectView View(ProspectRow row, string actor) => new(row.ProspectId, row.DisplayName,
         row.ContactEmail, row.State, row.Version, new(row.CreatedAt, TimeSpan.Zero), new(row.UpdatedAt, TimeSpan.Zero),
-        row.OriginatingDsaActorId == actor, Durability);
+        row.OriginatingDsaActorId == actor, Durability, row.BindingPending);
     private static CommandDefinition Command(string sql, object? parameters, NpgsqlTransaction? tx, CancellationToken ct) =>
         new(sql, parameters, tx, cancellationToken: ct);
     public ValueTask DisposeAsync() => connections.DisposeAsync();
     private sealed record ProspectRow(string ProspectId, string TenantId, string OriginatingDsaActorId,
-        string DisplayName, string ContactEmail, string State, int Version, DateTime CreatedAt, DateTime UpdatedAt);
+        string DisplayName, string ContactEmail, string State, int Version, DateTime CreatedAt, DateTime UpdatedAt, bool BindingPending = false);
     private sealed record OperationRow(string ProspectId, string Fingerprint);
 }

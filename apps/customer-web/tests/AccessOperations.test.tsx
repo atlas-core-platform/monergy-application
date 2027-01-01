@@ -9,7 +9,7 @@ const session = {
   actorId: 'A900',
   authenticationContextId: 'test-session',
   subjectVersion: 1,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -34,7 +34,7 @@ describe('connected session administration', () => {
                 actorId: 'A100',
                 subjectVersion: 2,
                 establishedAt: '2026-10-08T00:00:00Z',
-                expiresAt: '2027-01-01T00:00:00Z',
+                expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
                 revoked: false,
               },
             ],

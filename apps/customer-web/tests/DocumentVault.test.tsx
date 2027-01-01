@@ -48,7 +48,7 @@ function view(api: AccessApi, onOpen = vi.fn(), customer = 'customer-one', write
             actorId: 'A100',
             authenticationContextId: 'session-one',
             subjectVersion: 1,
-            expiresAt: '2027-01-01T00:00:00Z',
+            expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
           },
           authorization: {
             area: 'product',
@@ -85,7 +85,7 @@ function setup(write = true) {
     actorId: 'A100',
     authenticationContextId: 'session-one',
     subjectVersion: 1,
-    expiresAt: '2027-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   });
   const open = vi.fn();
   const transport = vi
@@ -218,7 +218,7 @@ it('fails closed on malformed pagination and replacement receipts', async () => 
     actorId: 'A100',
     authenticationContextId: 'session-one',
     subjectVersion: 1,
-    expiresAt: '2027-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   });
   vi.spyOn(api, 'product').mockResolvedValue({ items: [row], nextCursor: 'foreign-version' });
   await expect(listVault(api, 'all', '', null, new AbortController().signal)).rejects.toThrow();
