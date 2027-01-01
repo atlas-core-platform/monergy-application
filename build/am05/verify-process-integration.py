@@ -69,6 +69,9 @@ def environment(kind):
                 index += 1
     else:
         env["Monergy__AccessIntegration__AuditEventToken"] = token("AUDIT_EVENT")
+        env["Monergy__AccessIntegration__JobAuditEventToken"] = token("JOB_AUDIT_EVENT")
+        env["Monergy__AccessIntegration__FinancialAuditEventToken"] = token("FINANCIAL_AUDIT_EVENT")
+        env["Monergy__AccessIntegration__ProductAuditEventToken"] = token("PRODUCT_AUDIT_EVENT")
         for tenant in ("T001", "T002"):
             env["Monergy__AccessIntegration__AuditDatabases__" + tenant] = os.environ["AM05_AUDIT_" + tenant + "_RUNTIME"]
     return env
