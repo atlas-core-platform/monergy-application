@@ -16,7 +16,10 @@ public sealed record ScheduleDocumentProcessingJob(
 public sealed record DocumentProcessingJobView(
     ScheduledJob Job,
     ProcessingStatus? Processing,
-    IReadOnlyList<ValidatedSourceFact> Facts);
+    IReadOnlyList<ValidatedSourceFact> Facts)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public sealed record ListDocumentProcessingJobsRequest(
     TrustedSecurityContext Security,
@@ -176,7 +179,8 @@ public static class DocumentProcessingJobEndpoints
                     return Results.Ok(new DocumentProcessingJobView(
                         result.Data,
                         processing?.Status,
-                        processing?.Facts ?? []));
+                        processing?.Facts ?? [])
+                    { SalaryCandidates = processing?.SalaryCandidates ?? [] });
                 }
             }
             return ToResult(result);

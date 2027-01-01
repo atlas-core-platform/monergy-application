@@ -107,7 +107,8 @@ public sealed class PostgresFinancialProfileRepository : IFinancialProfileReposi
                 source.EvidenceId, source.DocumentVersionId, source.SourceFactId, source.ExtractionVersion,
                 source.ValidationVersion, request.Payload.NormalizationVersion, request.Security.Actor.ActorId,
                 request.Security.Workload.WorkloadIdentityId, profileChange.OccurredAt,
-                request.CorrelationId, request.CausationId);
+                request.CorrelationId, request.CausationId)
+            { SalaryReview = source.SalaryReview };
             savedFacts.Add(fact);
             savedProvenance.Add(provenance);
             if (!exists) createdIds.Add(factId);

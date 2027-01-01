@@ -5,11 +5,15 @@ using Monergy.Services.DocumentIntelligence.Application;
 
 namespace Monergy.Services.DocumentIntelligence.Infrastructure;
 
-public sealed class SalarySlipJpegExtractor(IImageTextRecognizer recognizer) : IDocumentExtractor
+public sealed class SalarySlipJpegExtractor(IImageTextRecognizer recognizer) : IDocumentExtractor, IDocumentReviewExtractor
 {
     public const string ExtractionVersion = "salary-slip-jpeg-ocr/1.0.0";
 
     public async Task<IReadOnlyList<ValidatedSourceFact>> ExtractAsync(
+        EvidenceContent content, string processingId, CancellationToken cancellationToken) =>
+        (await ExtractWithReviewAsync(content, processingId, cancellationToken).ConfigureAwait(false)).RequireFacts();
+
+    public async Task<DocumentExtraction> ExtractWithReviewAsync(
         EvidenceContent content, string processingId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -20,7 +24,7 @@ public sealed class SalarySlipJpegExtractor(IImageTextRecognizer recognizer) : I
         ValidateJpeg(bytes);
         var tsv = content.RecognizedTsv ?? await recognizer.RecognizeAsync(bytes, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return SalarySlipPngExtractor.CreateCandidates(content, processingId, tsv, ExtractionVersion);
+        return SalarySlipPngExtractor.CreateExtraction(content, processingId, tsv, ExtractionVersion);
     }
 
     // This preflight bounds native decoding and supports a deliberate encoding subset; native decoding remains authoritative.

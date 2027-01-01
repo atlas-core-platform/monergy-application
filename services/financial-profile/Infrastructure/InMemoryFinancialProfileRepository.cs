@@ -96,7 +96,8 @@ public sealed class InMemoryFinancialProfileRepository : IFinancialProfileReposi
                     request.Security.Workload.WorkloadIdentityId,
                     profileChange.OccurredAt,
                     request.CorrelationId,
-                    request.CausationId);
+                    request.CausationId)
+                { SalaryReview = source.SalaryReview };
                 savedFacts.Add(fact);
                 savedProvenance.Add(lineage);
                 if (!exists)

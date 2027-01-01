@@ -7,8 +7,22 @@ using Monergy.Services.DocumentIntelligence.Application;
 
 namespace Monergy.Services.DocumentIntelligence.Infrastructure;
 
-public sealed class StructuredDocumentExtractor(SalarySlipPngExtractor? salarySlip = null, SalarySlipPdfExtractor? salarySlipPdf = null, SalarySlipJpegExtractor? salarySlipJpeg = null) : IDocumentExtractor
+public sealed class StructuredDocumentExtractor(SalarySlipPngExtractor? salarySlip = null, SalarySlipPdfExtractor? salarySlipPdf = null, SalarySlipJpegExtractor? salarySlipJpeg = null) : IDocumentExtractor, IDocumentReviewExtractor
 {
+    public async Task<DocumentExtraction> ExtractWithReviewAsync(EvidenceContent content, string processingId, CancellationToken cancellationToken)
+    {
+        IDocumentReviewExtractor? adapter = content.Reference.ContentType.ToLowerInvariant() switch
+        {
+            "application/pdf" => salarySlipPdf ?? throw new OcrEngineUnavailableException(),
+            "image/jpeg" => salarySlipJpeg ?? throw new OcrEngineUnavailableException(),
+            "image/png" => salarySlip ?? throw new OcrEngineUnavailableException(),
+            _ => null,
+        };
+        return adapter is not null
+            ? await adapter.ExtractWithReviewAsync(content, processingId, cancellationToken).ConfigureAwait(false)
+            : new(await ExtractAsync(content, processingId, cancellationToken).ConfigureAwait(false), []);
+    }
+
     private readonly FixtureDocumentExtractor text = new();
     private readonly CsvFinancialDocumentExtractor csv = new();
     private readonly XlsxFinancialDocumentExtractor xlsx = new();

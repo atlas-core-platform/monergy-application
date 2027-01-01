@@ -9,10 +9,13 @@ namespace Monergy.UatGateway;
 
 public sealed record ProductAssetTypeSelection(string SourceFactId, string AssetType);
 
+public sealed record ProductSalaryReviewSelection(string SourceFactId, string Currency, decimal? Amount, bool Confirmed);
+
 public sealed record ProductFinancialPromotionRequest(
     string OperationId,
     IReadOnlyList<string> SourceFactIds,
-    IReadOnlyList<ProductAssetTypeSelection>? AssetTypes = null);
+    IReadOnlyList<ProductAssetTypeSelection>? AssetTypes = null,
+    IReadOnlyList<ProductSalaryReviewSelection>? SalaryReviews = null);
 
 public sealed record ProductFinancialSourceView(
     string SourceName,
@@ -228,34 +231,50 @@ public static class ProductFinancialProfileEndpoints
 
                 if (reviewed.Job.State != JobState.Completed ||
                     reviewed.Result.State != ProcessingState.Completed ||
-                    reviewed.Result.Facts.Count == 0)
+                    reviewed.Result.Facts.Count + reviewed.Result.SalaryCandidates.Count == 0)
                     throw new TenantBoundaryException("FINANCIAL_REVIEW_NOT_READY", 409);
 
                 var selectedIds = submission.SourceFactIds.ToHashSet(StringComparer.Ordinal);
-                var selected = reviewed.Result.Facts
-                    .Where(fact => selectedIds.Contains(fact.SourceFactId))
-                    .ToArray();
-
-                if (selected.Length != selectedIds.Count ||
-                    selected.Any(fact => !SupportedFactTypes.Contains(fact.FactType) ||
-                        !string.Equals(fact.CustomerId, customer.CustomerId, StringComparison.Ordinal) ||
-                        !string.Equals(fact.DocumentVersionId, reviewed.Job.PayloadReference, StringComparison.Ordinal)))
+                var selected = reviewed.Result.Facts.Where(fact => selectedIds.Contains(fact.SourceFactId)).ToArray();
+                var choices = (submission.SalaryReviews ?? []).ToDictionary(choice => choice.SourceFactId, StringComparer.Ordinal);
+                var candidates = reviewed.Result.SalaryCandidates
+                    .Where(candidate => selectedIds.Contains(candidate.SourceFactId)).ToArray();
+                if (selected.Length + candidates.Length != selectedIds.Count ||
+                    candidates.Length != choices.Count ||
+                    selected.Any(fact => choices.ContainsKey(fact.SourceFactId) || !SupportedFactTypes.Contains(fact.FactType) ||
+                        fact.CustomerId != customer.CustomerId || fact.DocumentVersionId != reviewed.Job.PayloadReference) ||
+                    candidates.Any(candidate => !SalarySlipReviewRules.Valid(candidate) ||
+                        candidate.CustomerId != customer.CustomerId || candidate.DocumentVersionId != reviewed.Job.PayloadReference ||
+                        !choices.TryGetValue(candidate.SourceFactId, out var choice) || !choice.Confirmed ||
+                        !SalarySlipReviewRules.Currency(choice.Currency)))
                     throw new TenantBoundaryException("FINANCIAL_REVIEW_SELECTION_INVALID", 400);
 
-                if (selected.GroupBy(
-                        fact => fact.FactType + "|" + fact.Label,
-                        StringComparer.Ordinal).Any(group => group.Count() > 1))
-                    throw new TenantBoundaryException("FINANCIAL_REVIEW_DUPLICATE_FACT", 409);
-
-                IReadOnlyDictionary<string, string> reviewedTypes;
+                ValidatedSourceFact[] confirmed;
                 try
                 {
-                    reviewedTypes = FinancialSourceFactBoundary.ReviewedTypes(
-                        selected.Select(fact => (fact.SourceFactId, fact.FactType, (string?)fact.ExtractionVersion)).ToArray(),
-                        submission.AssetTypes?.Select(choice => (choice.SourceFactId, choice.AssetType)).ToArray());
+                    confirmed = candidates.Select(candidate =>
+                    {
+                        var choice = choices[candidate.SourceFactId];
+                        return SalarySlipReviewRules.Confirm(candidate, choice.Currency, choice.Amount ?? candidate.ExtractedAmount);
+                    }).ToArray();
+                }
+                catch (ArgumentException) { throw new TenantBoundaryException("FINANCIAL_REVIEW_SELECTION_INVALID", 400); }
+
+                IReadOnlyDictionary<string, string> reviewedTypes = new Dictionary<string, string>();
+                try
+                {
+                    if (selected.Length != 0 || submission.AssetTypes?.Count > 0)
+                        reviewedTypes = FinancialSourceFactBoundary.ReviewedTypes(
+                            selected.Select(fact => (fact.SourceFactId, fact.FactType, (string?)fact.ExtractionVersion)).ToArray(),
+                            submission.AssetTypes?.Select(choice => (choice.SourceFactId, choice.AssetType)).ToArray());
                 }
                 catch (FinancialSourceSelectionException failure)
                 { throw new TenantBoundaryException(failure.Code, 400); }
+                var normalizedFacts = selected.Select(fact => fact with { FactType = reviewedTypes[fact.SourceFactId] })
+                    .Concat(confirmed).ToArray();
+                if (normalizedFacts.GroupBy(fact => fact.FactType + "|" + fact.Label, StringComparer.Ordinal)
+                    .Any(group => group.Count() > 1))
+                    throw new TenantBoundaryException("FINANCIAL_REVIEW_DUPLICATE_FACT", 409);
 
                 var now = DateTimeOffset.UtcNow;
                 var request = new ContractRequest<NormalizeSourceFacts>(
@@ -270,7 +289,7 @@ public static class ProductFinancialProfileEndpoints
                         ProfileId(customer.CustomerId),
                         customer.CustomerId,
                         reviewed.Result.ProcessingId,
-                        selected.Select(fact => fact with { FactType = reviewedTypes[fact.SourceFactId] }).ToArray(),
+                        normalizedFacts,
                         "reviewed-document-facts/1.0.0",
                         now));
 
@@ -568,6 +587,12 @@ public static class ProductFinancialProfileEndpoints
             submission.SourceFactIds.Count is < 1 or > 50 ||
             submission.SourceFactIds.Distinct(StringComparer.Ordinal).Count() != submission.SourceFactIds.Count ||
             submission.SourceFactIds.Any(id => !TenantAccessClient.Identifier(id, 160)))
+            throw new TenantBoundaryException("FINANCIAL_REVIEW_SELECTION_INVALID", 400);
+        if (submission.SalaryReviews?.Count > 50 ||
+            submission.SalaryReviews?.Any(choice => choice is null || !choice.Confirmed ||
+                !TenantAccessClient.Identifier(choice.SourceFactId, 160) || !SalarySlipReviewRules.Currency(choice.Currency)) == true ||
+            submission.SalaryReviews?.Select(choice => choice.SourceFactId).Distinct(StringComparer.Ordinal).Count() !=
+                (submission.SalaryReviews?.Count ?? 0) && submission.SalaryReviews is not null)
             throw new TenantBoundaryException("FINANCIAL_REVIEW_SELECTION_INVALID", 400);
         if (submission.AssetTypes?.Count > 50 || submission.AssetTypes?.Any(choice => choice is null ||
                 !TenantAccessClient.Identifier(choice.SourceFactId, 160) || choice.AssetType is not ("PROPERTY" or "VEHICLE" or "BANK_ACCOUNT")) == true)

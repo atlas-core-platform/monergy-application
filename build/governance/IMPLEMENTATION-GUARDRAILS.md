@@ -37,6 +37,8 @@ via a broad mock.
    database edits or authentication bypass as substitutes.
 
 - Time-sensitive tests must not depend on hard-coded future dates remaining valid indefinitely. Use controlled clocks or relative temporal fixtures and preserve explicit expiry-boundary coverage.
+- Salary-slip period dates derived from an explicit payroll month and year are reporting dates. Preserve an unknown payment date unless the document explicitly supplies it. Retain original OCR provenance and require customer confirmation before financial adoption.
+- Resolve currency from authoritative document evidence or an available governed default. Contextual and default suggestions require confirmation. Conflicting or ambiguous evidence requires explicit selection. Never infer currency from employer identity or substitute annual or year-to-date amounts for current-period net pay.
 
 ## Closure and controlled publication
 

@@ -63,7 +63,10 @@ public sealed record ProductDocumentProcessingView(
     ProcessingStatus? Processing,
     IReadOnlyList<ValidatedSourceFact> Facts,
     string DataDurability,
-    string ProcessingMode);
+    string ProcessingMode)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public sealed record ProductProcessingActivityItem(
     string JobId,
@@ -94,7 +97,10 @@ public sealed record ProductProcessingResultView(
     JobState State,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<ProductProcessingResultFact> Facts,
-    string DataDurability);
+    string DataDurability)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public static class ProductWorkspaceEndpoints
 {
@@ -174,7 +180,10 @@ public static class ProductWorkspaceEndpoints
             }
             return Results.Ok(new
             {
-                eligible.TenantId, eligible.ActorId, eligible.PolicyVersion, eligible.SubjectVersion,
+                eligible.TenantId,
+                eligible.ActorId,
+                eligible.PolicyVersion,
+                eligible.SubjectVersion,
                 customers = named.OrderBy(row => row.DisplayName, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(row => row.CustomerId, StringComparer.Ordinal)
                     .Select(row => new { row.CustomerId, row.DisplayName }).ToArray()
@@ -562,7 +571,12 @@ public static class ProductWorkspaceEndpoints
                 jobId,
                 customer.CustomerId,
                 http.RequestAborted).ConfigureAwait(false);
-            if (result.Result.Facts.Count is < 1 or > 100 ||
+            if (result.Result.Facts.Count + result.Result.SalaryCandidates.Count is < 1 or > 100 ||
+                result.Result.SalaryCandidates.Any(candidate => !SalarySlipReviewRules.Valid(candidate) ||
+                    candidate.CustomerId != customer.CustomerId || candidate.DocumentVersionId != result.Job.PayloadReference) ||
+                result.Result.SalaryCandidates.Select(candidate => candidate.SourceFactId)
+                    .Concat(result.Result.Facts.Select(fact => fact.SourceFactId)).Distinct(StringComparer.Ordinal).Count()
+                    != result.Result.Facts.Count + result.Result.SalaryCandidates.Count ||
                 result.Result.Facts.Select(fact => fact.SourceFactId)
                     .Distinct(StringComparer.Ordinal).Count() != result.Result.Facts.Count ||
                 result.Result.Facts.Any(fact =>
@@ -590,7 +604,8 @@ public static class ProductWorkspaceEndpoints
                     fact.Confidence,
                     fact.DocumentVersionId,
                     fact.ExtractionVersion)).ToArray(),
-                "Temporary data"));
+                "Temporary data")
+            { SalaryCandidates = result.Result.SalaryCandidates });
         });
 
         app.MapGet("/product-api/v1/processing/{jobId}", async (
@@ -662,7 +677,10 @@ public sealed class ProductDocumentProcessingClient : IDisposable
     private sealed record JobProcessingView(
         ScheduledJob Job,
         ProcessingStatus? Processing,
-        IReadOnlyList<ValidatedSourceFact> Facts);
+        IReadOnlyList<ValidatedSourceFact> Facts)
+    {
+        public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+    }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     { RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true };
@@ -720,7 +738,10 @@ public sealed class ProductDocumentProcessingClient : IDisposable
         string DocumentVersionId,
         ProcessingState State,
         DateTimeOffset UpdatedAt,
-        IReadOnlyList<ValidatedSourceFact> Facts);
+        IReadOnlyList<ValidatedSourceFact> Facts)
+    {
+        public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+    }
 
     public sealed record DocumentProcessingJobReadOnlyView(
         ScheduledJob Job,
@@ -798,7 +819,9 @@ public sealed class ProductDocumentProcessingClient : IDisposable
             view.Result.DocumentVersionId != view.Job.PayloadReference ||
             view.Result.Facts.Any(fact =>
                 fact.CustomerId != customerId ||
-                fact.DocumentVersionId != view.Job.PayloadReference))
+                fact.DocumentVersionId != view.Job.PayloadReference) ||
+            view.Result.SalaryCandidates.Any(candidate => !SalarySlipReviewRules.Valid(candidate) ||
+                candidate.CustomerId != customerId || candidate.DocumentVersionId != view.Job.PayloadReference))
             throw new TenantBoundaryException("JOB_OWNER_RESPONSE_INVALID", 503);
 
         return view;
@@ -818,14 +841,17 @@ public sealed class ProductDocumentProcessingClient : IDisposable
         var view = await response.Content.ReadFromJsonAsync<JobProcessingView>(Json, cancellationToken)
             .ConfigureAwait(false) ?? throw new TenantBoundaryException("JOB_OWNER_RESPONSE_INVALID", 503);
         if (view.Job.JobId != input.Payload.JobId || view.Job.CustomerId != input.Payload.CustomerId ||
-            view.Facts.Any(fact => fact.CustomerId != input.Payload.CustomerId))
+            view.Facts.Any(fact => fact.CustomerId != input.Payload.CustomerId) ||
+            view.SalaryCandidates.Any(candidate => !SalarySlipReviewRules.Valid(candidate) ||
+                candidate.CustomerId != input.Payload.CustomerId || candidate.DocumentVersionId != view.Job.PayloadReference))
             throw new TenantBoundaryException("JOB_OWNER_RESPONSE_INVALID", 503);
         return new ProductDocumentProcessingView(
             view.Job,
             view.Processing,
             view.Facts,
             "Temporary data",
-            "Document extraction");
+            "Document extraction")
+        { SalaryCandidates = view.SalaryCandidates };
     }
 
     private HttpRequestMessage Message(HttpMethod method, string path, string tenantId, object body)

@@ -963,3 +963,11 @@ The controlled diagnostic identified expired fixed active-session and sharing ti
 Focused AccessExperience, CustomerProfileExperience, CustomerSharing, CustomerSharingReplacement and AssistantApi verification passed 82/82. The governed full frontend command passed 1,270/1,270 across 97/97 files in an isolated Linux container with two available CPUs, Node 24.21.0, pnpm 12.10.0 and frozen dependencies. The final test snapshot overlay SHA-256 was 1334728713d34346ca5d025a9295e377ff09f5066916900b7a9f95f26140ce45. Three files were mechanically formatted after execution and checked against the same formatter applied to the tested snapshot. No worker configuration was changed.
 
 Previously accepted backend, architecture, security and physical evidence remains historical. LOCAL GO applies to this test-fixture correction. SYNC requires the exact source reconciliation. MERGE is not authorized and DELIVERY remains pending. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.
+
+### UAT-C03-DEF-001 — salary slip recognition and review
+
+LOCAL partial. A bounded classifier correction recognizes explicit payroll month/year titles. The extraction path returns a provisional, provenance-bound net-pay candidate with derived reporting period dates and a distinct optional payment date. Currency evidence is resolved conservatively and customer confirmation is required before financial adoption. No authoritative organization or customer currency default is available in the current owner contract.
+
+Focused .NET passed 58/58, offline native OCR and review checks passed 49/49, affected frontend tests passed 117/117, owner and security tests passed 27/27, and architecture tests passed 64/64. Scoped lint, TypeScript, formatting and Release build passed. Installed Chrome passed the fictional PDF review and explicit adoption journey. The supplied PDF passed offline extraction with unknown payment date and currency. The original DOC-04 remains unidentified and requires separate comparison. Prior DOC-01 through DOC-03 results remain recorded. See UAT-C03-DEF-001-salary-slip-investigation.md.
+
+SYNC requires the exact candidate reconciliation. MERGE and DELIVERY remain unauthorized. acceptedThrough=T1-06 and Business accepted=0 remain unchanged.

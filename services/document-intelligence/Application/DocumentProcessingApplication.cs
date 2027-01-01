@@ -41,6 +41,16 @@ public interface IExecutionPolicy
         CancellationToken cancellationToken);
 }
 
+public sealed record DocumentExtraction(IReadOnlyList<ValidatedSourceFact> Facts, IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates)
+{
+    public IReadOnlyList<ValidatedSourceFact> RequireFacts() => SalaryCandidates.Count == 0 ? Facts : throw new DocumentRecognitionException(DocumentRecognitionFailure.Incomplete);
+}
+
+public interface IDocumentReviewExtractor
+{
+    Task<DocumentExtraction> ExtractWithReviewAsync(EvidenceContent content, string processingId, CancellationToken cancellationToken);
+}
+
 public interface IDocumentExtractor
 {
     Task<IReadOnlyList<ValidatedSourceFact>> ExtractAsync(
@@ -80,7 +90,10 @@ public sealed record ProcessingRecord(
     string? ActiveAttemptId,
     string? TerminalEventId,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<ValidatedSourceFact> Facts, string? TenantId = null);
+    IReadOnlyList<ValidatedSourceFact> Facts, string? TenantId = null)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public interface IDocumentProcessingRepository
 {
@@ -481,11 +494,18 @@ public sealed class DocumentProcessingApplication(
         }
 
         IReadOnlyList<ValidatedSourceFact> facts;
+        IReadOnlyList<SalarySlipReviewCandidate> salaryCandidates = [];
         try
         {
             if (classifier is not null && started.TenantId is not null)
                 evidence = await classifier.ClassifyAsync(started.TenantId, evidence!, cancellationToken);
-            facts = await extractor.ExtractAsync(evidence!, started.ProcessingId, cancellationToken);
+            if (extractor is IDocumentReviewExtractor reviewExtractor)
+            {
+                var extraction = await reviewExtractor.ExtractWithReviewAsync(evidence!, started.ProcessingId, cancellationToken);
+                facts = extraction.Facts;
+                salaryCandidates = extraction.SalaryCandidates;
+            }
+            else facts = await extractor.ExtractAsync(evidence!, started.ProcessingId, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception error) when (error is EvidenceDependencyException or Npgsql.NpgsqlException)
         {
@@ -524,7 +544,7 @@ public sealed class DocumentProcessingApplication(
                 ContractErrorCategory.ProcessingFailed, false, cancellationToken);
         }
 
-        if (facts.Count == 0)
+        if (facts.Count == 0 && salaryCandidates.Count == 0)
         {
             return await FailAsync(
                 request, started, "processing.no-valid-facts",
@@ -549,6 +569,12 @@ public sealed class DocumentProcessingApplication(
                 evidence!.Reference.EvidenceId,
                 started.DocumentVersionId,
                 facts));
+        object terminal = salaryCandidates.Count == 0 ? produced :
+            new DomainEvent<SalarySlipReviewCandidatesProducedPayload>(
+                "CID-071", $"evt-salary-review-{started.ProcessingId}-{started.Attempt}",
+                D12ContractNames.SalarySlipReviewCandidatesProduced, ContractGuard.CurrentVersion, completedAt,
+                request.CorrelationId, request.RequestId, "Document Intelligence Service", "document-processing", started.ProcessingId,
+                new(started.ProcessingId, started.CustomerId, evidence!.Reference.EvidenceId, started.DocumentVersionId, salaryCandidates));
         var completed = await repository.CommitTerminalAsync(
             started.ProcessingId,
             RequiredAttemptId(started),
@@ -558,7 +584,7 @@ public sealed class DocumentProcessingApplication(
             null,
             null,
             false,
-            produced,
+            terminal,
             cancellationToken);
 
         Record(request, "COMPLETED", started.ProcessingId);

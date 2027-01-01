@@ -124,7 +124,10 @@ public sealed record ValidatedSourceFact(
     string EvidenceId,
     string DocumentVersionId,
     string ExtractionVersion,
-    string ValidationVersion);
+    string ValidationVersion)
+{
+    public SalarySlipReviewProvenance? SalaryReview { get; init; }
+}
 
 public sealed record ValidatedSourceFactsProducedPayload(
     string ProcessingId,
@@ -198,7 +201,10 @@ public sealed record FinancialProvenance(
     string WorkloadIdentityId,
     DateTimeOffset RecordedAt,
     string CorrelationId,
-    string? CausationId);
+    string? CausationId)
+{
+    public SalarySlipReviewProvenance? SalaryReview { get; init; }
+}
 
 public sealed record FinancialFactChangedPayload(
     string FinancialProfileId,

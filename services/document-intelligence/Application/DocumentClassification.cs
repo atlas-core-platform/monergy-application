@@ -23,7 +23,14 @@ public interface IDocumentClassificationRepository
 }
 public static class ClassificationRules
 {
-    public const string Version = "document-classification/1.0.0";
+    public const string Version = "document-classification/1.1.0";
+    public const string PreviousVersion = "document-classification/1.0.0";
+    // A complete, bounded title with a named month and year is still a title.
+    // It does not establish a pay date or authorize financial extraction.
+    private static readonly System.Text.RegularExpressions.Regex PeriodSalaryTitle = new(
+        @"^(?:PAY\s*SLIP|SALARY\s+SLIP)\s+FOR\s+THE\s+MONTH\s+OF\s+(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+(?:19|20)[0-9]{2}$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.NonBacktracking,
+        TimeSpan.FromMilliseconds(100));
     public static readonly string[] Classes = ["ITR", "FORM_16", "BANK_STATEMENT", "SALARY_SLIP", "CREDIT_REPORT", "LOAN", "INSURANCE", "INVESTMENT", "PROPERTY", "VEHICLE", "GST", "PAN", "AADHAAR", "OTHER", "UNCLASSIFIED"];
     private static readonly (string Class, string[] Titles)[] Titles = [
         ("ITR", ["INCOME TAX RETURN", "INDIAN INCOME TAX RETURN ACKNOWLEDGEMENT", "ITR ACKNOWLEDGEMENT", "ITR-V"]),
@@ -45,7 +52,7 @@ public static class ClassificationRules
         if (lines.Count == 0) return ("UNCLASSIFIED", "NO_TEXT");
         if (lines.Count > 1000 || lines.Any(x => x.Text.Length > 2000)) return ("UNCLASSIFIED", "TEXT_LIMIT");
         var matches = lines.Select((line, index) => (line, index, text: string.Join(' ', line.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant()))
-            .SelectMany(x => Titles.Where(t => t.Titles.Contains(x.text, StringComparer.Ordinal)).Select(t => (t.Class, x.index, x.line.Confidence))).ToArray();
+            .SelectMany(x => Titles.Where(t => (t.Titles.Contains(x.text, StringComparer.Ordinal) || t.Class == "SALARY_SLIP" && PeriodSalaryTitle.IsMatch(x.text))).Select(t => (t.Class, x.index, x.line.Confidence))).ToArray();
         if (matches.Select(x => x.Class).Distinct().Count() > 1) return ("UNCLASSIFIED", "AMBIGUOUS_TITLES");
         if (matches.Length == 0 || matches.All(x => x.index >= 10)) return ("UNCLASSIFIED", "NO_SUPPORTED_TITLE");
         if (matches.Any(x => x.Confidence < 90)) return ("UNCLASSIFIED", "LOW_CONFIDENCE");
@@ -68,7 +75,7 @@ public static class ClassificationRules
     public static string Key(string customer, string version) => Hash(Encoding.UTF8.GetBytes(customer + "\n" + version));
     public static bool Valid(DocumentClassification row, string tenant) => row.TenantId == tenant &&
         TenantAccessClient.Identifier(row.CustomerId, 128) && TenantAccessClient.Identifier(row.DocumentVersionId, 160) &&
-        row.SourceHash.Length == 64 && row.SourceHash.All(char.IsAsciiHexDigitLower) && row.ClassifierVersion == Version &&
+        row.SourceHash.Length == 64 && row.SourceHash.All(char.IsAsciiHexDigitLower) && (row.ClassifierVersion == Version || row.ClassifierVersion == PreviousVersion) &&
         Classes.Contains(row.AutomaticClass, StringComparer.Ordinal) && row.ClassifiedAt >= DateTimeOffset.UnixEpoch &&
         row.Reason is "NO_TEXT" or "TEXT_LIMIT" or "AMBIGUOUS_TITLES" or "NO_SUPPORTED_TITLE" or "LOW_CONFIDENCE" or "SUPPORTED_TITLE" or "UNSUPPORTED_LAYOUT" &&
         row.Reviews.Count <= 100 && row.Revision == row.Reviews.Count + 1 && row.Reviews.Select((review, index) =>

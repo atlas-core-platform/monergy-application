@@ -290,6 +290,7 @@ public sealed class FinancialProfileApplication(
         fact.EffectiveDate != default &&
         !string.IsNullOrWhiteSpace(fact.SourceLocation) &&
         fact.Confidence is >= 0 and <= 1 &&
+        SalarySlipReviewRules.Valid(fact) &&
         !string.IsNullOrWhiteSpace(fact.EvidenceId) &&
         !string.IsNullOrWhiteSpace(fact.DocumentVersionId) &&
         !string.IsNullOrWhiteSpace(fact.ExtractionVersion) &&
