@@ -139,6 +139,7 @@ public sealed partial class InMemoryDocumentProcessingRepository : IDocumentProc
                 State = target,
                 UpdatedAt = updatedAt,
                 Facts = frozenFacts,
+                SalaryCandidates = frozenEvent is DomainEvent<SalarySlipReviewCandidatesProducedPayload> salary ? salary.Payload.Candidates : [],
                 FailureCode = failureCode,
                 FailureCategory = failureCategory,
                 Retryable = retryable,
@@ -235,6 +236,8 @@ public sealed partial class InMemoryDocumentProcessingRepository : IDocumentProc
             Payload = success.Payload with { Facts = FreezeFacts(success.Payload.Facts) },
         },
         DomainEvent<DocumentProcessingFailedPayload> failure => failure,
+        DomainEvent<SalarySlipReviewCandidatesProducedPayload> salary => salary with
+        { Payload = salary.Payload with { Candidates = Array.AsReadOnly(salary.Payload.Candidates.ToArray()) } },
         _ => throw new InvalidOperationException("Unsupported processing terminal event type."),
     };
 
@@ -242,6 +245,7 @@ public sealed partial class InMemoryDocumentProcessingRepository : IDocumentProc
     {
         DomainEvent<ValidatedSourceFactsProducedPayload> success => success.EventId,
         DomainEvent<DocumentProcessingFailedPayload> failure => failure.EventId,
+        DomainEvent<SalarySlipReviewCandidatesProducedPayload> salary => salary.EventId,
         _ => throw new InvalidOperationException("Unsupported processing terminal event type."),
     };
 }

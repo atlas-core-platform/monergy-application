@@ -111,7 +111,33 @@ export interface ProductRecoveredProcessingFact {
   documentVersionId: string;
 }
 
+export interface SalarySlipReviewCandidate {
+  sourceFactId: string;
+  customerId: string;
+  extractedAmount: number;
+  suggestedCurrency: string | null;
+  currencyBasis: string;
+  effectiveDate: string;
+  dateBasis: string;
+  periodStart: string | null;
+  periodEnd: string | null;
+  paymentDate: string | null;
+  sourceLocation: string;
+  confidence: number;
+  evidenceId: string;
+  documentVersionId: string;
+  extractionVersion: string;
+}
+
+export interface ProductSalaryReviewSelection {
+  sourceFactId: string;
+  currency: string;
+  amount: number;
+  confirmed: boolean;
+}
+
 export interface ProductRecoveredProcessingResult {
+  salaryCandidates?: SalarySlipReviewCandidate[];
   jobId: string;
   documentVersionId: string;
   state: 'Completed';
@@ -121,6 +147,7 @@ export interface ProductRecoveredProcessingResult {
 }
 
 export interface ProductProcessingView {
+  salaryCandidates?: SalarySlipReviewCandidate[];
   job: {
     jobId: string;
     jobName: string;
@@ -394,11 +421,17 @@ export function addProcessingFactsToFinancialProfile(
   sourceFactIds: string[],
   signal?: AbortSignal,
   assetTypes?: ProductAssetTypeSelection[],
+  salaryReviews?: ProductSalaryReviewSelection[],
 ): Promise<ProductFinancialPromotionResult> {
   return api.product<ProductFinancialPromotionResult>(
     `v1/financial-profile/from-processing/${encodeURIComponent(jobId)}`,
     'POST',
-    { operationId, sourceFactIds, ...(assetTypes?.length ? { assetTypes } : {}) },
+    {
+      operationId,
+      sourceFactIds,
+      ...(assetTypes?.length ? { assetTypes } : {}),
+      ...(salaryReviews?.length ? { salaryReviews } : {}),
+    },
     signal,
   );
 }

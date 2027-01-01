@@ -11,10 +11,14 @@ public interface IImageTextRecognizer
 }
 
 // Deliberately bounded first scanned-document path. OCR text is transient, never a financial fact by itself.
-public sealed class SalarySlipPngExtractor(IImageTextRecognizer recognizer) : IDocumentExtractor
+public sealed class SalarySlipPngExtractor(IImageTextRecognizer recognizer) : IDocumentExtractor, IDocumentReviewExtractor
 {
     public const string ExtractionVersion = "salary-slip-png-ocr/1.0.0";
     public async Task<IReadOnlyList<ValidatedSourceFact>> ExtractAsync(
+        EvidenceContent content, string processingId, CancellationToken cancellationToken) =>
+        (await ExtractWithReviewAsync(content, processingId, cancellationToken).ConfigureAwait(false)).RequireFacts();
+
+    public async Task<DocumentExtraction> ExtractWithReviewAsync(
         EvidenceContent content, string processingId, CancellationToken cancellationToken)
     {
         var bytes = content.BinaryContent;
@@ -24,7 +28,13 @@ public sealed class SalarySlipPngExtractor(IImageTextRecognizer recognizer) : ID
         ValidatePng(bytes);
         var tsv = content.RecognizedTsv ?? await recognizer.RecognizeAsync(bytes, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return CreateCandidates(content, processingId, tsv, ExtractionVersion);
+        return CreateExtraction(content, processingId, tsv, ExtractionVersion);
+    }
+
+    internal static DocumentExtraction CreateExtraction(EvidenceContent content, string processingId, string tsv, string version)
+    {
+        var candidate = SalarySlipReviewPolicy.TryCreate(content, processingId, tsv);
+        return candidate is null ? new(CreateCandidates(content, processingId, tsv, version), []) : new([], [candidate]);
     }
 
     internal static IReadOnlyList<ValidatedSourceFact> CreateCandidates(

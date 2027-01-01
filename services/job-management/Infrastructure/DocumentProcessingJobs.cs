@@ -94,14 +94,20 @@ public sealed class OwnerBackedJobExecutionPolicy(TenantAccessClient access) : I
 
 public sealed record DocumentProcessingServiceView(
     ProcessingStatus Status,
-    IReadOnlyList<ValidatedSourceFact> Facts);
+    IReadOnlyList<ValidatedSourceFact> Facts)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public sealed record DocumentProcessingReadOnlyServiceView(
     string ProcessingId,
     string DocumentVersionId,
     ProcessingState State,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<ValidatedSourceFact> Facts);
+    IReadOnlyList<ValidatedSourceFact> Facts)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public sealed class HttpDocumentProcessingTarget : IJobExecutionTarget, IDisposable
 {
@@ -219,7 +225,9 @@ public sealed class HttpDocumentProcessingTarget : IJobExecutionTarget, IDisposa
                 value.State != ProcessingState.Completed ||
                 value.Facts.Any(fact =>
                     fact.CustomerId != job.CustomerId ||
-                    fact.DocumentVersionId != job.PayloadReference))
+                    fact.DocumentVersionId != job.PayloadReference) ||
+                value.SalaryCandidates.Any(candidate => !SalarySlipReviewRules.Valid(candidate) ||
+                    candidate.CustomerId != job.CustomerId || candidate.DocumentVersionId != job.PayloadReference))
                 throw new TenantBoundaryException("DOCUMENT_PROCESSING_RESPONSE_INVALID", 503);
             return value;
         }

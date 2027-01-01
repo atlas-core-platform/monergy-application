@@ -12,10 +12,14 @@ public interface IPdfPageRenderer
     Task<byte[]> RenderAsync(byte[] pdf, CancellationToken cancellationToken);
 }
 
-public sealed class SalarySlipPdfExtractor(IPdfPageRenderer renderer, IImageTextRecognizer recognizer) : IDocumentExtractor
+public sealed class SalarySlipPdfExtractor(IPdfPageRenderer renderer, IImageTextRecognizer recognizer) : IDocumentExtractor, IDocumentReviewExtractor
 {
     public const string ExtractionVersion = "salary-slip-pdf-ocr/1.0.0";
     public async Task<IReadOnlyList<ValidatedSourceFact>> ExtractAsync(
+        EvidenceContent content, string processingId, CancellationToken cancellationToken) =>
+        (await ExtractWithReviewAsync(content, processingId, cancellationToken).ConfigureAwait(false)).RequireFacts();
+
+    public async Task<DocumentExtraction> ExtractWithReviewAsync(
         EvidenceContent content, string processingId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -25,7 +29,7 @@ public sealed class SalarySlipPdfExtractor(IPdfPageRenderer renderer, IImageText
             throw Unsupported();
         ValidatePdf(bytes);
         if (content.RecognizedTsv is not null)
-            return SalarySlipPngExtractor.CreateCandidates(content, processingId, content.RecognizedTsv, ExtractionVersion);
+            return SalarySlipPngExtractor.CreateExtraction(content, processingId, content.RecognizedTsv, ExtractionVersion);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
         try
@@ -35,7 +39,7 @@ public sealed class SalarySlipPdfExtractor(IPdfPageRenderer renderer, IImageText
             var text = await recognizer.RecognizeAsync(png, deadline.Token).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
             // The raster is transient. Facts retain the original PDF reference, hash-bound version and PDF extraction version.
-            return SalarySlipPngExtractor.CreateCandidates(content, processingId, text, ExtractionVersion);
+            return SalarySlipPngExtractor.CreateExtraction(content, processingId, text, ExtractionVersion);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         { throw new OcrEngineUnavailableException(); }

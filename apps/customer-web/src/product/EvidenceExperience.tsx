@@ -1,6 +1,7 @@
 import { WorkspaceIcon } from '@monergy/ui-foundation';
 import DocumentVault from './DocumentVault';
 import { DocumentOcrView } from './DocumentOcrView';
+import { SalarySlipReviewPanel } from './SalarySlipReviewPanel';
 import { Alert, Button, Checkbox, Drawer, Input, Select, Skeleton, Spin, Tag, Upload } from 'antd';
 import type { UploadProps } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1511,6 +1512,20 @@ export default function EvidenceExperience() {
                     description="You can review the candidate information produced by this completed run, but adding it to trusted Financial information is not included in your current access."
                   />
                 )}
+                {api &&
+                  canUpdateFinancial &&
+                  canReadFinancial &&
+                  financialProfile !== null &&
+                  !!recoveredResult.salaryCandidates?.length && (
+                    <SalarySlipReviewPanel
+                      api={api}
+                      jobId={recoveredResult.jobId}
+                      candidates={recoveredResult.salaryCandidates}
+                      onConfirmed={(result) => {
+                        setFinancialProfile(result.profile);
+                      }}
+                    />
+                  )}
                 <div className="product-drawer-actions">
                   {canUpdateFinancial &&
                     canReadFinancial &&
@@ -2102,6 +2117,21 @@ export default function EvidenceExperience() {
                 description="Net pay was read from your document. Check the amount, currency and pay date against your document before adding it. Recognition does not verify the document's authenticity."
               />
             )}
+            {api &&
+              canUpdateFinancial &&
+              canReadFinancial &&
+              financialProfile !== null &&
+              processing?.job.state === 'Completed' &&
+              !!processing.salaryCandidates?.length && (
+                <SalarySlipReviewPanel
+                  api={api}
+                  jobId={processing.job.jobId}
+                  candidates={processing.salaryCandidates}
+                  onConfirmed={(result) => {
+                    setFinancialProfile(result.profile);
+                  }}
+                />
+              )}
             {processing?.facts.length ? (
               <section className="product-facts" aria-labelledby="source-facts-title">
                 <div className="product-section-heading">

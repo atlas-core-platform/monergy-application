@@ -216,6 +216,7 @@ public sealed partial class PostgresDocumentClassificationRepository :
             State = target,
             UpdatedAt = updatedAt,
             Facts = (facts ?? current.Facts).ToArray(),
+            SalaryCandidates = outboxEvent is DomainEvent<SalarySlipReviewCandidatesProducedPayload> salary ? salary.Payload.Candidates.ToArray() : [],
             FailureCode = failureCode,
             FailureCategory = failureCategory,
             Retryable = retryable,
@@ -349,6 +350,7 @@ public sealed partial class PostgresDocumentClassificationRepository :
     {
         DomainEvent<ValidatedSourceFactsProducedPayload> success => success.EventId,
         DomainEvent<DocumentProcessingFailedPayload> failure => failure.EventId,
+        DomainEvent<SalarySlipReviewCandidatesProducedPayload> salary => salary.EventId,
         _ => throw new InvalidOperationException("Unsupported processing terminal event type."),
     };
 }

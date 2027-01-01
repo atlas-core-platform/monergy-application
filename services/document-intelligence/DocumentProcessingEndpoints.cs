@@ -9,7 +9,10 @@ namespace Monergy.Services.DocumentIntelligence;
 
 public sealed record DocumentProcessingView(
     ProcessingStatus Status,
-    IReadOnlyList<ValidatedSourceFact> Facts);
+    IReadOnlyList<ValidatedSourceFact> Facts)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public sealed record ReadDocumentProcessingResult(
     TrustedSecurityContext Security,
@@ -22,7 +25,10 @@ public sealed record DocumentProcessingReadOnlyView(
     string DocumentVersionId,
     ProcessingState State,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<ValidatedSourceFact> Facts);
+    IReadOnlyList<ValidatedSourceFact> Facts)
+{
+    public IReadOnlyList<SalarySlipReviewCandidate> SalaryCandidates { get; init; } = [];
+}
 
 public static class DocumentProcessingEndpoints
 {
@@ -73,7 +79,8 @@ public static class DocumentProcessingEndpoints
                 record.DocumentVersionId,
                 record.State,
                 record.UpdatedAt,
-                facts));
+                facts)
+            { SalaryCandidates = record.State == ProcessingState.Completed ? record.SalaryCandidates : [] });
         });
 
         endpoints.MapPost("/internal/local/v1/document-processing/status", async (
@@ -116,6 +123,6 @@ public static class DocumentProcessingEndpoints
             });
         var record = await repository.GetAsync(result.Data.ProcessingId, cancellationToken).ConfigureAwait(false);
         if (record is null) return Results.NotFound();
-        return Results.Ok(new DocumentProcessingView(result.Data, record.Facts));
+        return Results.Ok(new DocumentProcessingView(result.Data, record.Facts) { SalaryCandidates = record.SalaryCandidates });
     }
 }
