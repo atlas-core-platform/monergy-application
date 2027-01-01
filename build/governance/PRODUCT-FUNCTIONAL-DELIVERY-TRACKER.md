@@ -940,3 +940,11 @@ The earlier physical UAT receipts remain applicable to unchanged executable appl
 PostgresProspectHandoff was moved unchanged into the Application Case Infrastructure directory. ArchitectureTest passed 64/64 and focused Application Case non-physical tests passed 57/57. SQL, authorization, transaction and receipt behavior are unchanged; previously accepted physical evidence remains historical. Release qualification and merge remain pending. No change to acceptedThrough=T1-06, Business accepted=0 or P3-11C status.
 
 The historical forward-migration inventory now explicitly includes the already accepted Application Case 0008 and 0009 migrations. This restores exact-set verification without changing migrations or runtime behavior.
+
+### UAT-C02 — deterministic temporal fixtures
+
+The controlled diagnostic identified expired fixed active-session and sharing timestamps. The fixture correction uses relative expiry values, including an explicitly past expiry for the expired-sharing case. Historical transaction dates, production expiry enforcement, authorization assertions, dependencies and timeouts are unchanged. The guardrails now require controlled clocks or relative validity fixtures with expiry-boundary coverage.
+
+Focused AccessExperience, CustomerProfileExperience, CustomerSharing, CustomerSharingReplacement and AssistantApi verification passed 82/82. The governed full frontend command passed 1,270/1,270 across 97/97 files in an isolated Linux container with two available CPUs, Node 24.21.0, pnpm 12.10.0 and frozen dependencies. The final test snapshot overlay SHA-256 was 1334728713d34346ca5d025a9295e377ff09f5066916900b7a9f95f26140ce45. Three files were mechanically formatted after execution and checked against the same formatter applied to the tested snapshot. No worker configuration was changed.
+
+Previously accepted backend, architecture, security and physical evidence remains historical. LOCAL GO applies to this test-fixture correction. SYNC requires the exact source reconciliation. MERGE is not authorized and DELIVERY remains pending. acceptedThrough=T1-06, Business accepted=0 and P3-11C remains planned.
