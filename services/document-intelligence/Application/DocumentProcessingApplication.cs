@@ -572,7 +572,7 @@ public sealed class DocumentProcessingApplication(
         object terminal = salaryCandidates.Count == 0 ? produced :
             new DomainEvent<SalarySlipReviewCandidatesProducedPayload>(
                 "CID-071", $"evt-salary-review-{started.ProcessingId}-{started.Attempt}",
-                D12ContractNames.SalarySlipReviewCandidatesProduced, ContractGuard.CurrentVersion, completedAt,
+                SalarySlipReviewContractNames.CandidatesProduced, ContractGuard.CurrentVersion, completedAt,
                 request.CorrelationId, request.RequestId, "Document Intelligence Service", "document-processing", started.ProcessingId,
                 new(started.ProcessingId, started.CustomerId, evidence!.Reference.EvidenceId, started.DocumentVersionId, salaryCandidates));
         var completed = await repository.CommitTerminalAsync(

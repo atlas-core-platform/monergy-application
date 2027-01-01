@@ -1,5 +1,10 @@
 namespace Monergy.Contracts;
 
+public static class SalarySlipReviewContractNames
+{
+    public const string CandidatesProduced = "SalarySlipReviewCandidatesProduced";
+}
+
 // A review candidate is not a validated financial fact. Its suggested currency may be absent.
 public sealed record SalarySlipReviewCandidate(
     string SourceFactId, string CustomerId, decimal ExtractedAmount, string? SuggestedCurrency,

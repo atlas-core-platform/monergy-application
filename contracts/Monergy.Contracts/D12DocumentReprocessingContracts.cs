@@ -7,7 +7,6 @@ public static class D12ContractNames
 {
     public const string ReprocessDocument = "ReprocessDocument";
     public const string DocumentProcessingFailed = "DocumentProcessingFailed";
-    public const string SalarySlipReviewCandidatesProduced = "SalarySlipReviewCandidatesProduced";
 }
 
 [JsonConverter(typeof(ReprocessingReasonJsonConverter))]

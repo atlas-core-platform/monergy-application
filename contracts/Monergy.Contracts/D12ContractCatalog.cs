@@ -22,7 +22,6 @@ public static class D12ContractCatalog
         new("CID-027", Vs02ContractNames.GetProcessingStatus, "QUERY", "Document Intelligence Service", "COMPATIBILITY"),
         new("CID-028", Vs02ContractNames.ValidatedSourceFactsProduced, "EVENT", "Document Intelligence Service", "COMPATIBILITY"),
         new("CID-029", D12ContractNames.DocumentProcessingFailed, "EVENT", "Document Intelligence Service", "NEWLY_REALIZED"),
-        new("CID-071", D12ContractNames.SalarySlipReviewCandidatesProduced, "EVENT", "Document Intelligence Service", "NEWLY_REALIZED"),
         new("CID-055", Vs02ContractNames.ScheduleJob, "JOB", "Job Management Service", "REFERENCE_SCENARIO"),
         new("CID-057", Vs02ContractNames.GetJobStatus, "QUERY", "Job Management Service", "REFERENCE_SCENARIO"),
         new("CID-061", "RecordAuditEvidence", "COMMAND", "Audit Service", "REFERENCE_SCENARIO"),
