@@ -21,7 +21,7 @@ afterEach(() => {
 const session: AssistantSession = {
   audience: 'product',
   credential: 'synthetic-session',
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const ready = () =>
   new Response(JSON.stringify({ enabled: true, available: true, reviewAllowed: false }));
@@ -73,7 +73,7 @@ it.each(['workspace', 'session', 'audience', 'expiry'] as const)(
     const changed = { ...session };
     if (boundary === 'session') changed.credential = 'new-synthetic-session';
     if (boundary === 'audience') changed.audience = 'platform';
-    if (boundary === 'expiry') changed.expiresAt = '2098-01-01T00:00:00Z';
+    if (boundary === 'expiry') changed.expiresAt = new Date(Date.now() + 172_800_000).toISOString();
     view.rerender(
       element(changed, boundary === 'workspace' ? 'Organization Administration' : 'Customer'),
     );

@@ -4,7 +4,7 @@ import { AssistantApi, AssistantError, type AssistantSession } from '../src/assi
 const session: AssistantSession = {
   audience: 'product',
   credential: 'synthetic-session',
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const signal = () => new AbortController().signal;
 const json = (body: unknown, status = 200) =>

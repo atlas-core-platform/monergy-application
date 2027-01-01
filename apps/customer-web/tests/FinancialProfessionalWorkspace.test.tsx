@@ -11,7 +11,7 @@ const session = {
   actorId: 'A600',
   authenticationContextId: 'professional-session',
   subjectVersion: 2,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const sources = [
   {

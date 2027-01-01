@@ -9,7 +9,7 @@ const session = {
   actorId: 'A900',
   authenticationContextId: 'test-only',
   subjectVersion: 1,
-  expiresAt: '2027-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });

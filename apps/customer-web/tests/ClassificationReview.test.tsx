@@ -24,7 +24,7 @@ function setup(canReview = true, fault?: (method: string) => unknown) {
     actorId: 'A900',
     authenticationContextId: 'admin-session',
     subjectVersion: 1,
-    expiresAt: '2099-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   });
   const calls: { path: string; method: string; body: unknown }[] = [];
   let current = row;

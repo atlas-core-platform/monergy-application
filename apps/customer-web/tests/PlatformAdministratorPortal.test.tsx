@@ -11,7 +11,7 @@ const session = {
   actorId: 'A950',
   authority: 'PlatformAdministrator',
   session: 'platform-session',
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const context = {
   actorId: 'A950',
@@ -84,7 +84,7 @@ describe('Platform Administrator portal', () => {
         Promise.resolve(
           json({
             welcomePath: '/platform#mode=recovery&ticket=' + ticket,
-            expiresAt: '2099-01-01T00:00:00Z',
+            expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
           }),
         ),
       ),
@@ -108,7 +108,7 @@ describe('Platform Administrator portal', () => {
           'http://northwind.localhost:4338/welcome#tenant=tenant-02a&ticket=' +
           'a'.repeat(64) +
           '&return=%2Faccess',
-        expiresAt: '2099-01-01T00:00:00Z',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
         email: 'admin@northwind.example.test',
       },
       {
@@ -135,7 +135,7 @@ describe('Platform Administrator portal', () => {
             'http://other.localhost:4338/welcome#tenant=tenant-02a&ticket=' +
             'a'.repeat(64) +
             '&return=%2Faccess',
-          expiresAt: '2099-01-01T00:00:00Z',
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
           email: 'admin@northwind.example.test',
         },
         {
@@ -155,7 +155,7 @@ describe('Platform Administrator portal', () => {
             'http://northwind.localhost:4338/welcome#tenant=tenant-02a&ticket=' +
             'a'.repeat(64) +
             '&return=%2Faccess',
-          expiresAt: '2099-01-01T00:00:00Z',
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
           email: 'someone-else@northwind.example.test',
         },
         {

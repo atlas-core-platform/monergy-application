@@ -56,7 +56,7 @@ it('posts the tester credential in a header and binds the welcome destination to
     return Promise.resolve(
       json({
         welcomePath: '/welcome#tenant=T001&ticket=' + 'a'.repeat(64) + '&return=%2Fadvisor',
-        expiresAt: '2099-01-01T00:00:00Z',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       }),
     );
   });
@@ -111,7 +111,7 @@ it('reuses the same request id after an uncertain transport failure', async () =
     return Promise.resolve(
       json({
         welcomePath: '/welcome#tenant=T001&ticket=' + 'b'.repeat(64) + '&return=%2Fadvisor',
-        expiresAt: '2099-01-01T00:00:00Z',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       }),
     );
   });
@@ -153,7 +153,7 @@ it('starts a fresh request id only for an intentional new welcome link', async (
     return Promise.resolve(
       json({
         welcomePath: '/welcome#tenant=T001&ticket=' + ticket + '&return=%2Fadvisor',
-        expiresAt: '2099-01-01T00:00:00Z',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       }),
     );
   });

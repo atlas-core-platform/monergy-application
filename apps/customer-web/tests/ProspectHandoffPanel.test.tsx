@@ -10,7 +10,7 @@ const api = () =>
     actorId: 'A100',
     authenticationContextId: 'test-session',
     subjectVersion: 1,
-    expiresAt: '2030-01-01T00:00:00Z',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
   });
 const binding = {
   prospectId: 'prospect-' + 'a'.repeat(24),

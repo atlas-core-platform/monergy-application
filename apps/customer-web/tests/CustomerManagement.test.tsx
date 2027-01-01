@@ -15,7 +15,7 @@ const session = {
   actorId: 'A900',
   authenticationContextId: 'session-one',
   subjectVersion: 1,
-  expiresAt: '2099-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
 };
 const alice: AdminCustomer = {
   tenantId: 'T001',
